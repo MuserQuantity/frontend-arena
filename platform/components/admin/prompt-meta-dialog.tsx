@@ -20,9 +20,14 @@ export function PromptMetaDialog({
   const [pending, startTransition] = useTransition()
   return (
     <>
-      <LedgerButton variant="ghost" onClick={() => setOpen(true)} aria-label={`调整 ${prompt.title}`}>
+      <LedgerButton
+        variant="ghost"
+        className="max-sm:size-10 max-sm:px-0"
+        onClick={() => setOpen(true)}
+        aria-label={`调整 ${prompt.title}`}
+      >
         <SlidersHorizontal />
-        调整
+        <span className="max-sm:sr-only">调整</span>
       </LedgerButton>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="border border-border bg-bg p-0 ring-0 sm:max-w-md">
@@ -30,6 +35,8 @@ export function PromptMetaDialog({
             onSubmit={(e) => {
               e.preventDefault()
               const fd = new FormData(e.currentTarget)
+              // Editing the time limit or category must not undo another admin's drag.
+              if (Number(fd.get('sortOrder')) === prompt.sortOrder) fd.delete('sortOrder')
               const minutes = Number(fd.get('timeLimitMin'))
               fd.set('timeLimitSec', String(Math.round(minutes * 60)))
               startTransition(async () => {
@@ -47,8 +54,17 @@ export function PromptMetaDialog({
               <DialogTitle className="text-[16px] font-semibold text-text">{prompt.title}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
-              <Field label="排序" htmlFor="pm-sort" hint="越小越靠前">
-                <Input id="pm-sort" name="sortOrder" type="number" min={0} defaultValue={prompt.sortOrder} className="font-mono" />
+              <Field label="排序值" htmlFor="pm-sort" hint="越小越靠前，拖动后按 10 递增">
+                <Input
+                  id="pm-sort"
+                  name="sortOrder"
+                  type="number"
+                  min={0}
+                  max={100000}
+                  required
+                  defaultValue={prompt.sortOrder}
+                  className="font-mono"
+                />
               </Field>
               <Field label="执行时限（分钟）" htmlFor="pm-limit">
                 <Input

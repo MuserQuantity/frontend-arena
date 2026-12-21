@@ -215,8 +215,47 @@ export async function setPromptListing(promptId: number, listed: boolean): Promi
   }
 }
 
+export async function movePlatformPrompt(previousIds: number[], from: number, to: number): Promise<ActionResult> {
+  try {
+    await requireAdmin()
+    const ids = z.array(z.int().positive()).min(2).parse(previousIds)
+    const index = z.int().min(0).lt(ids.length)
+    index.parse(from)
+    index.parse(to)
+    if (from === to) return { ok: true }
+
+    await db.transaction(async (tx) => {
+      // Lock by immutable ID, then compare the latest order with the admin's view.
+      const listed = await tx
+        .select({ id: prompts.id, sortOrder: prompts.sortOrder })
+        .from(prompts)
+        .where(eq(prompts.platformStatus, 'approved'))
+        .orderBy(prompts.id)
+        .for('update')
+      listed.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+      if (listed.length !== ids.length || listed.some((row, i) => row.id !== ids[i])) {
+        throw new UserFacingError('平台提示词列表已变化，请按最新顺序重新拖动')
+      }
+
+      const [moved] = ids.splice(from, 1)
+      ids.splice(to, 0, moved)
+      await tx.execute(sql`
+        update ${prompts} as p
+        set "sortOrder" = ranking.pos * 10, "updatedAt" = now()
+        from unnest(${sql.param(ids)}::int[]) with ordinality as ranking(id, pos)
+        where p.id = ranking.id and p."platformStatus" = 'approved'
+          and p."sortOrder" <> ranking.pos * 10
+      `)
+    })
+    refresh()
+    return { ok: true, message: '提示词顺序已保存' }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
 const promptMetaSchema = z.object({
-  sortOrder: z.coerce.number().int().min(0).max(100000),
+  sortOrder: z.coerce.number().int().min(0).max(100000).optional(),
   timeLimitSec: z.coerce.number().int().min(60).max(4 * 3600),
   category: z.enum(CATEGORIES),
 })
@@ -225,7 +264,7 @@ export async function updatePromptMeta(promptId: number, formData: FormData): Pr
   try {
     await requireAdmin()
     const input = promptMetaSchema.parse({
-      sortOrder: formData.get('sortOrder'),
+      sortOrder: formData.get('sortOrder') ?? undefined,
       timeLimitSec: formData.get('timeLimitSec'),
       category: formData.get('category'),
     })

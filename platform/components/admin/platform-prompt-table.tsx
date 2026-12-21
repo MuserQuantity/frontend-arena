@@ -1,0 +1,196 @@
+'use client'
+
+import { useOptimistic, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { EyeOff, GripVertical } from 'lucide-react'
+import { toast } from 'sonner'
+import { movePlatformPrompt, setPromptListing } from '@/app/actions/admin'
+import { ConfirmAction } from '@/components/action-button'
+import { PromptMetaDialog } from '@/components/admin/prompt-meta-dialog'
+import { formatLimit } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+type PromptRow = {
+  id: number
+  title: string
+  category: string
+  timeLimitSec: number
+  sortOrder: number
+  ownerName: string | null
+  resultCount: number
+}
+
+const instructions = '按空格键开始排序，用上下方向键移动，再按空格键保存，按 Esc 取消。'
+
+export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+  const [items, setItems] = useOptimistic(rows)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  function drop({ active, over }: DragEndEvent) {
+    if (pending || !over || active.id === over.id) return
+    const ids = rows.map((row) => row.id)
+    const from = ids.indexOf(Number(active.id))
+    const to = ids.indexOf(Number(over.id))
+    if (from < 0 || to < 0) return
+
+    startTransition(async () => {
+      setItems(arrayMove(rows, from, to).map((row, i) => ({ ...row, sortOrder: (i + 1) * 10 })))
+      try {
+        const result = await movePlatformPrompt(ids, from, to)
+        if (result.ok) {
+          toast.success(result.message)
+          return
+        }
+        toast.error(result.error)
+      } catch {
+        toast.error('未能确认排序已保存，请检查网络后重试')
+      }
+      router.refresh()
+    })
+  }
+
+  if (!rows.length) return <p className="py-8 text-sm text-text-muted">暂无已上架的提示词</p>
+
+  return (
+    <DndContext
+      id="platform-prompts"
+      sensors={sensors}
+      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      collisionDetection={closestCenter}
+      onDragEnd={drop}
+      accessibility={{
+        screenReaderInstructions: { draggable: instructions },
+        announcements: {
+          onDragStart: ({ active }) => `已选中第 ${rows.findIndex((row) => row.id === active.id) + 1} 条提示词`,
+          onDragOver: ({ over }) => (over ? `移至第 ${rows.findIndex((row) => row.id === over.id) + 1} 位` : undefined),
+          onDragEnd: () => '已放下提示词',
+          onDragCancel: () => '已取消排序',
+        },
+      }}
+    >
+      <table aria-label="平台提示词" aria-busy={pending} className="w-full table-fixed border-collapse text-left">
+        <thead className="eyebrow">
+          <tr className="border-b border-border [&_th]:py-3 [&_th]:font-normal">
+            <th scope="col" className="w-14 sm:w-20">
+              排序
+            </th>
+            <th scope="col">提示词</th>
+            <th scope="col" className="hidden w-24 lg:table-cell">
+              分类
+            </th>
+            <th scope="col" className="hidden w-24 lg:table-cell">
+              时限
+            </th>
+            <th scope="col" className="hidden w-28 lg:table-cell">
+              提供者
+            </th>
+            <th scope="col" className="hidden w-16 lg:table-cell">
+              结果
+            </th>
+            <th scope="col" className="w-20 text-right sm:w-44">
+              {pending ? <span role="status">保存中…</span> : <span className="sr-only">操作</span>}
+            </th>
+          </tr>
+        </thead>
+        <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={pending || items.length < 2}>
+          <tbody>
+            {items.map((row) => (
+              <SortablePrompt key={row.id} prompt={row} pending={pending} />
+            ))}
+          </tbody>
+        </SortableContext>
+      </table>
+    </DndContext>
+  )
+}
+
+function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boolean }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: prompt.id,
+    attributes: { roleDescription: '排序手柄' },
+  })
+  const limit = formatLimit(prompt.timeLimitSec)
+  const owner = prompt.ownerName ?? '平台'
+  return (
+    <tr
+      ref={setNodeRef}
+      style={{ transform: transform ? `translateY(${transform.y}px)` : undefined, transition }}
+      className={cn(
+        'border-b border-border text-[13px] text-text-muted hover:bg-surface',
+        isDragging && 'relative z-10 bg-surface-strong shadow-md outline outline-brand hover:bg-surface-strong',
+      )}
+    >
+      <td className="py-2">
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`拖动排序：${prompt.title}`}
+          title={instructions}
+          className={cn(
+            'inline-flex h-10 min-w-12 touch-none items-center gap-1 font-mono text-xs text-text-dim select-none sm:gap-2',
+            'cursor-grab hover:text-brand focus-visible:outline-2 focus-visible:outline-brand active:cursor-grabbing aria-disabled:cursor-default',
+            isDragging && 'text-brand',
+          )}
+        >
+          <GripVertical className="size-4" />
+          {prompt.sortOrder}
+        </button>
+      </td>
+      <td className="py-3 pr-2 sm:pr-4">
+        <span title={prompt.title} className="line-clamp-2 text-[13.5px] font-medium break-words text-text">
+          {prompt.title}
+        </span>
+        <span className="mt-1 flex flex-wrap gap-x-2 text-[11px] lg:hidden">
+          <span>{prompt.category}</span>
+          <span>{limit}</span>
+          <span className="truncate">{owner}</span>
+          <span>{prompt.resultCount} 份结果</span>
+        </span>
+      </td>
+      <td className="hidden lg:table-cell">{prompt.category}</td>
+      <td className="hidden font-mono text-[12.5px] text-text lg:table-cell">{limit}</td>
+      <td className="hidden truncate pr-3 lg:table-cell">{owner}</td>
+      <td className="hidden font-mono text-text lg:table-cell">{prompt.resultCount}</td>
+      <td>
+        <div inert={pending} className="flex justify-end sm:gap-1">
+          <PromptMetaDialog prompt={prompt} />
+          <ConfirmAction
+            action={setPromptListing.bind(null, prompt.id, false)}
+            title={`下架「${prompt.title}」？`}
+            description="提示词与它的结果将不再公开展示，提交者仍可在个人空间看到。可随时重新上架。"
+            confirmLabel="下架"
+            variant="ghost"
+            className="max-sm:size-10 max-sm:px-0"
+          >
+            <EyeOff />
+            <span className="max-sm:sr-only">下架</span>
+          </ConfirmAction>
+        </div>
+      </td>
+    </tr>
+  )
+}

@@ -218,7 +218,11 @@ export async function getSubmitPrompts(userId: string, includeBody = false) {
     })
     .from(prompts)
     .where(or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, userId)))
-    .orderBy(asc(prompts.sortOrder), desc(prompts.createdAt))
+    .orderBy(
+      asc(prompts.sortOrder),
+      sql`case when ${prompts.platformStatus} = 'approved' then ${prompts.id} end`,
+      desc(prompts.createdAt),
+    )
   return rows.map(({ status, ...p }) => ({ ...p, listed: status === 'approved' }))
 }
 
