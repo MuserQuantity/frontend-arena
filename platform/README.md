@@ -1,0 +1,38 @@
+# Arena platform
+
+Multi-user Arena: platform and personal prompts, per-model results with run
+times, model requests, and an admin review queue with rule checks plus optional
+AI review. Next.js 16, Better Auth, PostgreSQL (Drizzle). Built from the v0
+chat that merged frontend-arena with miniature-scene-arena. Live at
+https://frontend-arena.org.
+
+## Sign-in
+
+Email codes sent through Resend (6 digits, valid 5 minutes, 3 attempts, 60 s
+resend cooldown per address, 3 sends per minute per IP) and optional Google.
+The first sign-in creates the account. Emails listed in `ADMIN_EMAILS` become
+admins when their account is created; admins can promote others under
+Admin → 用户与管理员. Only the auth endpoints the site uses are routed.
+
+## Local
+
+Needs Node 24+, pnpm, and a PostgreSQL database.
+
+```sh
+pnpm install
+DATABASE_URL=postgres://... node scripts/migrate.mjs
+DATABASE_URL=postgres://... BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
+  ADMIN_EMAILS=you@example.com pnpm dev
+```
+
+Without Resend, `pnpm dev` prints sign-in codes to the server log.
+
+## Railway
+
+The service builds `Dockerfile` (Next.js standalone output) and runs
+`scripts/migrate.mjs` before each start; the SQL files are idempotent.
+Health check: `/healthz`. Set the variables from `.env.example`, with
+`DATABASE_URL=${{Postgres.DATABASE_URL}}`. Keep one replica: the per-address
+resend cooldown lives in process memory.
+
+Deploy from this directory with `railway up --service web`.

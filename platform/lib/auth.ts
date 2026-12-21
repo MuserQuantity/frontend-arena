@@ -1,43 +1,94 @@
 import { betterAuth } from 'better-auth'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { emailOTP } from 'better-auth/plugins'
+import { Resend } from 'resend'
 import { pool } from '@/lib/db'
 
-/**
- * The very first account becomes the platform administrator so a fresh
- * deployment can be configured; every later account starts as a regular user
- * and can only be promoted by an existing admin. The advisory lock serialises
- * concurrent sign-ups so at most one bootstrap admin is ever created.
- */
-async function bootstrapFirstAdmin(userId: string) {
-  const client = await pool.connect()
-  try {
-    await client.query('begin')
-    await client.query('select pg_advisory_xact_lock(7340211)')
-    await client.query(
-      `update "user" set role = 'admin'
-       where id = $1 and not exists (select 1 from "user" where role = 'admin')`,
-      [userId],
-    )
-    await client.query('commit')
-  } catch (error) {
-    await client.query('rollback')
-    console.error('[auth] admin bootstrap failed', error)
-  } finally {
-    client.release()
+const env = process.env
+
+// Extra origins (such as the Railway domain) go in BETTER_AUTH_TRUSTED_ORIGINS.
+const baseURL =
+  env.BETTER_AUTH_URL ||
+  (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : 'http://localhost:3000')
+
+/** Accounts with these emails become admins when they are created. */
+const adminEmails = new Set(
+  (env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+)
+
+const google =
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+    ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+    : undefined
+
+const resend = env.RESEND_API_KEY && env.RESEND_FROM ? new Resend(env.RESEND_API_KEY) : undefined
+
+/** Which sign-in methods the login page offers. */
+export const authProviders = {
+  email: !!resend || env.NODE_ENV === 'development',
+  google: !!google,
+}
+
+async function sendOTP(email: string, otp: string) {
+  if (!resend) {
+    // Local development without Resend: read the code from the server log.
+    console.info(`[auth] sign-in code for ${email}: ${otp}`)
+    return
+  }
+  const { error } = await resend.emails.send({
+    from: env.RESEND_FROM!,
+    to: email,
+    subject: `Arena 登录验证码 ${otp}`,
+    text: `你的 Arena 登录验证码为 ${otp}，5 分钟内有效。请勿转发。如非本人操作，请忽略本邮件。`,
+  })
+  if (error) {
+    console.error('[auth] email delivery failed', error)
+    throw APIError.fromStatus('BAD_GATEWAY', { message: 'Email delivery failed' })
   }
 }
 
+// Single replica: reject resends for 60 s before Better Auth rotates the code.
+const coolingDown = new Set<string>()
+
 export const auth = betterAuth({
+  appName: 'Arena',
   database: pool,
-  baseURL:
-    process.env.BETTER_AUTH_URL ??
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : process.env.VERCEL_URL
-        ? `https://${process.env.VERCEL_URL}`
-        : process.env.V0_RUNTIME_URL),
-  emailAndPassword: {
-    enabled: true,
-    autoSignIn: true,
+  baseURL,
+  advanced: {
+    ipAddress: { ipAddressHeaders: ['x-real-ip'] },
+  },
+  rateLimit: {
+    enabled: env.NODE_ENV === 'production',
+    storage: 'database',
+    customRules: {
+      '/sign-in/email-otp': { window: 60, max: 10 },
+    },
+  },
+  socialProviders: google ? { google } : {},
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 300,
+      allowedAttempts: 3,
+      storeOTP: 'hashed',
+      sendVerificationOTP: ({ email, otp }) => sendOTP(email, otp),
+    }),
+  ],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/email-otp/send-verification-otp') return
+      const { email, type } = ctx.body ?? {}
+      if (type !== 'sign-in' || typeof email !== 'string' || email.length > 254) {
+        throw APIError.fromStatus('BAD_REQUEST')
+      }
+      const key = email.toLowerCase()
+      if (coolingDown.has(key)) throw APIError.fromStatus('TOO_MANY_REQUESTS')
+      coolingDown.add(key)
+      setTimeout(() => coolingDown.delete(key), 60_000).unref()
+    }),
   },
   user: {
     additionalFields: {
@@ -52,45 +103,18 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (created) => {
-          await bootstrapFirstAdmin(created.id)
-        },
+        before: async (created) => ({
+          data: {
+            ...created,
+            name: created.name?.trim() || created.email.split('@')[0],
+            role: adminEmails.has(created.email.toLowerCase()) ? 'admin' : 'user',
+          },
+        }),
       },
     },
   },
-  trustedOrigins: [
-    ...(process.env.NODE_ENV === 'development'
-      ? [
-          'http://localhost:3000',
-          ...(process.env.V0_RUNTIME_URL ? [process.env.V0_RUNTIME_URL] : []),
-          ...(process.env.V0_DEV_APP_URL ? [process.env.V0_DEV_APP_URL] : []),
-          ...(process.env.V0_BUILD_URL ? [process.env.V0_BUILD_URL] : []),
-          ...(process.env.V0_SANDBOX_URL ? [process.env.V0_SANDBOX_URL] : []),
-        ]
-      : []),
-    ...(process.env.NODE_ENV === 'production'
-      ? [
-          ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-          ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
-            ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
-            : []),
-        ]
-      : []),
-  ],
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
   },
-  ...(process.env.NODE_ENV === 'development'
-    ? {
-        advanced: {
-          // Required by the cross-site v0 preview iframe. Without these
-          // attributes, login succeeds but the next request appears signed out.
-          defaultCookieAttributes: {
-            sameSite: 'none' as const,
-            secure: true,
-          },
-        },
-      }
-    : {}),
 })

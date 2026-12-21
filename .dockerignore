@@ -1,4 +1,6 @@
 node_modules
+auth-sandbox
+platform
 dist
 server/data
 client/public/sites

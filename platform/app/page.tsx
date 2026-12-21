@@ -46,7 +46,7 @@ export default async function OverviewPage({
               : '登录后可以为平台提示词提交各模型的结果，或申请把自己的提示词加入平台。'}
           </p>
           <Link
-            href={viewer ? '/me' : '/sign-up'}
+            href={viewer ? '/me' : '/sign-in'}
             className="inline-flex shrink-0 items-center gap-1 font-mono text-[11.5px] uppercase tracking-[0.12em] text-text hover:text-brand"
           >
             {viewer ? '个人空间' : '注册参与'}

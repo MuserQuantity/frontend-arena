@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -11,6 +12,16 @@ const nextConfig = {
       // Generated HTML results are uploaded through server actions (max 2 MB file + form fields).
       bodySizeLimit: '3mb',
     },
+  },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.frontend-arena.org' }],
+        destination: 'https://frontend-arena.org/:path*',
+        permanent: true,
+      },
+    ]
   },
   async headers() {
     return [

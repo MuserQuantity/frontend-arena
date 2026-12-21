@@ -101,6 +101,25 @@ docker compose build --build-arg NPM_REGISTRY=https://registry.npmmirror.com  # 
 docker compose up -d
 ```
 
+## Arena Platform on Railway (`platform/`)
+
+`platform/` is the multi-user Next.js app from the v0 chat "融合多用户竞技场平台" (`sT1qJUkcXYc`)
+with email-code sign-in (Resend), optional Google, and no passwords.
+See `platform/README.md`. It is separate from the Vite app above and its runtime data lives in
+Railway Postgres.
+- Railway project `arena` (`e008a220-ffec-49fe-ac3d-43f051ab7fb6`), environment `production`,
+  services `web` and `Postgres`. Domains: `web-production-c4f1d2b9.up.railway.app` and
+  `frontend-arena.org` (apex CNAME → `c8ei8ktl.up.railway.app`; DNS on Cloudflare, records
+  DNS-only so Railway sees real client IPs). `www.frontend-arena.org` (CNAME →
+  `k2101ro7.up.railway.app`) gets a 308 to the apex from `platform/next.config.mjs`.
+  Resend sends from `mail.frontend-arena.org`.
+- `RAILWAY_API_TOKEN` in `.env` is a workspace token: the GraphQL API works, but CLI commands
+  that read the account (`whoami`, `link`, `list`) fail. To upload code, create a project token
+  (`projectTokenCreate`), run `RAILWAY_TOKEN=<it> railway up . --path-as-root --project <id>
+  --environment production --service web` from `platform/`, then delete the token.
+- Railway stops reading `railway.toml` on 2027-01-01, so the health check (`/healthz`) is set on
+  the service, and the Dockerfile is auto-detected.
+
 ## Task Deletion Script
 
 `scripts/delete-tasks.sh` deletes tasks (cascades to experience cards; remaining
