@@ -1,0 +1,383 @@
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
+import type { PlatformStatus } from '@/lib/constants'
+
+export type BoardModel = {
+  id: string
+  name: string
+  vendor: string
+  icon: string
+  color: string
+}
+
+export type BoardResult = {
+  id: number
+  modelId: string
+  durationSec: number
+  agent: string
+  notes: string
+  status: PlatformStatus
+  authorName: string
+  createdAt: string
+}
+
+export type BoardPrompt = {
+  id: number
+  title: string
+  summary: string
+  body: string
+  category: string
+  timeLimitSec: number
+  status: PlatformStatus
+  ownerName: string
+  results: BoardResult[]
+}
+
+const resultColumns = {
+  id: results.id,
+  promptId: results.promptId,
+  modelId: results.modelId,
+  durationSec: results.durationSec,
+  agent: results.agent,
+  notes: results.notes,
+  status: results.platformStatus,
+  createdAt: results.createdAt,
+  authorName: user.name,
+}
+
+type ResultRow = {
+  id: number
+  promptId: number
+  modelId: string
+  durationSec: number
+  agent: string
+  notes: string
+  status: string
+  createdAt: Date
+  authorName: string | null
+}
+
+/** Rows arrive newest-first; keep the first (latest) result per prompt × model. */
+function latestPerModel(rows: ResultRow[]) {
+  const byPrompt = new Map<number, Map<string, BoardResult>>()
+  for (const r of rows) {
+    let m = byPrompt.get(r.promptId)
+    if (!m) byPrompt.set(r.promptId, (m = new Map()))
+    if (m.has(r.modelId)) continue
+    m.set(r.modelId, {
+      id: r.id,
+      modelId: r.modelId,
+      durationSec: r.durationSec,
+      agent: r.agent,
+      notes: r.notes,
+      status: r.status as PlatformStatus,
+      authorName: r.authorName ?? '平台',
+      createdAt: r.createdAt.toISOString(),
+    })
+  }
+  return byPrompt
+}
+
+export async function getActiveModels(): Promise<BoardModel[]> {
+  return db
+    .select({
+      id: models.id,
+      name: models.name,
+      vendor: models.vendor,
+      icon: models.icon,
+      color: models.color,
+    })
+    .from(models)
+    .where(eq(models.status, 'active'))
+    .orderBy(asc(models.sortOrder), asc(models.name))
+}
+
+export async function getPlatformBoard(category?: string): Promise<BoardPrompt[]> {
+  const promptRows = await db
+    .select({
+      id: prompts.id,
+      title: prompts.title,
+      summary: prompts.summary,
+      body: prompts.body,
+      category: prompts.category,
+      timeLimitSec: prompts.timeLimitSec,
+      status: prompts.platformStatus,
+      ownerName: user.name,
+    })
+    .from(prompts)
+    .leftJoin(user, eq(user.id, prompts.ownerId))
+    .where(
+      category
+        ? and(eq(prompts.platformStatus, 'approved'), eq(prompts.category, category))
+        : eq(prompts.platformStatus, 'approved'),
+    )
+    .orderBy(asc(prompts.sortOrder), asc(prompts.id))
+
+  if (!promptRows.length) return []
+
+  const resultRows = await db
+    .select(resultColumns)
+    .from(results)
+    .leftJoin(user, eq(user.id, results.userId))
+    .where(
+      and(
+        eq(results.platformStatus, 'approved'),
+        inArray(
+          results.promptId,
+          promptRows.map((p) => p.id),
+        ),
+      ),
+    )
+    .orderBy(desc(results.createdAt))
+
+  const byPrompt = latestPerModel(resultRows)
+  return promptRows.map((p) => ({
+    ...p,
+    status: p.status as PlatformStatus,
+    ownerName: p.ownerName ?? '平台',
+    results: [...(byPrompt.get(p.id)?.values() ?? [])],
+  }))
+}
+
+export async function getPlatformCategoryCounts() {
+  const rows = await db
+    .select({ category: prompts.category, count: sql<number>`count(*)::int` })
+    .from(prompts)
+    .where(eq(prompts.platformStatus, 'approved'))
+    .groupBy(prompts.category)
+  return Object.fromEntries(rows.map((r) => [r.category, r.count])) as Record<string, number>
+}
+
+export async function getPlatformResultCount() {
+  const [row] = await db
+    .select({ count: sql<number>`count(distinct (${results.promptId}, ${results.modelId}))::int` })
+    .from(results)
+    .innerJoin(prompts, eq(prompts.id, results.promptId))
+    .where(and(eq(results.platformStatus, 'approved'), eq(prompts.platformStatus, 'approved')))
+  return row?.count ?? 0
+}
+
+/** The signed-in user's own prompts with their latest result per model. */
+export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
+  const promptRows = await db
+    .select({
+      id: prompts.id,
+      title: prompts.title,
+      summary: prompts.summary,
+      body: prompts.body,
+      category: prompts.category,
+      timeLimitSec: prompts.timeLimitSec,
+      status: prompts.platformStatus,
+    })
+    .from(prompts)
+    .where(eq(prompts.ownerId, userId))
+    .orderBy(desc(prompts.createdAt))
+  if (!promptRows.length) return []
+  const resultRows = await db
+    .select(resultColumns)
+    .from(results)
+    .leftJoin(user, eq(user.id, results.userId))
+    .where(
+      and(
+        eq(results.userId, userId),
+        inArray(
+          results.promptId,
+          promptRows.map((p) => p.id),
+        ),
+      ),
+    )
+    .orderBy(desc(results.createdAt))
+  const byPrompt = latestPerModel(resultRows)
+  return promptRows.map((p) => ({
+    ...p,
+    status: p.status as PlatformStatus,
+    ownerName: '我',
+    results: [...(byPrompt.get(p.id)?.values() ?? [])],
+  }))
+}
+
+/** Platform prompts, each with the signed-in user's own results (any status). */
+export async function getMyPlatformResultsBoard(userId: string): Promise<BoardPrompt[]> {
+  const board = await getPlatformBoard()
+  if (!board.length) return []
+  const resultRows = await db
+    .select(resultColumns)
+    .from(results)
+    .leftJoin(user, eq(user.id, results.userId))
+    .where(
+      and(
+        eq(results.userId, userId),
+        inArray(
+          results.promptId,
+          board.map((p) => p.id),
+        ),
+      ),
+    )
+    .orderBy(desc(results.createdAt))
+  const byPrompt = latestPerModel(resultRows)
+  return board.map((p) => ({ ...p, results: [...(byPrompt.get(p.id)?.values() ?? [])] }))
+}
+
+export async function getModelStats() {
+  const rows = await db
+    .select({
+      modelId: results.modelId,
+      count: sql<number>`count(*)::int`,
+      avgSec: sql<number>`coalesce(round(avg(${results.durationSec})), 0)::int`,
+    })
+    .from(results)
+    .innerJoin(prompts, eq(prompts.id, results.promptId))
+    .where(and(eq(results.platformStatus, 'approved'), eq(prompts.platformStatus, 'approved')))
+    .groupBy(results.modelId)
+  return new Map(rows.map((r) => [r.modelId, r]))
+}
+
+export async function getModelsWithMeta() {
+  return db
+    .select()
+    .from(models)
+    .orderBy(asc(models.sortOrder), asc(models.name))
+}
+
+export async function getMyResults(userId: string) {
+  const rows = await db
+    .select({
+      id: results.id,
+      promptId: results.promptId,
+      promptTitle: prompts.title,
+      promptStatus: prompts.platformStatus,
+      timeLimitSec: prompts.timeLimitSec,
+      modelId: results.modelId,
+      modelName: models.name,
+      durationSec: results.durationSec,
+      agent: results.agent,
+      status: results.platformStatus,
+      createdAt: results.createdAt,
+    })
+    .from(results)
+    .innerJoin(prompts, eq(prompts.id, results.promptId))
+    .leftJoin(models, eq(models.id, results.modelId))
+    .where(eq(results.userId, userId))
+    .orderBy(desc(results.createdAt))
+    .limit(200)
+  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
+}
+
+export async function getMyReviews(userId: string) {
+  const rows = await db
+    .select()
+    .from(reviews)
+    .where(eq(reviews.userId, userId))
+    .orderBy(desc(reviews.createdAt))
+    .limit(100)
+  return describeReviews(rows)
+}
+
+export type ReviewListItem = {
+  id: number
+  kind: string
+  targetId: number
+  status: string
+  aiVerdict: string | null
+  aiConfidence: number | null
+  aiSummary: string
+  /** True when an admin (not Harness) made the final approve/reject call. */
+  humanDecision: boolean
+  reviewNote: string
+  createdAt: string
+  updatedAt: string
+  submitter: string
+  title: string
+  subtitle: string
+}
+
+/** Attach a human-readable title for each review target. */
+export async function describeReviews(
+  rows: (typeof reviews.$inferSelect)[],
+): Promise<ReviewListItem[]> {
+  if (!rows.length) return []
+  const ids = (kind: string) => rows.filter((r) => r.kind === kind).map((r) => r.targetId)
+  const promptIds = ids('prompt')
+  const resultIds = ids('result')
+  const modelReqIds = ids('model')
+  const userIds = [...new Set(rows.map((r) => r.userId))]
+
+  const [promptRows, resultRows, reqRows, userRows] = await Promise.all([
+    promptIds.length
+      ? db
+          .select({ id: prompts.id, title: prompts.title, category: prompts.category })
+          .from(prompts)
+          .where(inArray(prompts.id, promptIds))
+      : [],
+    resultIds.length
+      ? db
+          .select({
+            id: results.id,
+            promptTitle: prompts.title,
+            modelName: models.name,
+            modelId: results.modelId,
+            durationSec: results.durationSec,
+          })
+          .from(results)
+          .leftJoin(prompts, eq(prompts.id, results.promptId))
+          .leftJoin(models, eq(models.id, results.modelId))
+          .where(inArray(results.id, resultIds))
+      : [],
+    modelReqIds.length
+      ? db
+          .select({ id: modelRequests.id, name: modelRequests.name, vendor: modelRequests.vendor })
+          .from(modelRequests)
+          .where(inArray(modelRequests.id, modelReqIds))
+      : [],
+    db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, userIds)),
+  ])
+
+  const pMap = new Map(promptRows.map((p) => [p.id, p]))
+  const rMap = new Map(resultRows.map((r) => [r.id, r]))
+  const mMap = new Map(reqRows.map((m) => [m.id, m]))
+  const uMap = new Map(userRows.map((u) => [u.id, u.name]))
+
+  return rows.map((r) => {
+    let title = '（已删除）'
+    let subtitle = ''
+    if (r.kind === 'prompt') {
+      const p = pMap.get(r.targetId)
+      if (p) {
+        title = p.title
+        subtitle = p.category
+      }
+    } else if (r.kind === 'result') {
+      const res = rMap.get(r.targetId)
+      if (res) {
+        title = res.promptTitle ?? '（提示词已删除）'
+        subtitle = res.modelName ?? res.modelId
+      }
+    } else if (r.kind === 'model') {
+      const m = mMap.get(r.targetId)
+      if (m) {
+        title = m.name
+        subtitle = m.vendor
+      }
+    }
+    return {
+      id: r.id,
+      kind: r.kind,
+      targetId: r.targetId,
+      status: r.status,
+      aiVerdict: r.aiVerdict,
+      aiConfidence: r.aiConfidence,
+      aiSummary: r.aiSummary,
+      humanDecision:
+        Boolean(r.decidedBy) &&
+        r.decidedBy !== 'harness' &&
+        (r.status === 'approved' || r.status === 'rejected'),
+      reviewNote: r.reviewNote ?? '',
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+      submitter: uMap.get(r.userId) ?? '未知用户',
+      title,
+      subtitle,
+    }
+  })
+}

@@ -1,0 +1,48 @@
+export const CATEGORIES = ['前端页面', '微缩场景', '交互工具', '数据可视化', '小游戏'] as const
+
+export const TIME_LIMIT_OPTIONS = [300, 600, 900, 1200, 1800, 2700, 3600] as const
+
+export const MAX_HTML_BYTES = 2 * 1024 * 1024
+
+export const MODEL_ICONS = ['claude', 'gpt', 'gemini', 'glm', 'grok'] as const
+
+export type PlatformStatus = 'none' | 'pending' | 'approved' | 'rejected'
+
+export type ReviewStatus =
+  | 'queued'
+  | 'ai_reviewing'
+  | 'needs_human'
+  | 'approved'
+  | 'rejected'
+  | 'withdrawn'
+
+export type ReviewKind = 'prompt' | 'result' | 'model'
+
+export const PLATFORM_STATUS_LABEL: Record<PlatformStatus, string> = {
+  none: '个人',
+  pending: '审核中',
+  approved: '已上架',
+  rejected: '未通过',
+}
+
+export const MODEL_REQUEST_STATUS_LABEL: Record<string, string> = {
+  pending: '审核中',
+  approved: '已上线',
+  rejected: '未通过',
+  withdrawn: '已撤回',
+}
+
+export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
+  queued: '排队中',
+  ai_reviewing: 'AI 审核中',
+  needs_human: '待人工',
+  approved: '已通过',
+  rejected: '已拒绝',
+  withdrawn: '已撤回',
+}
+
+export const REVIEW_KIND_LABEL: Record<ReviewKind, string> = {
+  prompt: '提示词上架',
+  result: '结果上架',
+  model: '新增模型',
+}
