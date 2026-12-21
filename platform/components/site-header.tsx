@@ -10,6 +10,7 @@ export async function SiteHeader() {
   const nav = [
     { href: '/', label: 'Overview' },
     { href: '/models', label: 'Models' },
+    { href: '/api', label: 'API' },
     ...(viewer ? [{ href: '/me', label: 'Workspace' }] : []),
     ...(viewer?.role === 'admin' ? [{ href: '/admin', label: 'Admin' }] : []),
   ]
@@ -23,7 +24,7 @@ export async function SiteHeader() {
             <span className="text-[15px] font-semibold leading-none tracking-tight text-text">{SITE_NAME}</span>
           </Link>
           <span aria-hidden="true" className="hidden h-4 w-px bg-border sm:block" />
-          <NavLinks items={nav} className="hidden self-stretch gap-3 sm:flex lg:gap-6" />
+          <NavLinks items={nav} className="hidden self-stretch gap-2 sm:flex md:gap-3 lg:gap-6" />
         </div>
 
         <div className="flex items-center gap-2">
@@ -41,7 +42,7 @@ export async function SiteHeader() {
         </div>
       </div>
       <div className="border-t border-border sm:hidden">
-        <NavLinks items={nav} className="container h-10 max-[360px]:gap-2" />
+        <NavLinks items={nav} className="container h-10 gap-4 max-[375px]:gap-2" />
       </div>
     </header>
   )

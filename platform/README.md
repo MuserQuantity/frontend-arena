@@ -16,6 +16,9 @@ Admin → 用户与管理员. Only the auth endpoints the site uses are routed.
 
 ## Personal API
 
+The [public API reference](https://frontend-arena.org/api) covers authentication,
+request fields, copyable cURL and Python examples, responses and error codes.
+
 Generate a key in `/me?tab=api` after signing in. Save it when shown; only
 its SHA-256 digest and last eight characters are stored. Rotation replaces
 the account's only key atomically. Rotation and revocation require the web

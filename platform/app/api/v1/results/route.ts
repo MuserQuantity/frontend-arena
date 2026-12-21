@@ -1,4 +1,5 @@
 import { withApiKey } from '@/lib/api-key'
+import { MAX_RESULT_REQUEST_BYTES } from '@/lib/constants'
 import { saveResult } from '@/lib/result-submission'
 
 export const maxDuration = 120
@@ -10,7 +11,7 @@ export function POST(request: Request) {
     }
     const length = request.headers.get('content-length')
     if (!length) return Response.json({ error: '请提供 Content-Length' }, { status: 411 })
-    if (Number(length) > 5 * 1024 * 1024) {
+    if (Number(length) > MAX_RESULT_REQUEST_BYTES) {
       return Response.json({ error: '请求体不能超过 5 MB' }, { status: 413 })
     }
     const form = await request.formData().catch(() => null)

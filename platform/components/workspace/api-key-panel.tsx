@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Copy, KeyRound, RefreshCw } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowRight, Copy, KeyRound, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { changeApiKey } from '@/app/actions/api-key'
 import { LedgerButton } from '@/components/form-bits'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { API_BASE_URL } from '@/lib/constants'
 import { formatDate } from '@/lib/format'
 
 type KeyInfo = { suffix: string; createdAt: Date }
@@ -72,11 +74,16 @@ export function ApiKeyPanel({ info }: { info: KeyInfo | null }) {
         </div>
       )}
       <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6">
-        <h3 className="eyebrow">调用示例 · Bearer</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="eyebrow">调用示例 · Bearer</h3>
+          <Link href="/api" className="inline-flex items-center gap-1 text-[13px] text-text hover:text-brand">
+            查看完整 API 文档 <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
         <p className="text-[13px] text-text-muted">
           在脚本环境设置 ARENA_API_KEY，不要把密钥放进前端代码、URL 或生成的 HTML。默认保存为个人结果。
         </p>
-        <pre className="overflow-x-auto border border-border bg-surface p-4 font-mono text-[12px] leading-6">{`api="https://frontend-arena.org/api/v1"
+        <pre className="overflow-x-auto border border-border bg-surface p-4 font-mono text-[12px] leading-6">{`api="${API_BASE_URL}"
 auth="Authorization: Bearer $ARENA_API_KEY"
 curl -H "$auth" "$api/models"
 curl -H "$auth" "$api/prompts"
