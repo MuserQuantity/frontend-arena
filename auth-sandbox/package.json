@@ -1,0 +1,27 @@
+{
+  "name": "arena-auth-sandbox",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env dev.ts",
+    "start": "node --env-file-if-exists=.env server.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test auth.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.13",
+    "better-auth": "1.7.31",
+    "hono": "5.0.4",
+    "pg": "8.23.1",
+    "resend": "6.50.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "18.7.0-beta.19",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,7 @@
+.env*
+node_modules/
+tmp/
+*.log
+*.test.ts
+local-db.ts
+dev.ts

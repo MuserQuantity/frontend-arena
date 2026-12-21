@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>登录测试 · Frontend Arena</title>
+    <link rel="icon" href="/key.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Frontend Arena</strong>
+      <span>AUTH SANDBOX</span>
+    </header>
+    <main>
+      <aside aria-hidden="true">
+        <span>ACCESS / 01</span>
+        <svg viewBox="0 0 128 160" fill="none" stroke="currentColor">
+          <defs>
+            <path
+              id="key"
+              d="M56 14h42l16 16v42L98 88H78l-12 12H55v11H44v11H33v11H14v-22l26-26V30z M79 36h14v14H79z"
+            />
+          </defs>
+          <use href="#key" y="13" opacity=".35" />
+          <use href="#key" y="7" opacity=".65" />
+          <use href="#key" fill="currentColor" fill-rule="evenodd" />
+        </svg>
+        <b>Better Auth</b>
+      </aside>
+      <article>
+        <div class="status" id="state">正在连接</div>
+        <h1>登录测试</h1>
+        <section id="login" hidden>
+          <p id="hint"></p>
+          <form id="send" hidden>
+            <label for="email">邮箱地址</label>
+            <input
+              id="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="name@example.com"
+            />
+            <button>获取验证码</button>
+          </form>
+          <button id="google" class="outline" hidden>使用 Google 登录</button>
+          <button id="guest" class="outline" hidden>以测试访客登录</button>
+        </section>
+        <form id="verify" hidden>
+          <p>验证码已发送至 <b id="recipient"></b>，5 分钟内有效。</p>
+          <button type="button" id="inbox" class="outline" hidden></button>
+          <label for="code">六位验证码</label>
+          <input
+            id="code"
+            inputmode="numeric"
+            required
+            pattern="[0-9]{6}"
+            maxlength="6"
+            autocomplete="one-time-code"
+          />
+          <button>验证并登录</button>
+          <div class="actions">
+            <button type="button" id="back">返回</button>
+            <button type="button" id="resend">重新发送</button>
+          </div>
+        </form>
+        <section id="session" hidden>
+          <p>刷新页面可以检查登录状态是否保留。</p>
+          <dl>
+            <dt>账号</dt>
+            <dd id="account"></dd>
+            <dt>用户 ID</dt>
+            <dd id="uid"></dd>
+            <dt>会话到期</dt>
+            <dd id="expiry"></dd>
+          </dl>
+          <button id="logout">退出登录</button>
+        </section>
+        <p role="alert" id="error"></p>
+      </article>
+    </main>
+    <footer>独立测试环境，不授予 Arena 管理权限。</footer>
+  </body>
+</html>
