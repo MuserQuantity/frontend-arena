@@ -35,5 +35,5 @@ from (values
 where not exists (select 1 from prompts where "ownerId" = 'system');
 
 insert into settings (key, value) values
-  ('harness', '{"enabled": true, "model": "openai/gpt-5.4-mini", "approveThreshold": 0.85, "rejectThreshold": 0.85, "rubric": "", "defaultTimeLimitSec": 600, "maxTimeLimitSec": 3600}'::jsonb)
+  ('harness', '{"enabled": true, "model": "deepseek/deepseek-v4.1-flash-1214", "approveThreshold": 0.85, "rejectThreshold": 0.85, "rubric": "", "defaultTimeLimitSec": 600, "maxTimeLimitSec": 3600}'::jsonb)
 on conflict (key) do nothing;

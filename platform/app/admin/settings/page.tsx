@@ -2,13 +2,19 @@ import { getHarnessSettings } from '@/lib/harness/settings'
 import { requireAdminPage } from '@/lib/session'
 import { HarnessSettingsForm } from '@/components/admin/harness-settings-form'
 
+// OpenRouter model ids, all checked with structured output on 2026-12-21.
 const JUDGE_MODELS = [
+  'deepseek/deepseek-v4.1-flash-1214',
+  'anthropic/claude-sonnet-5.5',
+  'anthropic/claude-haiku-5.5',
+  'anthropic/claude-opus-5.5',
   'openai/gpt-5.4-mini',
   'openai/gpt-5.5',
-  'anthropic/claude-haiku-5.5',
-  'anthropic/claude-sonnet-5.5',
+  'openai/gpt-6.1-terra',
   'google/gemini-3.5-flash',
   'google/gemini-3.1-pro-preview',
+  'google/gemini-4-hydrogen',
+  'google/gemini-helium',
 ]
 
 const PIPELINE = [

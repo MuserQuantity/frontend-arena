@@ -125,6 +125,11 @@ Railway Postgres.
   `lib/constants.ts` (claude, gemini) render in color like the old `is_mono: false`; the rest
   are masks that follow the text color. `grok.svg`/`kimi.svg` are the lobehub icons prod used.
 - A result with `durationSec = 0` has no recorded run time and shows "—".
+- AI review calls OpenRouter (`@openrouter/ai-sdk-provider`, `OPENROUTER_API_KEY`); the judge
+  model is an OpenRouter id saved in the `settings` row `harness` (admin → AI 审核设置), default
+  `deepseek/deepseek-v4.1-flash-1214` (cheapest that judged correctly in the 2026-12-21 test of
+  11 models). The seed only writes that row into an empty DB, so changing the
+  default in code does not change prod. Without the key, every review falls back to humans.
 - Model names carry no effort suffix. Each result records its own `effort` (`EFFORTS` in
   `lib/constants.ts`), harness (`agent`) and `provider`, which the submitter fills in. Results
   are submitted from one "提交结果" dialog (home page and `/me`) with searchable prompt and model

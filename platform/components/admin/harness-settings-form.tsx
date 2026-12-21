@@ -45,7 +45,7 @@ export function HarnessSettingsForm({
           description="关闭后，通过确定性检查的提交会全部转交管理员人工审核。"
           defaultChecked={settings.enabled}
         />
-        <Field label="审核模型（AI Gateway）" htmlFor="h-model" hint="通过 Vercel AI Gateway 调用，需要在服务环境变量中配置 AI_GATEWAY_API_KEY；未配置时提交会转交人工审核。">
+        <Field label="审核模型（OpenRouter）" htmlFor="h-model" hint="通过 OpenRouter 调用，需要在服务环境变量中配置 OPENROUTER_API_KEY；未配置或调用失败时提交会转交人工审核。">
           <NativeSelect id="h-model" name="model" defaultValue={settings.model}>
             {models.map((m) => (
               <option key={m} value={m}>

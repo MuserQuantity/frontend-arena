@@ -1,3 +1,4 @@
+import { openrouter } from '@openrouter/ai-sdk-provider'
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
 import type { HarnessCheck } from '@/lib/db/schema'
@@ -49,7 +50,7 @@ function clipHtml(html: string) {
 
 async function judge(model: string, rubric: string, prompt: string): Promise<JudgeVerdict> {
   const { output } = await generateText({
-    model,
+    model: openrouter(model),
     system: systemPrompt(rubric),
     prompt,
     output: Output.object({ schema: verdictSchema }),

@@ -20,7 +20,7 @@ export type HarnessSettings = z.infer<typeof harnessSettingsSchema>
 
 export const DEFAULT_HARNESS_SETTINGS: HarnessSettings = {
   enabled: true,
-  model: 'openai/gpt-5.4-mini',
+  model: 'deepseek/deepseek-v4.1-flash-1214',
   approveThreshold: 0.85,
   rejectThreshold: 0.85,
   rubric: '',
