@@ -11,6 +11,19 @@ export function Hero({
   promptCount: number
   resultCount: number
 }) {
+  // One roster icon per vendor icon; the tooltip lists every model sharing it.
+  const vendors = models
+    .filter((m, i) => !m.icon || models.findIndex((x) => x.icon === m.icon) === i)
+    .map((m) => ({
+      model: m,
+      names: m.icon
+        ? models
+            .filter((x) => x.icon === m.icon)
+            .map((x) => x.name)
+            .join(' · ')
+        : m.name,
+    }))
+
   return (
     <section className="border-b border-border pb-10 pt-12 sm:pt-16">
       <h1 className="max-w-[22ch] text-balance text-[clamp(30px,5.2vw,52px)] font-semibold leading-[1.1] tracking-[-0.02em] text-text">
@@ -25,14 +38,14 @@ export function Hero({
         <div className="flex items-center gap-3">
           <span className="eyebrow">模型阵容</span>
           <div className="flex flex-wrap items-center gap-1.5">
-            {models.map((m) => (
+            {vendors.map((v) => (
               <span
-                key={m.id}
-                title={m.name}
+                key={v.model.id}
+                title={v.names}
                 className="flex h-7 w-7 items-center justify-center border border-border bg-surface text-text"
               >
-                <ModelIcon model={m} size={15} />
-                <span className="sr-only">{m.name}</span>
+                <ModelIcon model={v.model} size={15} />
+                <span className="sr-only">{v.names}</span>
               </span>
             ))}
           </div>

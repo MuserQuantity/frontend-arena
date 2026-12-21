@@ -1,6 +1,7 @@
-/** 4:05 / 1:02:30 style durations for the ledger's mono columns. */
+/** 4:05 / 1:02:30 style durations for the ledger's mono columns; 0 means not recorded. */
 export function formatDuration(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec))
+  if (s === 0) return '—'
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = String(s % 60).padStart(2, '0')

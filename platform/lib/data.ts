@@ -224,7 +224,8 @@ export async function getModelStats() {
     .select({
       modelId: results.modelId,
       count: sql<number>`count(*)::int`,
-      avgSec: sql<number>`coalesce(round(avg(${results.durationSec})), 0)::int`,
+      // Imported results without a recorded run time store 0; leave them out of the average.
+      avgSec: sql<number>`coalesce(round(avg(nullif(${results.durationSec}, 0))), 0)::int`,
     })
     .from(results)
     .innerJoin(prompts, eq(prompts.id, results.promptId))

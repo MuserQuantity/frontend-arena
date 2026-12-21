@@ -119,6 +119,17 @@ Railway Postgres.
   --environment production --service web` from `platform/`, then delete the token.
 - Railway stops reading `railway.toml` on 2027-01-01, so the health check (`/healthz`) is set on
   the service, and the Dockerfile is auto-detected.
+- Postgres has no public address. For direct access, create a TCP proxy (`tcpProxyCreate`,
+  port 5432) and build the URL from the Postgres service's `PG*` variables, then delete it.
+- Model icons: `models.icon` names a file in `platform/public/model-icons/`. `COLOR_ICONS` in
+  `lib/constants.ts` (claude, gemini) render in color like the old `is_mono: false`; the rest
+  are masks that follow the text color. `grok.svg`/`kimi.svg` are the lobehub icons prod used.
+- A result with `durationSec = 0` has no recorded run time and shows "—".
+
+2026-12-21: imported the old site's 5 tasks and 50 results (10 models) into prod Postgres as
+`system` prompts/results (categories chosen by hand, 60-minute limits, no run times, HTML
+hash-checked) and removed v0's 3 demo prompts and 5 demo models. Pre-import backup:
+`tmp/platform-backup-2026-12-21/db.json`. Thumbnails were not imported (no column for them).
 
 ## Task Deletion Script
 

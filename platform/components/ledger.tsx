@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { MODEL_ICONS } from '@/lib/constants'
+import { COLOR_ICONS, MODEL_ICONS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 type IconModel = { name: string; icon: string; color: string }
@@ -7,6 +7,19 @@ type IconModel = { name: string; icon: string; color: string }
 export function ModelIcon({ model, size = 16, className }: { model: IconModel; size?: number; className?: string }) {
   if ((MODEL_ICONS as readonly string[]).includes(model.icon)) {
     const url = `/model-icons/${model.icon}.svg`
+    if (COLOR_ICONS.includes(model.icon)) {
+      return (
+        <img
+          src={url}
+          alt=""
+          aria-hidden="true"
+          width={size}
+          height={size}
+          className={cn('inline-block shrink-0 object-contain', className)}
+          style={{ width: size, height: size }}
+        />
+      )
+    }
     return (
       <span
         aria-hidden="true"

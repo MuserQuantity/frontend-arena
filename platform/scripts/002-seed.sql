@@ -1,9 +1,13 @@
-insert into models (id, name, vendor, icon, color, "sortOrder") values
+-- Demo data for an empty database only; this file runs on every start.
+insert into models (id, name, vendor, icon, color, "sortOrder")
+select * from (values
   ('claude-opus-5-5', 'Claude Opus 5.5', 'Anthropic', 'claude', '#d97757', 10),
   ('gpt-5-5', 'GPT-5.5', 'OpenAI', 'gpt', '#10a37f', 20),
   ('gemini-3-1-pro', 'Gemini 3.1 Pro', 'Google', 'gemini', '#4285f4', 30),
   ('glm-5-4', 'GLM-5.4', 'Zhipu AI', 'glm', '#3b5bdb', 40),
   ('deepseek-v4-pro', 'DeepSeek V4 Pro', 'DeepSeek', '', '#4d6bfe', 50)
+) as v(id, name, vendor, icon, color, sort_order)
+where not exists (select 1 from models)
 on conflict (id) do nothing;
 
 insert into prompts ("ownerId", title, summary, body, category, "timeLimitSec", "platformStatus", "sortOrder")

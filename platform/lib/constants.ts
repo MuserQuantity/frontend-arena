@@ -4,7 +4,10 @@ export const TIME_LIMIT_OPTIONS = [300, 600, 900, 1200, 1800, 2700, 3600] as con
 
 export const MAX_HTML_BYTES = 2 * 1024 * 1024
 
-export const MODEL_ICONS = ['claude', 'gpt', 'gemini', 'glm', 'grok'] as const
+export const MODEL_ICONS = ['claude', 'gpt', 'gemini', 'glm', 'grok', 'kimi'] as const
+
+/** Icons drawn in brand colors; the others are single-color and follow the text color. */
+export const COLOR_ICONS: readonly string[] = ['claude', 'gemini']
 
 export type PlatformStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
