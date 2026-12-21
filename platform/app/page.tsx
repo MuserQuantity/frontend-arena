@@ -39,7 +39,7 @@ export default async function OverviewPage({
   const promptCount = Object.values(counts).reduce((a, b) => a + b, 0)
 
   return (
-    <>
+    <div className="@container">
       <SiteHeader />
       <main className="container">
         <Hero models={models} promptCount={promptCount} resultCount={resultCount} />
@@ -75,6 +75,6 @@ export default async function OverviewPage({
         )}
       </main>
       <SiteFooter />
-    </>
+    </div>
   )
 }
