@@ -29,7 +29,7 @@ export function ModelFields({ draft, idEditable }: { draft: ModelDraft; idEditab
           </>
         )}
       </Field>
-      <Field label="显示名称" htmlFor="m-name">
+      <Field label="显示名称" htmlFor="m-name" hint="不含思考强度，强度随结果提交">
         <Input id="m-name" name="name" required maxLength={60} defaultValue={draft.name} />
       </Field>
       <Field label="厂商" htmlFor="m-vendor">

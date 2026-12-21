@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { BoardModel, BoardPrompt } from '@/lib/data'
-import { PLATFORM_STATUS_LABEL } from '@/lib/constants'
-import { formatDuration, formatLimit, pad2, splitModelName } from '@/lib/format'
+import { PLATFORM_STATUS_LABEL, effortBadge } from '@/lib/constants'
+import { formatDuration, formatLimit, pad2 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ModelIcon, PlaceholderThumb, RingSpinner, StatusPill, platformTone } from '@/components/ledger'
 
@@ -113,6 +113,11 @@ export function PreviewModal({ target, prompts, models, showStatus, onClose, onC
           <div className="flex min-w-0 flex-col">
             <span className="flex items-center gap-2 truncate text-[13px] font-semibold leading-tight text-text">
               {model.name}
+              {effortBadge(result.effort) && (
+                <span className="shrink-0 border border-border px-1 py-px font-mono text-[9.5px] font-normal uppercase leading-none tracking-[0.08em] text-text-dim">
+                  {effortBadge(result.effort)}
+                </span>
+              )}
               {showStatus && (
                 <StatusPill tone={platformTone(result.status)}>{PLATFORM_STATUS_LABEL[result.status]}</StatusPill>
               )}
@@ -134,11 +139,19 @@ export function PreviewModal({ target, prompts, models, showStatus, onClose, onC
             <dt className="eyebrow text-[10px]">提交者</dt>
             <dd className="max-w-[140px] truncate font-mono text-[12px] text-text">{result.authorName}</dd>
           </div>
-          {result.agent && (
-            <div className="flex flex-col items-end gap-0.5">
-              <dt className="eyebrow text-[10px]">Agent</dt>
-              <dd className="max-w-[140px] truncate font-mono text-[12px] text-text">{result.agent}</dd>
-            </div>
+          {(
+            [
+              ['Harness', result.agent],
+              ['Provider', result.provider],
+            ] as const
+          ).map(
+            ([label, value]) =>
+              value && (
+                <div key={label} className="flex flex-col items-end gap-0.5">
+                  <dt className="eyebrow text-[10px]">{label}</dt>
+                  <dd className="max-w-[140px] truncate font-mono text-[12px] text-text">{value}</dd>
+                </div>
+              ),
           )}
         </dl>
 
@@ -146,14 +159,14 @@ export function PreviewModal({ target, prompts, models, showStatus, onClose, onC
           <NavBtn
             side="prev"
             disabled={!prev}
-            label={prev ? splitModelName(prev.name).base : '—'}
+            label={prev ? prev.name : '—'}
             title={prev?.name}
             onClick={() => prev && onChange({ promptIndex: target.promptIndex, modelId: prev.id })}
           />
           <NavBtn
             side="next"
             disabled={!next}
-            label={next ? splitModelName(next.name).base : '—'}
+            label={next ? next.name : '—'}
             title={next?.name}
             onClick={() => next && onChange({ promptIndex: target.promptIndex, modelId: next.id })}
           />

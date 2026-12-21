@@ -125,11 +125,20 @@ Railway Postgres.
   `lib/constants.ts` (claude, gemini) render in color like the old `is_mono: false`; the rest
   are masks that follow the text color. `grok.svg`/`kimi.svg` are the lobehub icons prod used.
 - A result with `durationSec = 0` has no recorded run time and shows "—".
+- Model names carry no effort suffix. Each result records its own `effort` (`EFFORTS` in
+  `lib/constants.ts`), harness (`agent`) and `provider`, which the submitter fills in. Results
+  are submitted from one "提交结果" dialog (home page and `/me`) with searchable prompt and model
+  pickers. The grid has no submit cells.
 
 2026-12-21: imported the old site's 5 tasks and 50 results (10 models) into prod Postgres as
 `system` prompts/results (categories chosen by hand, 60-minute limits, no run times, HTML
 hash-checked) and removed v0's 3 demo prompts and 5 demo models. Pre-import backup:
 `tmp/platform-backup-2026-12-21/db.json`. Thumbnails were not imported (no column for them).
+
+2026-12-21: split the effort suffix off the 10 prod model ids (`fable-5-max` → `fable-5`,
+`gpt-5_6-sol-max` → `gpt-5-6-sol`, `grok-4_7-xhigh` → `grok-4-7`, ...) and wrote it to
+`results.effort`. The imported results have no harness/provider. Pre-migration backup and the
+migration script: `tmp/platform-backup-2026-12-21-effort/`.
 
 ## Task Deletion Script
 

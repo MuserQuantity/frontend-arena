@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
-import { CATEGORIES, MAX_HTML_BYTES } from '@/lib/constants'
+import { CATEGORIES, EFFORTS, MAX_HTML_BYTES } from '@/lib/constants'
 import { getHarnessSettings } from '@/lib/harness/settings'
 import { applyTargetStatus, createReview, logEvent, runReview } from '@/lib/harness/run'
 
@@ -169,7 +169,9 @@ const resultSchema = z.object({
   modelId: z.string().min(1, '请选择模型'),
   minutes: durationPart.max(24 * 60),
   seconds: durationPart.max(59, '秒数需在 0-59 之间'),
-  agent: z.string().trim().max(80),
+  effort: z.enum(EFFORTS, { message: '请选择思考强度' }),
+  agent: z.string().trim().min(1, '请填写 Harness').max(80, 'Harness 最多 80 个字'),
+  provider: z.string().trim().min(1, '请填写 Provider').max(80, 'Provider 最多 80 个字'),
   notes: z.string().trim().max(1000),
   submitToPlatform: checkbox,
 })
@@ -182,7 +184,9 @@ export async function submitResult(formData: FormData): Promise<ActionResult> {
       modelId: formData.get('modelId'),
       minutes: formData.get('minutes') || 0,
       seconds: formData.get('seconds') || 0,
+      effort: formData.get('effort'),
       agent: formData.get('agent') ?? '',
+      provider: formData.get('provider') ?? '',
       notes: formData.get('notes') ?? '',
       submitToPlatform: formData.get('submitToPlatform'),
     })
@@ -232,7 +236,9 @@ export async function submitResult(formData: FormData): Promise<ActionResult> {
         modelId: input.modelId,
         html,
         durationSec,
+        effort: input.effort,
         agent: input.agent,
+        provider: input.provider,
         notes: input.notes,
         platformStatus: input.submitToPlatform ? 'pending' : 'none',
       })

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
 import type { PlatformStatus } from '@/lib/constants'
@@ -15,7 +15,9 @@ export type BoardResult = {
   id: number
   modelId: string
   durationSec: number
+  effort: string
   agent: string
+  provider: string
   notes: string
   status: PlatformStatus
   authorName: string
@@ -39,7 +41,9 @@ const resultColumns = {
   promptId: results.promptId,
   modelId: results.modelId,
   durationSec: results.durationSec,
+  effort: results.effort,
   agent: results.agent,
+  provider: results.provider,
   notes: results.notes,
   status: results.platformStatus,
   createdAt: results.createdAt,
@@ -51,7 +55,9 @@ type ResultRow = {
   promptId: number
   modelId: string
   durationSec: number
+  effort: string
   agent: string
+  provider: string
   notes: string
   status: string
   createdAt: Date
@@ -69,7 +75,9 @@ function latestPerModel(rows: ResultRow[]) {
       id: r.id,
       modelId: r.modelId,
       durationSec: r.durationSec,
+      effort: r.effort,
       agent: r.agent,
+      provider: r.provider,
       notes: r.notes,
       status: r.status as PlatformStatus,
       authorName: r.authorName ?? '平台',
@@ -197,27 +205,23 @@ export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
   }))
 }
 
-/** Platform prompts, each with the signed-in user's own results (any status). */
-export async function getMyPlatformResultsBoard(userId: string): Promise<BoardPrompt[]> {
-  const board = await getPlatformBoard()
-  if (!board.length) return []
-  const resultRows = await db
-    .select(resultColumns)
-    .from(results)
-    .leftJoin(user, eq(user.id, results.userId))
-    .where(
-      and(
-        eq(results.userId, userId),
-        inArray(
-          results.promptId,
-          board.map((p) => p.id),
-        ),
-      ),
-    )
-    .orderBy(desc(results.createdAt))
-  const byPrompt = latestPerModel(resultRows)
-  return board.map((p) => ({ ...p, results: [...(byPrompt.get(p.id)?.values() ?? [])] }))
+/** Prompts the user can submit results for: platform prompts and their own. */
+export async function getSubmitPrompts(userId: string) {
+  const rows = await db
+    .select({
+      id: prompts.id,
+      title: prompts.title,
+      category: prompts.category,
+      timeLimitSec: prompts.timeLimitSec,
+      status: prompts.platformStatus,
+    })
+    .from(prompts)
+    .where(or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, userId)))
+    .orderBy(asc(prompts.sortOrder), desc(prompts.createdAt))
+  return rows.map(({ status, ...p }) => ({ ...p, listed: status === 'approved' }))
 }
+
+export type SubmitPrompt = Awaited<ReturnType<typeof getSubmitPrompts>>[number]
 
 export async function getModelStats() {
   const rows = await db
@@ -252,7 +256,9 @@ export async function getMyResults(userId: string) {
       modelId: results.modelId,
       modelName: models.name,
       durationSec: results.durationSec,
+      effort: results.effort,
       agent: results.agent,
+      provider: results.provider,
       status: results.platformStatus,
       createdAt: results.createdAt,
     })

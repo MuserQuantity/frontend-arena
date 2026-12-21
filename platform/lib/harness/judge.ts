@@ -68,7 +68,9 @@ export function judgeResult(opts: {
   html: string
   durationSec: number
   timeLimitSec: number
+  effort: string
   agent: string
+  provider: string
   checks: HarnessCheck[]
 }) {
   return judge(
@@ -87,7 +89,9 @@ export function judgeResult(opts: {
 ${opts.promptBody}
 
 声明的模型：${opts.modelName}
-声明的执行环境/Agent：${opts.agent || '未填写'}
+声明的思考强度：${opts.effort || '未填写'}
+声明的 Harness：${opts.agent || '未填写'}
+声明的 Provider：${opts.provider || '未填写'}
 执行用时：${opts.durationSec} 秒（时限 ${opts.timeLimitSec} 秒）
 
 确定性检查结果：

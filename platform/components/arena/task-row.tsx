@@ -15,10 +15,8 @@ type Props = {
   models: BoardModel[]
   showPromptStatus: boolean
   showResultStatus: boolean
-  canSubmit: boolean
   actions?: React.ReactNode
   onOpenPreview: (modelId: string) => void
-  onSubmit: (modelId: string) => void
 }
 
 export function TaskRow({
@@ -27,10 +25,8 @@ export function TaskRow({
   models,
   showPromptStatus,
   showResultStatus,
-  canSubmit,
   actions,
   onOpenPreview,
-  onSubmit,
 }: Props) {
   const [open, setOpen] = useState(false)
   const byModel = useMemo(() => {
@@ -105,9 +101,7 @@ export function TaskRow({
               timeLimitSec={prompt.timeLimitSec}
               result={byModel.get(m.id)}
               showStatus={showResultStatus}
-              canSubmit={canSubmit}
               onOpen={() => onOpenPreview(m.id)}
-              onSubmit={() => onSubmit(m.id)}
             />
           </div>
         ))}

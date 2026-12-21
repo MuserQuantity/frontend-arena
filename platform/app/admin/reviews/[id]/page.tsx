@@ -14,8 +14,10 @@ import {
   type HarnessCheck,
 } from '@/lib/db/schema'
 import {
+  EFFORT_LABEL,
   MODEL_ICONS,
   MODEL_REQUEST_STATUS_LABEL,
+  type Effort,
   PLATFORM_STATUS_LABEL,
   REVIEW_KIND_LABEL,
   REVIEW_STATUS_LABEL,
@@ -84,7 +86,9 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
       .select({
         id: results.id,
         durationSec: results.durationSec,
+        effort: results.effort,
         agent: results.agent,
+        provider: results.provider,
         notes: results.notes,
         status: results.platformStatus,
         bytes: sql<number>`octet_length(${results.html})`,
@@ -103,14 +107,16 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
       const over = r.durationSec > r.timeLimitSec
       target = (
         <div className="flex flex-col gap-5">
-          <dl className="grid grid-cols-2 border-y border-border sm:grid-cols-4">
+          <dl className="grid grid-cols-2 border-t border-border sm:grid-cols-3">
             {[
               ['模型', r.modelName ?? r.modelId],
               ['用时 / 时限', `${formatDuration(r.durationSec)} / ${formatLimit(r.timeLimitSec)}`],
-              ['Agent', r.agent || '—'],
+              ['思考强度', r.effort ? (EFFORT_LABEL[r.effort as Effort] ?? r.effort) : '—'],
+              ['Harness', r.agent || '—'],
+              ['Provider', r.provider || '—'],
               ['体积', `${(r.bytes / 1024).toFixed(1)} KB`],
             ].map(([k, v], i) => (
-              <div key={k} className="flex flex-col gap-1 border-r border-border py-3 pr-3 pl-3 first:pl-0 last:border-r-0">
+              <div key={k} className="flex flex-col gap-1 border-b border-border py-3 pr-3">
                 <dt className="eyebrow text-[10px]">{k}</dt>
                 <dd className={cn('truncate font-mono text-[12.5px] text-text', i === 1 && over && 'text-destructive')}>
                   {v}

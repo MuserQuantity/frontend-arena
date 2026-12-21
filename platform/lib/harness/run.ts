@@ -92,7 +92,9 @@ async function evaluate(
       .select({
         html: results.html,
         durationSec: results.durationSec,
+        effort: results.effort,
         agent: results.agent,
+        provider: results.provider,
         modelId: results.modelId,
         promptTitle: prompts.title,
         promptBody: prompts.body,
@@ -127,7 +129,9 @@ async function evaluate(
           html: row.html,
           durationSec: row.durationSec,
           timeLimitSec: row.timeLimitSec,
+          effort: row.effort,
           agent: row.agent,
+          provider: row.provider,
           checks,
         }),
     }

@@ -9,6 +9,47 @@ export const MODEL_ICONS = ['claude', 'gpt', 'gemini', 'glm', 'grok', 'kimi'] as
 /** Icons drawn in brand colors; the others are single-color and follow the text color. */
 export const COLOR_ICONS: readonly string[] = ['claude', 'gemini']
 
+/** Reasoning effort a submitter reports for a result; 'default' means the model's default. */
+export const EFFORTS = ['default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+export type Effort = (typeof EFFORTS)[number]
+
+export const EFFORT_LABEL: Record<Effort, string> = {
+  default: '默认',
+  none: 'None',
+  minimal: 'Minimal',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'XHigh',
+  max: 'Max',
+}
+
+/** Badge text for an effort; empty for unknown or the model default. */
+export function effortBadge(effort: string): string {
+  return effort && effort !== 'default' ? (EFFORT_LABEL[effort as Effort] ?? effort) : ''
+}
+
+export const HARNESS_SUGGESTIONS = [
+  'Claude Code',
+  'Codex CLI',
+  'Amp',
+  'Cursor',
+  'Gemini CLI',
+  'OpenCode',
+  'Kimi CLI',
+  '网页版对话',
+  'API 直接调用',
+]
+
+export const PROVIDER_SUGGESTIONS = [
+  '官方 API',
+  '官方订阅',
+  'OpenRouter',
+  'AWS Bedrock',
+  'Google Vertex AI',
+  'Azure OpenAI',
+]
+
 export type PlatformStatus = 'none' | 'pending' | 'approved' | 'rejected'
 
 export type ReviewStatus =

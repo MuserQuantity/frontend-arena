@@ -28,15 +28,3 @@ export function formatDate(d: Date | string): string {
     timeZone: 'Asia/Shanghai',
   }).format(date)
 }
-
-const TIER_RE = /^(max|xhigh|high|medium|low|mini|ultra|thinking|pro|flash)$/i
-
-/** "Gemini 3.1 Pro" → { base: "Gemini 3.1", tier: "Pro" } */
-export function splitModelName(name: string): { base: string; tier?: string } {
-  const idx = name.lastIndexOf(' ')
-  if (idx > 0) {
-    const last = name.slice(idx + 1)
-    if (TIER_RE.test(last)) return { base: name.slice(0, idx), tier: last }
-  }
-  return { base: name }
-}

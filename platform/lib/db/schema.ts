@@ -111,7 +111,10 @@ export const results = pgTable('results', {
   modelId: text('modelId').notNull(),
   html: text('html').notNull(),
   durationSec: integer('durationSec').notNull(),
+  /** Harness the result was generated with, such as Claude Code. */
   agent: text('agent').notNull().default(''),
+  effort: text('effort').notNull().default(''),
+  provider: text('provider').notNull().default(''),
   notes: text('notes').notNull().default(''),
   platformStatus: text('platformStatus').notNull().default('none'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),

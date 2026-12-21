@@ -45,8 +45,8 @@ export function ModelRequestDialog({ variant = 'solid' }: { variant?: 'solid' | 
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-4 px-5 py-5">
-              <Field label="模型名称" htmlFor="mr-name">
-                <Input id="mr-name" name="name" required maxLength={60} placeholder="如 Qwen 3.5 Max" />
+              <Field label="模型名称" htmlFor="mr-name" hint="不含思考强度，强度在提交结果时单独填写。">
+                <Input id="mr-name" name="name" required maxLength={60} placeholder="如 Qwen 3.5" />
               </Field>
               <Field label="厂商" htmlFor="mr-vendor">
                 <Input id="mr-vendor" name="vendor" maxLength={40} placeholder="如 Alibaba" />
