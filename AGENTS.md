@@ -242,6 +242,9 @@ no cards until you seed models/tasks/generations via the API (see `API.md`).
   (many files have pre-existing style warnings, so `prettier --check` is noisy — not a gate).
 - No automated test suite exists (vitest is a dependency but there are no test files and no
   `test` script).
+- CI (`.github/workflows/ci.yml`, pushes to `main` and PRs) runs `pnpm check` + `pnpm build`
+  for the root app and `tsc --noEmit` + `pnpm build` in `platform/` (its Next build skips
+  type errors, so `tsc` is the platform's type gate).
 - `.env` is gitignored and optional: without it the server prints a NEW temporary `API_KEY`
   each run (reads are public; only writes need the key). For a stable write key, copy
   `.env.example` to `.env` and set `API_KEY` (e.g. `openssl rand -hex 32`).
