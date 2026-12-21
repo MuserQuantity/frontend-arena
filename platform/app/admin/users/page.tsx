@@ -1,4 +1,4 @@
-import { desc, sql } from 'drizzle-orm'
+import { desc, eq, sql } from 'drizzle-orm'
 import { ShieldCheck, ShieldOff } from 'lucide-react'
 import { db } from '@/lib/db'
 import { prompts, results, user } from '@/lib/db/schema'
@@ -17,8 +17,8 @@ export default async function AdminUsersPage() {
       email: user.email,
       role: user.role,
       createdAt: user.createdAt,
-      promptCount: sql<number>`(select count(*)::int from ${prompts} where ${prompts.ownerId} = ${user.id})`,
-      resultCount: sql<number>`(select count(*)::int from ${results} where ${results.userId} = ${user.id})`,
+      promptCount: db.$count(prompts, eq(prompts.ownerId, user.id)),
+      resultCount: db.$count(results, eq(results.userId, user.id)),
     })
     .from(user)
     .orderBy(desc(sql`${user.role} = 'admin'`), desc(user.createdAt))
