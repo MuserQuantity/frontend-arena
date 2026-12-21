@@ -32,7 +32,7 @@ export function Hero({
       </h1>
       <p className="mt-5 max-w-[62ch] text-pretty text-[15px] leading-relaxed text-text-muted md:max-w-[min(62ch,60%)]">
         每个结果均由模型基于单条提示词一次性生成，并在限定执行时间内完成。社区提交的提示词与结果经 AI
-        自动审核、管理员复核后上架。点开任意卡片即可在隔离沙箱中体验完整的交互结果，并在模型之间并排切换对比。
+        自动审核、管理员复核后上架。每题按提交时间从新到旧展示，点开卡片即可体验交互，或选择两份结果分屏对比。
       </p>
 
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 md:gap-x-3 lg:gap-x-6">

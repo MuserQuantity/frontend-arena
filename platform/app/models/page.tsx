@@ -4,7 +4,7 @@ import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { ModelIcon, PageIntro } from '@/components/ledger'
 import { ModelRequestDialog } from '@/components/workspace/model-request-dialog'
-import { getActiveModels, getModelStats, getModelsWithMeta } from '@/lib/data'
+import { getModelStats, getModelsWithMeta } from '@/lib/data'
 import { formatDuration } from '@/lib/format'
 import { getViewer } from '@/lib/session'
 
@@ -12,14 +12,8 @@ export const metadata: Metadata = { title: '模型' }
 export const dynamic = 'force-dynamic'
 
 export default async function ModelsPage() {
-  const [viewer, active, all, stats] = await Promise.all([
-    getViewer(),
-    getActiveModels(),
-    getModelsWithMeta(),
-    getModelStats(),
-  ])
-  const activeIds = new Set(active.map((m) => m.id))
-  const rows = all.filter((m) => activeIds.has(m.id))
+  const [viewer, all, stats] = await Promise.all([getViewer(), getModelsWithMeta(), getModelStats()])
+  const rows = all.filter((m) => m.status === 'active')
 
   return (
     <>
@@ -52,8 +46,8 @@ export default async function ModelsPage() {
                 <th scope="col" className="eyebrow py-3 pr-4 font-normal">
                   厂商
                 </th>
-                <th scope="col" className="eyebrow py-3 pr-4 font-normal">
-                  发布
+                <th scope="col" aria-sort="descending" className="eyebrow py-3 pr-4 font-normal">
+                  发布日期 ↓
                 </th>
                 <th scope="col" className="eyebrow py-3 pr-4 text-right font-normal">
                   平台结果

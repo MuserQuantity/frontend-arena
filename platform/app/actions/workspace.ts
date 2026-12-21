@@ -5,9 +5,10 @@ import { revalidatePath } from 'next/cache'
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { modelRequests, models, prompts, results, reviews } from '@/lib/db/schema'
+import { modelRequests, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
-import { CATEGORIES, EFFORTS, MAX_HTML_BYTES } from '@/lib/constants'
+import { CATEGORIES } from '@/lib/constants'
+import { saveResult } from '@/lib/result-submission'
 import { getHarnessSettings } from '@/lib/harness/settings'
 import { applyTargetStatus, createReview, logEvent, runReview } from '@/lib/harness/run'
 
@@ -162,95 +163,15 @@ export async function deletePrompt(promptId: number): Promise<ActionResult> {
   }
 }
 
-const durationPart = z.coerce.number().int().min(0)
-
-const resultSchema = z.object({
-  promptId: z.coerce.number().int().positive(),
-  modelId: z.string().min(1, '请选择模型'),
-  minutes: durationPart.max(24 * 60),
-  seconds: durationPart.max(59, '秒数需在 0-59 之间'),
-  effort: z.enum(EFFORTS, { message: '请选择思考强度' }),
-  agent: z.string().trim().min(1, '请填写 Harness').max(80, 'Harness 最多 80 个字'),
-  provider: z.string().trim().min(1, '请填写 Provider').max(80, 'Provider 最多 80 个字'),
-  notes: z.string().trim().max(1000),
-  submitToPlatform: checkbox,
-})
-
 export async function submitResult(formData: FormData): Promise<ActionResult> {
   try {
     const viewer = await requireViewer()
-    const input = resultSchema.parse({
-      promptId: formData.get('promptId'),
-      modelId: formData.get('modelId'),
-      minutes: formData.get('minutes') || 0,
-      seconds: formData.get('seconds') || 0,
-      effort: formData.get('effort'),
-      agent: formData.get('agent') ?? '',
-      provider: formData.get('provider') ?? '',
-      notes: formData.get('notes') ?? '',
-      submitToPlatform: formData.get('submitToPlatform'),
-    })
-    const durationSec = input.minutes * 60 + input.seconds
-    if (durationSec <= 0) throw new UserFacingError('请填写执行用时')
-
-    const file = formData.get('file')
-    const pasted = formData.get('html')
-    let html = ''
-    if (file instanceof File && file.size > 0) {
-      if (file.size > MAX_HTML_BYTES) throw new UserFacingError('HTML 文件不能超过 2 MB')
-      html = await file.text()
-    } else if (typeof pasted === 'string') {
-      html = pasted
-    }
-    if (!html.trim()) throw new UserFacingError('请上传 HTML 文件或粘贴 HTML 代码')
-    if (new TextEncoder().encode(html).length > MAX_HTML_BYTES) {
-      throw new UserFacingError('HTML 内容不能超过 2 MB')
-    }
-
-    const [prompt] = await db
-      .select({ ownerId: prompts.ownerId, status: prompts.platformStatus })
-      .from(prompts)
-      .where(eq(prompts.id, input.promptId))
-      .limit(1)
-    const isOwner = prompt?.ownerId === viewer.id
-    const isListed = prompt?.status === 'approved'
-    if (!prompt || (!isOwner && !isListed)) throw new UserFacingError('提示词不存在')
-    if (input.submitToPlatform && !isListed) {
-      throw new UserFacingError('只有已上架的平台提示词才能提交平台结果')
-    }
-
-    const [model] = await db
-      .select({ status: models.status })
-      .from(models)
-      .where(eq(models.id, input.modelId))
-      .limit(1)
-    if (!model || model.status !== 'active') {
-      throw new UserFacingError('模型不可用，如需新模型请先提交新增申请')
-    }
-
-    const [row] = await db
-      .insert(results)
-      .values({
-        userId: viewer.id,
-        promptId: input.promptId,
-        modelId: input.modelId,
-        html,
-        durationSec,
-        effort: input.effort,
-        agent: input.agent,
-        provider: input.provider,
-        notes: input.notes,
-        platformStatus: input.submitToPlatform ? 'pending' : 'none',
-      })
-      .returning({ id: results.id })
-
-    if (input.submitToPlatform) {
-      scheduleReview(await createReview('result', row.id, viewer.id))
-    }
+    const result = await saveResult(viewer.id, formData)
+    if (!result.ok) return result
     refresh()
     return {
       ok: true,
-      message: input.submitToPlatform ? '结果已提交，AI 正在审核' : '结果已保存到个人空间',
+      message: result.status === 'pending' ? '结果已提交，正在审核' : '结果已保存到个人空间',
     }
   } catch (error) {
     return fail(error)

@@ -9,11 +9,13 @@ export type BoardModel = {
   vendor: string
   icon: string
   color: string
+  releaseDate: string
 }
 
 export type BoardResult = {
   id: number
-  modelId: string
+  model: Pick<BoardModel, 'id' | 'name' | 'color' | 'icon'>
+  hasThumbnail: boolean
   durationSec: number
   effort: string
   agent: string
@@ -39,7 +41,8 @@ export type BoardPrompt = {
 const resultColumns = {
   id: results.id,
   promptId: results.promptId,
-  modelId: results.modelId,
+  model: { id: models.id, name: models.name, color: models.color, icon: models.icon },
+  hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
   durationSec: results.durationSec,
   effort: results.effort,
   agent: results.agent,
@@ -50,35 +53,20 @@ const resultColumns = {
   authorName: user.name,
 }
 
-type ResultRow = {
-  id: number
+type ResultRow = Omit<BoardResult, 'status' | 'createdAt' | 'authorName'> & {
   promptId: number
-  modelId: string
-  durationSec: number
-  effort: string
-  agent: string
-  provider: string
-  notes: string
   status: string
   createdAt: Date
   authorName: string | null
 }
 
-/** Rows arrive newest-first; keep the first (latest) result per prompt × model. */
-function latestPerModel(rows: ResultRow[]) {
-  const byPrompt = new Map<number, Map<string, BoardResult>>()
-  for (const r of rows) {
-    let m = byPrompt.get(r.promptId)
-    if (!m) byPrompt.set(r.promptId, (m = new Map()))
-    if (m.has(r.modelId)) continue
-    m.set(r.modelId, {
-      id: r.id,
-      modelId: r.modelId,
-      durationSec: r.durationSec,
-      effort: r.effort,
-      agent: r.agent,
-      provider: r.provider,
-      notes: r.notes,
+function resultsByPrompt(rows: ResultRow[]) {
+  const byPrompt = new Map<number, BoardResult[]>()
+  for (const { promptId, ...r } of rows) {
+    let group = byPrompt.get(promptId)
+    if (!group) byPrompt.set(promptId, (group = []))
+    group.push({
+      ...r,
       status: r.status as PlatformStatus,
       authorName: r.authorName ?? '平台',
       createdAt: r.createdAt.toISOString(),
@@ -86,6 +74,14 @@ function latestPerModel(rows: ResultRow[]) {
   }
   return byPrompt
 }
+
+// ISO dates (including month-only releases) sort lexically. Unknown dates go last.
+const modelOrder = [
+  sql`case when ${models.releaseDate} ~ '^[0-9]{4}(-[0-9]{2}){0,2}$' then ${models.releaseDate} end desc nulls last`,
+  asc(models.sortOrder),
+  asc(models.name),
+  asc(models.id),
+]
 
 export async function getActiveModels(): Promise<BoardModel[]> {
   return db
@@ -95,10 +91,11 @@ export async function getActiveModels(): Promise<BoardModel[]> {
       vendor: models.vendor,
       icon: models.icon,
       color: models.color,
+      releaseDate: models.releaseDate,
     })
     .from(models)
     .where(eq(models.status, 'active'))
-    .orderBy(asc(models.sortOrder), asc(models.name))
+    .orderBy(...modelOrder)
 }
 
 export async function getPlatformBoard(category?: string): Promise<BoardPrompt[]> {
@@ -127,6 +124,7 @@ export async function getPlatformBoard(category?: string): Promise<BoardPrompt[]
   const resultRows = await db
     .select(resultColumns)
     .from(results)
+    .innerJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
     .leftJoin(user, eq(user.id, results.userId))
     .where(
       and(
@@ -137,14 +135,14 @@ export async function getPlatformBoard(category?: string): Promise<BoardPrompt[]
         ),
       ),
     )
-    .orderBy(desc(results.createdAt))
+    .orderBy(desc(results.createdAt), desc(results.id))
 
-  const byPrompt = latestPerModel(resultRows)
+  const byPrompt = resultsByPrompt(resultRows)
   return promptRows.map((p) => ({
     ...p,
     status: p.status as PlatformStatus,
     ownerName: p.ownerName ?? '平台',
-    results: [...(byPrompt.get(p.id)?.values() ?? [])],
+    results: byPrompt.get(p.id) ?? [],
   }))
 }
 
@@ -159,14 +157,15 @@ export async function getPlatformCategoryCounts() {
 
 export async function getPlatformResultCount() {
   const [row] = await db
-    .select({ count: sql<number>`count(distinct (${results.promptId}, ${results.modelId}))::int` })
+    .select({ count: sql<number>`count(*)::int` })
     .from(results)
+    .innerJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
     .innerJoin(prompts, eq(prompts.id, results.promptId))
     .where(and(eq(results.platformStatus, 'approved'), eq(prompts.platformStatus, 'approved')))
   return row?.count ?? 0
 }
 
-/** The signed-in user's own prompts with their latest result per model. */
+/** The signed-in user's own prompts and submissions, including unlisted runs. */
 export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
   const promptRows = await db
     .select({
@@ -185,6 +184,7 @@ export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
   const resultRows = await db
     .select(resultColumns)
     .from(results)
+    .innerJoin(models, eq(models.id, results.modelId))
     .leftJoin(user, eq(user.id, results.userId))
     .where(
       and(
@@ -195,22 +195,23 @@ export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
         ),
       ),
     )
-    .orderBy(desc(results.createdAt))
-  const byPrompt = latestPerModel(resultRows)
+    .orderBy(desc(results.createdAt), desc(results.id))
+  const byPrompt = resultsByPrompt(resultRows)
   return promptRows.map((p) => ({
     ...p,
     status: p.status as PlatformStatus,
     ownerName: '我',
-    results: [...(byPrompt.get(p.id)?.values() ?? [])],
+    results: byPrompt.get(p.id) ?? [],
   }))
 }
 
 /** Prompts the user can submit results for: platform prompts and their own. */
-export async function getSubmitPrompts(userId: string) {
+export async function getSubmitPrompts(userId: string, includeBody = false) {
   const rows = await db
     .select({
       id: prompts.id,
       title: prompts.title,
+      ...(includeBody && { body: prompts.body }),
       category: prompts.category,
       timeLimitSec: prompts.timeLimitSec,
       status: prompts.platformStatus,
@@ -242,7 +243,7 @@ export async function getModelsWithMeta() {
   return db
     .select()
     .from(models)
-    .orderBy(asc(models.sortOrder), asc(models.name))
+    .orderBy(...modelOrder)
 }
 
 export async function getMyResults(userId: string) {

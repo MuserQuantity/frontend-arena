@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ChevronDown, LogOut, ShieldCheck, User } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, ShieldCheck, User } from 'lucide-react'
 import { signOut } from '@/lib/auth-client'
 import {
   DropdownMenu,
@@ -40,6 +40,10 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
         <DropdownMenuItem onClick={() => router.push('/me')}>
           <User />
           个人空间
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push('/me?tab=api')}>
+          <KeyRound />
+          API Key
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem onClick={() => router.push('/admin')}>

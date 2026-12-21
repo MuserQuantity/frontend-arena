@@ -1,12 +1,12 @@
 'use client'
 
-import { useId, useMemo, useState, useTransition } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Clock, FileCode2, Plus, Upload } from 'lucide-react'
 import { submitResult } from '@/app/actions/workspace'
 import type { BoardModel, SubmitPrompt } from '@/lib/data'
-import { EFFORTS, EFFORT_LABEL, HARNESS_SUGGESTIONS, PROVIDER_SUGGESTIONS } from '@/lib/constants'
+import { EFFORTS, EFFORT_LABEL, HARNESS_SUGGESTIONS, MAX_THUMBNAIL_BYTES, PROVIDER_SUGGESTIONS } from '@/lib/constants'
 import { formatDuration, formatLimit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -160,6 +160,7 @@ function ResultForm({
                 <ModelIcon model={o.model} size={14} />
                 <span className="truncate">{o.label}</span>
                 {o.model.vendor && <span className="font-mono text-[11px] text-text-dim">{o.model.vendor}</span>}
+                <span className="ml-auto hidden font-mono text-[11px] text-text-dim sm:inline">{o.model.releaseDate}</span>
               </span>
             )}
           />
@@ -306,8 +307,9 @@ function ResultForm({
           )}
         </div>
 
+        <ThumbnailField />
         <Field label="备注" htmlFor={`${ids}-notes`}>
-          <Input id={`${ids}-notes`} name="notes" placeholder="可选" maxLength={1000} />
+          <Input id={`${ids}-notes`} name="notes" placeholder="可选，上架后公开，请勿填写密钥等敏感信息" maxLength={1000} />
         </Field>
 
         <CheckboxRow
@@ -333,5 +335,48 @@ function ResultForm({
         </LedgerButton>
       </div>
     </form>
+  )
+}
+
+function ThumbnailField() {
+  const id = useId()
+  const input = useRef<HTMLInputElement>(null)
+  const [url, setUrl] = useState('')
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url)
+  }, [url])
+
+  return (
+    <Field label="结果缩略图（可选）" htmlFor={id} hint="PNG、JPEG 或 WebP，不超过 2 MB。居中裁为 16:10，上架前由管理员核对。">
+      <div className="flex items-center gap-3">
+        {url && <img src={url} alt="缩略图预览" className="aspect-[16/10] w-24 shrink-0 border border-border object-cover" />}
+        <Input
+          ref={input}
+          id={id}
+          type="file"
+          name="thumbnail"
+          accept="image/png,image/jpeg,image/webp"
+          className="min-w-0 flex-1 cursor-pointer text-xs"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file && (file.size > MAX_THUMBNAIL_BYTES || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
+              event.target.value = ''
+              setUrl('')
+              toast.error('请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片')
+              return
+            }
+            setUrl(file ? URL.createObjectURL(file) : '')
+          }}
+        />
+        {url && (
+          <LedgerButton type="button" variant="ghost" onClick={() => {
+            if (input.current) input.current.value = ''
+            setUrl('')
+          }}>
+            移除
+          </LedgerButton>
+        )}
+      </div>
+    </Field>
   )
 }

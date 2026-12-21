@@ -9,8 +9,8 @@ const nextConfig = {
   },
   experimental: {
     serverActions: {
-      // Generated HTML results are uploaded through server actions (max 2 MB file + form fields).
-      bodySizeLimit: '3mb',
+      // 2 MiB each for HTML and a screenshot, plus multipart fields.
+      bodySizeLimit: '5mb',
     },
   },
   async redirects() {

@@ -21,9 +21,9 @@ export function TabNav({
             scroll={false}
             aria-current={isActive ? 'page' : undefined}
             className={cn(
-              'relative inline-flex shrink-0 items-center gap-2 px-4 py-3 text-[13px] transition-colors first:pl-0',
+              'relative inline-flex shrink-0 items-center gap-1 px-2 py-3 text-xs transition-colors first:pl-0 last:pr-0 sm:gap-2 sm:px-4 sm:text-[13px]',
               isActive
-                ? 'text-text after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-text first:after:left-0'
+                ? 'text-text after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-text first:after:left-0 last:after:right-0 sm:after:inset-x-4'
                 : 'text-text-dim hover:text-text',
             )}
           >

@@ -92,6 +92,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
         notes: results.notes,
         status: results.platformStatus,
         bytes: sql<number>`octet_length(${results.html})`,
+        hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
         modelName: models.name,
         modelId: results.modelId,
         promptTitle: prompts.title,
@@ -146,6 +147,12 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
               />
             </div>
           </div>
+          {r.hasThumbnail && (
+            <div className="flex flex-col gap-2">
+              <span className="eyebrow">提交的缩略图</span>
+              <img src={`/thumbnail/${r.id}`} alt="待核对的结果截图" width={640} height={400} className="w-full max-w-sm border border-border" />
+            </div>
+          )}
           {r.notes && (
             <div className="flex flex-col gap-1.5">
               <span className="eyebrow">提交备注</span>

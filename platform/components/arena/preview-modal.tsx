@@ -1,247 +1,259 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import type { BoardModel, BoardPrompt } from '@/lib/data'
-import { PLATFORM_STATUS_LABEL, effortBadge } from '@/lib/constants'
-import { formatDuration, formatLimit, pad2 } from '@/lib/format'
+import { useState } from 'react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Columns2, Info, Rows2, X } from 'lucide-react'
+import type { BoardPrompt, BoardResult } from '@/lib/data'
+import { EFFORT_LABEL, PLATFORM_STATUS_LABEL, type Effort } from '@/lib/constants'
+import { formatDate, formatDuration, formatLimit } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { ModelIcon, PlaceholderThumb, RingSpinner, StatusPill, platformTone } from '@/components/ledger'
-
-export type PreviewTarget = { promptIndex: number; modelId: string }
+import { LedgerButton } from '@/components/form-bits'
+import { ModelIcon, RingSpinner, StatusPill, platformTone } from '@/components/ledger'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 type Props = {
-  target: PreviewTarget | null
-  prompts: BoardPrompt[]
-  models: BoardModel[]
+  prompt: BoardPrompt
+  initialId: number
+  compare: boolean
   showStatus: boolean
   onClose: () => void
-  onChange: (t: PreviewTarget) => void
 }
 
-export function PreviewModal({ target, prompts, models, showStatus, onClose, onChange }: Props) {
-  const [loading, setLoading] = useState(true)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const prompt = target ? prompts[target.promptIndex] : undefined
-  const model = target ? models.find((m) => m.id === target.modelId) : undefined
-  const result = prompt?.results.find((r) => r.modelId === target?.modelId)
-  const open = Boolean(target && prompt && model && result)
+function nextResult(runs: BoardResult[], current: number, dir: number, exclude?: number) {
+  const choices = runs.filter((r) => r.id !== exclude)
+  const index = choices.findIndex((r) => r.id === current)
+  return choices[(index + dir + choices.length) % choices.length]
+}
 
-  const available = useMemo(
-    () => (prompt ? models.filter((m) => prompt.results.some((r) => r.modelId === m.id)) : []),
-    [prompt, models],
+export function PreviewModal({ prompt, initialId, compare, showStatus, onClose }: Props) {
+  const runs = prompt.results
+  const [firstId, setFirstId] = useState(initialId)
+  const [secondId, setSecondId] = useState(() => (compare ? nextResult(runs, initialId, 1)?.id : undefined))
+  const [layout, setLayout] = useState<'columns' | 'rows'>(() =>
+    window.matchMedia('(max-width: 767px)').matches ? 'rows' : 'columns',
   )
-
-  const step = useCallback(
-    (dir: 1 | -1) => {
-      if (!target || available.length < 2) return null
-      const i = available.findIndex((m) => m.id === target.modelId)
-      const n = available.length
-      return available[(((i + dir) % n) + n) % n]
-    },
-    [target, available],
-  )
-  const prev = step(-1)
-  const next = step(1)
-
-  useEffect(() => {
-    if (target) setLoading(true)
-  }, [target?.promptIndex, target?.modelId])
-
-  useEffect(() => {
-    if (!open) return
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    rootRef.current?.focus()
-    return () => previouslyFocused?.focus()
-  }, [open])
-
-  useEffect(() => {
-    if (!open || !target) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowLeft' && prev) onChange({ promptIndex: target.promptIndex, modelId: prev.id })
-      else if (e.key === 'ArrowRight' && next) onChange({ promptIndex: target.promptIndex, modelId: next.id })
-      else if (e.key === 'Tab') {
-        const root = rootRef.current
-        if (!root) return
-        const focusables = Array.from(
-          root.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), iframe, [tabindex]:not([tabindex="-1"])'),
-        ).filter((el) => el.offsetParent !== null)
-        if (!focusables.length) return
-        const first = focusables[0]
-        const last = focusables[focusables.length - 1]
-        const active = document.activeElement
-        if (!(active instanceof HTMLElement) || !root.contains(active)) {
-          e.preventDefault()
-          first.focus()
-        } else if (!e.shiftKey && active === last) {
-          e.preventDefault()
-          first.focus()
-        } else if (e.shiftKey && (active === first || active === root)) {
-          e.preventDefault()
-          last.focus()
-        }
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, target, prev, next, onClose, onChange])
-
-  if (!open || !target || !prompt || !model || !result) return null
-  const src = `/render/${result.id}`
-  const overLimit = result.durationSec > prompt.timeLimitSec
+  const [details, setDetails] = useState(false)
+  const first = runs.find((r) => r.id === firstId) ?? runs[0]
+  const second = runs.find((r) => r.id === secondId && r.id !== first?.id)
+  if (!first) return null
 
   return (
-    <div
-      ref={rootRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${model.name} — ${prompt.title}`}
-      className="fixed inset-0 z-50 flex flex-col bg-modal-backdrop outline-none animate-in fade-in duration-200"
-    >
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-strong bg-bg px-3 sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-surface text-text">
-            <ModelIcon model={model} size={17} />
-          </span>
-          <div className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-2 truncate text-[13px] font-semibold leading-tight text-text">
-              {model.name}
-              {effortBadge(result.effort) && (
-                <span className="shrink-0 border border-border px-1 py-px font-mono text-[9.5px] font-normal uppercase leading-none tracking-[0.08em] text-text-dim">
-                  {effortBadge(result.effort)}
-                </span>
-              )}
-              {showStatus && (
-                <StatusPill tone={platformTone(result.status)}>{PLATFORM_STATUS_LABEL[result.status]}</StatusPill>
-              )}
-            </span>
-            <span className="truncate font-mono text-[11px] leading-tight text-text-dim">
-              {pad2(target.promptIndex + 1)} · {prompt.title}
-            </span>
-          </div>
-        </div>
-
-        <dl className="hidden items-center gap-5 border-r border-border pr-4 lg:flex">
-          <div className="flex flex-col items-end gap-0.5">
-            <dt className="eyebrow text-[10px]">用时 / 时限</dt>
-            <dd className={cn('tnum font-mono text-[12px] text-text', overLimit && 'text-destructive')}>
-              {formatDuration(result.durationSec)} / {formatLimit(prompt.timeLimitSec)}
-            </dd>
-          </div>
-          <div className="flex flex-col items-end gap-0.5">
-            <dt className="eyebrow text-[10px]">提交者</dt>
-            <dd className="max-w-[140px] truncate font-mono text-[12px] text-text">{result.authorName}</dd>
-          </div>
-          {(
-            [
-              ['Harness', result.agent],
-              ['Provider', result.provider],
-            ] as const
-          ).map(
-            ([label, value]) =>
-              value && (
-                <div key={label} className="flex flex-col items-end gap-0.5">
-                  <dt className="eyebrow text-[10px]">{label}</dt>
-                  <dd className="max-w-[140px] truncate font-mono text-[12px] text-text">{value}</dd>
-                </div>
-              ),
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden bg-bg p-0 ring-0 sm:max-w-none"
+        onKeyDown={(event) => {
+          if (second || event.target instanceof HTMLSelectElement) return
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault()
+            setFirstId(nextResult(runs, first.id, event.key === 'ArrowLeft' ? -1 : 1).id)
+          }
+        }}
+      >
+        <div className="flex shrink-0 items-center gap-2 border-b border-border-strong px-2 py-2 sm:gap-3 sm:px-4">
+          <DialogTitle className="min-w-0 flex-1 truncate text-[13px]" title={prompt.title}>
+            {prompt.title}
+          </DialogTitle>
+          {second && (
+            <div className="flex" role="group" aria-label="分屏方式">
+              {(
+                [
+                  ['columns', '左右分屏', Columns2],
+                  ['rows', '上下分屏', Rows2],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <LedgerButton
+                  key={value}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={value === layout}
+                  variant={value === layout ? 'solid' : 'outline'}
+                  className="px-2"
+                  onClick={() => setLayout(value)}
+                >
+                  <Icon />
+                  <span className="hidden sm:inline">{label}</span>
+                </LedgerButton>
+              ))}
+            </div>
           )}
-        </dl>
-
-        <div className="flex items-center">
-          <NavBtn
-            side="prev"
-            disabled={!prev}
-            label={prev ? prev.name : '—'}
-            title={prev?.name}
-            onClick={() => prev && onChange({ promptIndex: target.promptIndex, modelId: prev.id })}
-          />
-          <NavBtn
-            side="next"
-            disabled={!next}
-            label={next ? next.name : '—'}
-            title={next?.name}
-            onClick={() => next && onChange({ promptIndex: target.promptIndex, modelId: next.id })}
-          />
-        </div>
-        <div className="ml-1 flex items-center gap-1">
-          <a
-            href={src}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden h-8 items-center gap-1 border border-border px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-text-muted transition-colors hover:border-border-strong hover:text-text sm:inline-flex"
+          <LedgerButton
+            aria-pressed={details}
+            variant={details ? 'solid' : 'outline'}
+            className="px-2"
+            onClick={() => setDetails(!details)}
           >
-            源页面 <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-          <button
-            type="button"
-            onClick={onClose}
+            <Info /> 详情
+          </LedgerButton>
+          {runs.length > 1 && (
+            <LedgerButton
+              variant={second ? 'outline' : 'solid'}
+              className="px-2"
+              onClick={() => setSecondId(second ? undefined : nextResult(runs, first.id, 1).id)}
+            >
+              {!second && <Columns2 />}
+              {second ? '退出对比' : '对比'}
+            </LedgerButton>
+          )}
+          <LedgerButton
             aria-label="关闭预览"
-            className="flex h-8 w-8 items-center justify-center border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text active:scale-[0.97]"
+            title="关闭预览 (Esc)"
+            variant="ghost"
+            className="size-8 px-0"
+            onClick={onClose}
           >
-            <X className="h-4 w-4" />
-          </button>
+            <X />
+          </LedgerButton>
         </div>
-      </div>
-
-      <div className="relative flex-1 bg-bg">
-        {loading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-bg">
-            <PlaceholderThumb
-              color={model.color}
-              label={`${model.name} · ${pad2(target.promptIndex + 1)}`}
-              className="absolute inset-0 h-full w-full opacity-50"
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-px bg-border-strong',
+            second && (layout === 'columns' ? 'grid-cols-2' : 'grid-rows-2'),
+          )}
+        >
+          <Pane
+            prompt={prompt}
+            run={first}
+            other={second}
+            label="A"
+            details={details}
+            showStatus={showStatus}
+            onChange={setFirstId}
+          />
+          {second && (
+            <Pane
+              prompt={prompt}
+              run={second}
+              other={first}
+              label="B"
+              details={details}
+              showStatus={showStatus}
+              onChange={setSecondId}
             />
-            <RingSpinner />
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+type PaneProps = {
+  prompt: BoardPrompt
+  run: BoardResult
+  other?: BoardResult
+  label: string
+  details: boolean
+  showStatus: boolean
+  onChange: (id: number) => void
+}
+
+function Pane({ prompt, run, other, label, details, showStatus, onChange }: PaneProps) {
+  const { results, timeLimitSec } = prompt
+  const effort = EFFORT_LABEL[run.effort as Effort] || run.effort || '—'
+  const duration = formatDuration(run.durationSec)
+  const step = (dir: number) => onChange(nextResult(results, run.id, dir, other?.id).id)
+  const title = `${run.model.name} #${run.id} · ${prompt.title}`
+
+  return (
+    <section aria-label={`结果 ${label}`} className="@container/pane flex min-h-0 min-w-0 flex-col bg-bg">
+      <div className="flex shrink-0 items-center gap-1 border-b border-border bg-surface p-1.5 @sm/pane:gap-2 @sm/pane:px-3">
+        {other && <span className="font-mono text-[11px] font-semibold text-brand">{label}</span>}
+        <ModelIcon model={run.model} size={16} className="hidden @xs/pane:inline-block" />
+        <select
+          value={run.id}
+          title={title}
+          aria-label={`选择结果 ${label}`}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="h-8 min-w-0 flex-1 truncate border border-border bg-bg px-1 text-[12px] font-medium @sm/pane:px-2 @sm/pane:text-[13px]"
+        >
+          {results.map((r) => (
+            <option key={r.id} value={r.id} disabled={r.id === other?.id}>
+              {r.model.name} · #{r.id} · {r.authorName}
+            </option>
+          ))}
+        </select>
+        {showStatus && (
+          <StatusPill className="hidden @md/pane:inline-flex" tone={platformTone(run.status)}>
+            {PLATFORM_STATUS_LABEL[run.status]}
+          </StatusPill>
+        )}
+        <span className="hidden font-mono text-[11px] text-text-muted @xs/pane:inline">{effort}</span>
+        <span
+          className={cn(
+            'hidden font-mono text-[11px] @xs/pane:inline',
+            run.durationSec > timeLimitSec && 'text-destructive',
+          )}
+        >
+          {duration}
+        </span>
+        {results.length > (other ? 2 : 1) && (
+          <div className="hidden @xs/pane:flex">
+            <LedgerButton aria-label={`${label} 上一份结果`} className="size-8 px-0" onClick={() => step(-1)}>
+              <ChevronLeft />
+            </LedgerButton>
+            <LedgerButton aria-label={`${label} 下一份结果`} className="size-8 border-l-0 px-0" onClick={() => step(1)}>
+              <ChevronRight />
+            </LedgerButton>
           </div>
         )}
-        <iframe
-          key={src}
-          title={`${model.name} — ${prompt.title}`}
-          src={src}
-          className="h-full w-full border-0 bg-white"
-          sandbox="allow-scripts allow-pointer-lock allow-modals allow-popups"
-          referrerPolicy="no-referrer"
-          onLoad={() => setLoading(false)}
-        />
+        <a
+          href={`/render/${run.id}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`新窗口打开结果 ${label}`}
+          title="新窗口打开"
+          className="grid size-8 shrink-0 place-items-center text-text-dim hover:bg-surface-hover hover:text-text"
+        >
+          <ArrowUpRight className="size-4" />
+        </a>
       </div>
-    </div>
+      {details ? (
+        <dl className="grid max-h-[48%] shrink-0 grid-cols-1 gap-x-4 gap-y-2 overflow-y-auto border-b border-border px-3 py-2 @xs/pane:grid-cols-2 @lg/pane:grid-cols-4">
+          {[
+            ['生成用时 / 时限', `${duration} / ${formatLimit(timeLimitSec)}`],
+            ['思考强度', effort],
+            ['Harness', run.agent],
+            ['Provider', run.provider],
+            ['提交者', run.authorName],
+            ['提交时间', formatDate(run.createdAt)],
+            ['备注', run.notes],
+          ].map(([key, value]) => (
+            <div key={key} className="min-w-0 last:col-span-full @lg/pane:last:col-span-2">
+              <dt className="eyebrow text-[10px]">{key}</dt>
+              <dd className="whitespace-pre-wrap break-words text-[12px]">{value || '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <div className="truncate border-b border-border px-3 py-1 font-mono text-[11px] text-text-muted">
+          <span className="@xs/pane:hidden">
+            {effort} · {duration} ·{' '}
+          </span>
+          Harness: {run.agent || '—'} · Provider: {run.provider || '—'}
+        </div>
+      )}
+      <ResultFrame key={run.id} id={run.id} title={title} />
+    </section>
   )
 }
 
-function NavBtn({
-  side,
-  label,
-  title,
-  disabled,
-  onClick,
-}: {
-  side: 'prev' | 'next'
-  label: string
-  title?: string
-  disabled: boolean
-  onClick: () => void
-}) {
-  const Icon = side === 'prev' ? ChevronLeft : ChevronRight
+function ResultFrame({ id, title }: { id: number; title: string }) {
+  const [loading, setLoading] = useState(true)
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      title={title}
-      aria-label={side === 'prev' ? `上一个模型 ${title ?? ''}` : `下一个模型 ${title ?? ''}`}
-      onClick={onClick}
-      className="flex h-8 items-center gap-1 border border-border px-2 text-text-muted transition-colors hover:border-border-strong hover:text-text disabled:cursor-default disabled:opacity-40 [&:not(:first-child)]:border-l-0"
-    >
-      {side === 'prev' && <Icon className="h-4 w-4" />}
-      <span className="hidden max-w-[90px] truncate font-mono text-[11px] md:inline">{label}</span>
-      {side === 'next' && <Icon className="h-4 w-4" />}
-    </button>
+    <div className="relative min-h-0 flex-1 bg-white">
+      {loading && (
+        <div className="absolute inset-0 grid place-items-center bg-bg">
+          <RingSpinner />
+        </div>
+      )}
+      <iframe
+        title={title}
+        src={`/render/${id}`}
+        className="block h-full w-full border-0"
+        sandbox="allow-scripts allow-pointer-lock allow-modals allow-popups"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoading(false)}
+      />
+    </div>
   )
 }

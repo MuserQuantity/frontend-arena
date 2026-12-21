@@ -14,6 +14,36 @@ The first sign-in creates the account. Emails listed in `ADMIN_EMAILS` become
 admins when their account is created; admins can promote others under
 Admin → 用户与管理员. Only the auth endpoints the site uses are routed.
 
+## Personal API
+
+Generate a key in `/me?tab=api` after signing in. Save it when shown; only
+its SHA-256 digest and last eight characters are stored. Rotation replaces
+the account's only key atomically. Rotation and revocation require the web
+session, not a Bearer token. Keys never confer admin access.
+
+Use HTTPS and `Authorization: Bearer $ARENA_API_KEY`. Missing or invalid
+keys return 401; cookies do not authenticate these endpoints.
+
+```sh
+api=https://frontend-arena.org/api/v1
+auth="Authorization: Bearer $ARENA_API_KEY"
+curl -H "$auth" "$api/models"
+curl -H "$auth" "$api/prompts"
+curl -H "$auth" "$api/results" \
+  -F "promptId=$PROMPT_ID" -F "modelId=$MODEL_ID" \
+  -F agent="Codex CLI" -F provider=OpenRouter -F effort=high \
+  -F minutes=2 -F seconds=30 -F file=@result.html
+```
+
+The GET endpoints return `{data: [...]}`: active models (newest release
+first) and listed or personally owned prompts including `body` and `listed`.
+POST a multipart form with Content-Length (5 MiB total). Supply `file` or
+`html` (2 MiB), a positive run time in minutes and seconds, `agent`,
+`provider`, and `effort` (default, none, minimal, low, medium, high, xhigh,
+max). Optional: `notes`, `thumbnail` (PNG/JPEG/WebP up to 2 MiB), and
+`submitToPlatform=true` to request review for a listed prompt. Returns
+201 with `{ok:true,id,status}` (`none` for personal, `pending` for review).
+
 ## Local
 
 Needs Node 24+, pnpm, and a PostgreSQL database.

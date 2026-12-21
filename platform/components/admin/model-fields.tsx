@@ -66,7 +66,7 @@ export function ModelFields({ draft, idEditable }: { draft: ModelDraft; idEditab
           <option value="hidden">停用</option>
         </NativeSelect>
       </Field>
-      <Field label="排序" htmlFor="m-sort">
+      <Field label="同一发布日期内的排序" htmlFor="m-sort">
         <Input id="m-sort" name="sortOrder" type="number" min={0} defaultValue={draft.sortOrder} className="font-mono" />
       </Field>
       <Field label="简介" htmlFor="m-desc" className="sm:col-span-2">

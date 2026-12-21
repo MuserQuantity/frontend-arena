@@ -108,7 +108,10 @@ const modelSchema = z.object({
   vendor: z.string().trim().max(40),
   icon: z.string().trim().max(20),
   color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, '颜色需为 #RRGGBB'),
-  releaseDate: z.string().trim().max(20),
+  releaseDate: z.string().trim().refine(
+    (date) => !date || /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(date) || z.iso.date().safeParse(date).success,
+    '请填写有效的发布日期（YYYY-MM-DD），日期不详可只填年月、年份或留空',
+  ),
   description: z.string().trim().max(400),
   status: z.enum(['active', 'hidden']),
   sortOrder: z.coerce.number().int().min(0).max(100000),

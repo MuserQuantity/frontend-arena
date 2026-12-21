@@ -5,6 +5,7 @@ export const CATEGORIES = ['前端页面', '微缩场景', '交互工具', '数�
 export const TIME_LIMIT_OPTIONS = [300, 600, 900, 1200, 1800, 2700, 3600] as const
 
 export const MAX_HTML_BYTES = 2 * 1024 * 1024
+export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024
 
 export const MODEL_ICONS = [
   'claude',

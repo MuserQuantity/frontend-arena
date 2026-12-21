@@ -19,16 +19,18 @@ import {
 } from './checks'
 import { judgeModelRequest, judgePrompt, judgeResult, type JudgeVerdict } from './judge'
 
-export async function logEvent(reviewId: number, actor: string, action: string, note = '') {
-  await db.insert(reviewEvents).values({ reviewId, actor, action, note })
+type ReviewWriter = Pick<typeof db, 'insert'>
+
+export async function logEvent(reviewId: number, actor: string, action: string, note = '', writer: ReviewWriter = db) {
+  await writer.insert(reviewEvents).values({ reviewId, actor, action, note })
 }
 
-export async function createReview(kind: ReviewKind, targetId: number, userId: string) {
-  const [row] = await db
+export async function createReview(kind: ReviewKind, targetId: number, userId: string, writer: ReviewWriter = db) {
+  const [row] = await writer
     .insert(reviews)
     .values({ kind, targetId, userId, status: 'queued' })
     .returning({ id: reviews.id })
-  await logEvent(row.id, userId, 'submitted')
+  await logEvent(row.id, userId, 'submitted', '', writer)
   return row.id
 }
 
@@ -91,6 +93,7 @@ async function evaluate(
     const [row] = await db
       .select({
         html: results.html,
+        hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
         durationSec: results.durationSec,
         effort: results.effort,
         agent: results.agent,
@@ -116,6 +119,16 @@ async function evaluate(
       promptListed: row.promptStatus === 'approved',
       modelActive: row.modelStatus === 'active',
     })
+    // The text-only judge can't compare the screenshot with the actual result.
+    if (row.hasThumbnail) {
+      checks.push({
+        id: 'thumbnail-review',
+        label: '缩略图核对',
+        severity: 'soft',
+        pass: false,
+        detail: '请管理员核对截图内容是否合规且与实际运行结果一致。',
+      })
+    }
     return {
       missing: false,
       checks,

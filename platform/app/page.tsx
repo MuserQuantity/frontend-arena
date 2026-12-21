@@ -66,7 +66,7 @@ export default async function OverviewPage({
         <TaskIndex items={board.map((p) => ({ id: p.id, title: p.title }))} />
 
         {board.length ? (
-          <ArenaBoard prompts={board} models={models} />
+            <ArenaBoard prompts={board} />
         ) : (
           <div className="flex flex-col items-start gap-2 border-b border-border py-16">
             <span className="eyebrow">暂无内容</span>

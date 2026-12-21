@@ -72,7 +72,7 @@ export default async function AdminModelsPage() {
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead>
               <tr className="border-b border-border">
-                {['排序', '模型', '厂商', '状态', '平台结果', ''].map((h, i) => (
+                {['发布日期 ↓', '模型', '厂商', '状态', '平台结果', ''].map((h, i) => (
                   <th key={i} scope="col" className="eyebrow py-3 pr-4 font-normal">
                     {h}
                   </th>
@@ -82,7 +82,7 @@ export default async function AdminModelsPage() {
             <tbody>
               {all.map((m) => (
                 <tr key={m.id} className="border-b border-border">
-                  <td className="tnum py-3 pr-4 font-mono text-[12px] text-text-dim">{m.sortOrder}</td>
+                  <td className="tnum py-3 pr-4 font-mono text-[12px] text-text-dim">{m.releaseDate || '—'}</td>
                   <td className="py-3 pr-4">
                     <span className="flex items-center gap-3">
                       <span

@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   integer,
   jsonb,
   pgTable,
@@ -64,6 +65,13 @@ export const verification = pgTable('verification', {
 
 // --- App tables ---------------------------------------------------------------
 
+export const apiKeys = pgTable('api_keys', {
+  userId: text('userId').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
+  keyHash: text('keyHash').notNull().unique(),
+  suffix: text('suffix').notNull(),
+  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const models = pgTable('models', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -104,12 +112,15 @@ export const prompts = pgTable('prompts', {
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
+
 export const results = pgTable('results', {
   id: serial('id').primaryKey(),
   userId: text('userId').notNull(),
   promptId: integer('promptId').notNull(),
   modelId: text('modelId').notNull(),
   html: text('html').notNull(),
+  thumbnail: bytea('thumbnail'),
   durationSec: integer('durationSec').notNull(),
   /** Harness the result was generated with, such as Claude Code. */
   agent: text('agent').notNull().default(''),
