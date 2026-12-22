@@ -17,9 +17,6 @@ The first sign-in creates the account. Emails listed in `ADMIN_EMAILS` become
 admins when their account is created; admins can promote others under
 Admin → 用户与管理员. Only the auth endpoints the site uses are routed.
 
-## Personal API
-
-The [public API reference](https://frontend-arena.org/api) covers authentication,
 ## Review limits
 
 `createReview` allows each user 10 open reviews and 30 submissions per 24 hours
@@ -27,7 +24,12 @@ across prompts, results and model requests, on the site and through the API.
 Withdrawn and rejected submissions count towards the 30. Admins are exempt.
 The numbers are in `lib/constants.ts`.
 
+## Personal API
+
+The [public API reference](https://frontend-arena.org/api) covers authentication,
 request fields, copyable cURL and Python examples, responses and error codes.
+[`/api.md`](https://frontend-arena.org/api.md) is the same reference as Markdown for
+AI agents. Both are built from `lib/api-docs.ts`.
 
 Generate a key in `/me?tab=api` after signing in. Save it when shown; only
 its SHA-256 digest and last eight characters are stored. Rotation replaces

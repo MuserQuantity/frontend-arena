@@ -1,24 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy } from 'lucide-react'
-import { toast } from 'sonner'
-import { LedgerButton, Segmented } from '@/components/form-bits'
+import { CopyButton } from '@/components/copy-button'
+import { Segmented } from '@/components/form-bits'
 
 export function CodeSample({ label, code, python }: { label: string; code: string; python?: string }) {
   const [language, setLanguage] = useState<'curl' | 'python'>('curl')
-  const [copied, setCopied] = useState(false)
   const text = language === 'python' && python ? python : code
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1600)
-    } catch {
-      toast.error('无法访问剪贴板，请手动选中代码复制')
-    }
-  }
 
   return (
     <div className="panel min-w-0 overflow-hidden">
@@ -36,10 +24,7 @@ export function CodeSample({ label, code, python }: { label: string; code: strin
               ]}
             />
           )}
-          <LedgerButton variant="ghost" className="px-2" aria-label={`复制${label}`} onClick={copy}>
-            {copied ? <Check className="text-success" /> : <Copy />}
-            {copied ? '已复制' : '复制'}
-          </LedgerButton>
+          <CopyButton variant="ghost" className="px-2" aria-label={`复制${label}`} text={text} />
         </div>
       </div>
       <pre

@@ -130,6 +130,12 @@ Railway Postgres.
   `deepseek/deepseek-v4.1-flash-1214` (cheapest that judged correctly in the 2026-12-21 test of
   11 models). The seed only writes that row into an empty DB, so changing the
   default in code does not change prod. Without the key, every review falls back to humans.
+- Sign-in codes are guarded by Cloudflare Turnstile once `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY` are set on the `web` service; without them codes are sent unchecked.
+  Cloudflare's published test keys work for local checks.
+- `createReview` enforces the per-user review limits (`MAX_OPEN_REVIEWS`, `MAX_DAILY_REVIEWS` in
+  `lib/constants.ts`; admins exempt). Call it in the transaction that changes the target.
+- `/api` and `/api.md` (for AI agents) are both built from `lib/api-docs.ts`; edit fields there.
 - Model names carry no effort suffix. Each result records its own `effort` (`EFFORTS` in
   `lib/constants.ts`), harness (`agent`) and `provider`, which the submitter fills in. Results
   are submitted from one "提交结果" dialog (home page and `/me`) with searchable prompt and model
