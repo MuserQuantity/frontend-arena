@@ -280,6 +280,29 @@
   .control:disabled {
     @apply cursor-not-allowed bg-surface text-text-dim;
   }
+  .prompt-markdown {
+    @apply text-[14px] leading-7 wrap-anywhere text-text-muted;
+
+    :where(h1, h2, h3, h4, h5, h6, p, pre, blockquote, ul, ol, table, hr):not(:first-child) {
+      @apply mt-2.5;
+    }
+    :is(h1, h2, h3, h4, h5, h6, strong) {
+      @apply font-semibold text-text;
+    }
+    h1 { @apply text-xl; }
+    h2 { @apply text-lg; }
+    h3 { @apply text-base; }
+    p { @apply whitespace-pre-line; }
+    ul { @apply list-disc pl-5; }
+    ol { @apply list-decimal pl-5; }
+    li::marker { @apply text-brand; }
+    blockquote { @apply border-l-2 border-brand/50 pl-3; }
+    pre { @apply scroll-slim overflow-x-auto rounded-lg bg-surface p-3 leading-relaxed; }
+    code { @apply font-mono text-[13px] text-text; }
+    :not(pre) > code { @apply rounded bg-surface-strong px-1 py-0.5; }
+    :is(th, td) { @apply border border-border-strong px-2.5 py-1; }
+    th { @apply bg-surface-strong; }
+  }
   .checkbox {
     @apply size-[18px] shrink-0 cursor-[inherit] appearance-none rounded-sm border border-border-strong bg-panel bg-center bg-no-repeat;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");

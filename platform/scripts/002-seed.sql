@@ -17,7 +17,7 @@ from (values
     '独立咖啡烘焙品牌官网',
     '为一家小型咖啡烘焙工坊设计单页官网，包含产地故事、豆单与订阅入口。',
     E'请为一家名为「北纬 23」的独立咖啡烘焙工坊设计并实现一个完整的单页官网。\n\n要求：\n1. 首屏介绍品牌与本季主推豆子，有明确的行动按钮。\n2. 「豆单」区块列出至少 6 款咖啡豆，包含产地、处理法、风味描述与价格，支持按烘焙度筛选。\n3. 「订阅」区块提供 3 档订阅方案对比。\n4. 移动端与桌面端都要有良好布局。\n5. 只输出一个可直接在浏览器打开的 HTML 文件，样式与脚本全部内联，不得请求任何外部资源。',
-    '前端页面', 600, 10
+    '官网与落地页', 600, 10
   ),
   (
     '雨夜街角拉面摊微缩场景',
@@ -35,5 +35,5 @@ from (values
 where not exists (select 1 from prompts where "ownerId" = 'system');
 
 insert into settings (key, value) values
-  ('harness', '{"enabled": true, "model": "deepseek/deepseek-v4.1-flash-1214", "approveThreshold": 0.85, "rejectThreshold": 0.85, "rubric": "", "defaultTimeLimitSec": 600, "maxTimeLimitSec": 3600}'::jsonb)
+  ('harness', '{"enabled": true, "model": "deepseek/deepseek-v4.1-flash-1214", "approveThreshold": 0.85, "rejectThreshold": 0.85, "rubric": "", "defaultTimeLimitSec": 3600, "maxTimeLimitSec": 5400}'::jsonb)
 on conflict (key) do nothing;

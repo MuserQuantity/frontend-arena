@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
-import type { PlatformStatus } from '@/lib/constants'
+import { CATEGORIES, type PlatformStatus } from '@/lib/constants'
 
 export type BoardModel = {
   id: string
@@ -152,6 +152,12 @@ export async function getPlatformCategoryCounts() {
     .from(prompts)
     .where(eq(prompts.platformStatus, 'approved'))
     .groupBy(prompts.category)
+  const order = new Map<string, number>(CATEGORIES.map((c, i) => [c, i]))
+  rows.sort((a, b) => {
+    const ai = order.get(a.category) ?? Number.MAX_SAFE_INTEGER
+    const bi = order.get(b.category) ?? Number.MAX_SAFE_INTEGER
+    return ai - bi || a.category.localeCompare(b.category, 'zh-CN')
+  })
   return Object.fromEntries(rows.map((r) => [r.category, r.count])) as Record<string, number>
 }
 

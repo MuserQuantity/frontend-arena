@@ -24,8 +24,8 @@ export const DEFAULT_HARNESS_SETTINGS: HarnessSettings = {
   approveThreshold: 0.85,
   rejectThreshold: 0.85,
   rubric: '',
-  defaultTimeLimitSec: 600,
-  maxTimeLimitSec: 3600,
+  defaultTimeLimitSec: 3600,
+  maxTimeLimitSec: 5400,
 }
 
 export async function getHarnessSettings(): Promise<HarnessSettings> {

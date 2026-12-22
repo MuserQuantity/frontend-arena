@@ -5,7 +5,14 @@ import { CodeSample } from '@/components/code-sample'
 import { PageIntro } from '@/components/ledger'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
-import { API_BASE_URL, EFFORTS, MAX_HTML_BYTES, MAX_RESULT_REQUEST_BYTES, MAX_THUMBNAIL_BYTES } from '@/lib/constants'
+import {
+  API_BASE_URL,
+  CATEGORIES,
+  EFFORTS,
+  MAX_HTML_BYTES,
+  MAX_RESULT_REQUEST_BYTES,
+  MAX_THUMBNAIL_BYTES,
+} from '@/lib/constants'
 import type { BoardModel, SubmitPrompt } from '@/lib/data'
 import { cn } from '@/lib/utils'
 
@@ -207,7 +214,7 @@ printf '\\n'`}
                 ['id', 'integer', '提交结果时填入 promptId，不是首页的题号。'],
                 ['title', 'string', '提示词标题。'],
                 ['body', 'string', '发送给模型的完整提示词。'],
-                ['category', 'string', '题目分类。'],
+                ['category', 'string', `题目分类：${CATEGORIES.join('、')}。`],
                 ['timeLimitSec', 'integer', '生成时限，单位为秒。超时的结果不能通过上架审核。'],
                 ['listed', 'boolean', 'true 表示已上架。false 时只能保存到个人空间。'],
               ]}
@@ -219,7 +226,7 @@ printf '\\n'`}
               id: 4,
               title: 'Realistic lava lamp simulation',
               body: '用单文件 HTML 实现交互式熔岩灯。',
-              category: '微缩场景',
+              category: '物理与仿真',
               timeLimitSec: 3600,
               listed: true,
             }}

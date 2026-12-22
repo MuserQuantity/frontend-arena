@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
 import { AuthError, requireAdmin } from '@/lib/session'
-import { CATEGORIES } from '@/lib/constants'
+import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
 import { harnessSettingsSchema, saveHarnessSettings } from '@/lib/harness/settings'
 import { applyTargetStatus, logEvent, runReview } from '@/lib/harness/run'
 import type { ActionResult } from './workspace'
@@ -256,14 +256,14 @@ export async function movePlatformPrompt(previousIds: number[], from: number, to
 
 const promptMetaSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(100000).optional(),
-  timeLimitSec: z.coerce.number().int().min(60).max(4 * 3600),
-  category: z.enum(CATEGORIES),
+  timeLimitSec: promptTimeLimitSchema,
+  category: promptCategorySchema,
 })
 
 export async function updatePromptMeta(promptId: number, formData: FormData): Promise<ActionResult> {
   try {
     await requireAdmin()
-    const input = promptMetaSchema.parse({
+    const input = await promptMetaSchema.parseAsync({
       sortOrder: formData.get('sortOrder') ?? undefined,
       timeLimitSec: formData.get('timeLimitSec'),
       category: formData.get('category'),
@@ -282,15 +282,15 @@ export async function updatePromptMeta(promptId: number, formData: FormData): Pr
 const platformPromptSchema = z.object({
   title: z.string().trim().min(2).max(80),
   summary: z.string().trim().max(200),
-  body: z.string().trim().min(10).max(20000),
-  category: z.enum(CATEGORIES),
-  timeLimitSec: z.coerce.number().int().min(60).max(4 * 3600),
+  body: promptBodySchema,
+  category: promptCategorySchema,
+  timeLimitSec: promptTimeLimitSchema,
 })
 
 export async function createPlatformPrompt(formData: FormData): Promise<ActionResult> {
   try {
     const admin = await requireAdmin()
-    const input = platformPromptSchema.parse({
+    const input = await platformPromptSchema.parseAsync({
       title: formData.get('title'),
       summary: formData.get('summary') ?? '',
       body: formData.get('body'),

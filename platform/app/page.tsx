@@ -15,6 +15,7 @@ import {
   getPlatformResultCount,
   getSubmitPrompts,
 } from '@/lib/data'
+import { resolveCategory } from '@/lib/constants'
 import { getViewer } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
@@ -32,7 +33,8 @@ export default async function OverviewPage({
     getPlatformCategoryCounts(),
     getPlatformResultCount(),
   ])
-  const activeCategory = category && counts[category] ? category : undefined
+  const resolvedCategory = category ? (counts[category] ? category : resolveCategory(category)) : undefined
+  const activeCategory = resolvedCategory && counts[resolvedCategory] ? resolvedCategory : undefined
   const [board, submitPrompts] = await Promise.all([
     getPlatformBoard(activeCategory),
     viewer ? getSubmitPrompts(viewer.id) : [],

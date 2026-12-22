@@ -1,6 +1,7 @@
 import { openrouter } from '@openrouter/ai-sdk-provider'
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
+import { CATEGORIES, getCategoryMeta } from '@/lib/constants'
 import type { HarnessCheck } from '@/lib/db/schema'
 
 const verdictSchema = z.object({
@@ -115,17 +116,19 @@ export function judgePrompt(opts: {
   existingTitles: string[]
   checks: HarnessCheck[]
 }) {
+  const categoryMeta = getCategoryMeta(opts.category)
   return judge(
     opts.model,
     opts.rubric,
     `审核类型：提示词上架到平台
 
 评估要点：
-1. 提示词是否清晰、可执行，交付物明确（单个可在浏览器打开的 HTML 文件）。
-2. 是否适合作为多模型横向评测的基准：难度适中、结果可比较、不依赖外部 API 或私有数据。
+1. 提示词是否清晰、可执行，交付物明确（单个可在浏览器离线打开的 HTML 文件）。
+2. 是否适合作为多模型横向评测的基准：难度适中、结果可比较、不依赖外部 API 或私有数据。平台支持广泛的前端评测题材（${CATEGORIES.join('、')}）。
 3. 是否含违规内容、广告、个人隐私信息。
 4. 是否与平台已有提示词实质重复。
 5. 执行时限是否与任务复杂度匹配。
+6. 所选分类是否基本贴合题目内容（若明显选错分类，在理由中给出建议分类并倾向于 uncertain，不要仅因分类偏差直接拒绝）。
 
 平台已有提示词：${opts.existingTitles.length ? opts.existingTitles.join('；') : '（暂无）'}
 
@@ -134,7 +137,7 @@ ${formatChecks(opts.checks)}
 
 <submission>
 标题：${opts.title}
-分类：${opts.category}
+分类：${opts.category}${categoryMeta ? `（${categoryMeta.description}）` : ''}
 简介：${opts.summary}
 执行时限：${opts.timeLimitSec} 秒
 正文：

@@ -5,15 +5,17 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { SlidersHorizontal } from 'lucide-react'
 import { updatePromptMeta } from '@/app/actions/admin'
-import { CATEGORIES } from '@/lib/constants'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { DialogActions, Field, LedgerButton, SelectInput } from '@/components/form-bits'
+import { DialogActions, Field, LedgerButton } from '@/components/form-bits'
+import { CategorySelect } from '@/components/category-select'
 
 export function PromptMetaDialog({
   prompt,
+  maxTimeLimitSec,
 }: {
   prompt: { id: number; title: string; sortOrder: number; timeLimitSec: number; category: string }
+  maxTimeLimitSec: number
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -72,20 +74,13 @@ export function PromptMetaDialog({
                   name="timeLimitMin"
                   type="number"
                   min={1}
-                  max={240}
+                  max={Math.floor(maxTimeLimitSec / 60)}
                   step={1}
                   defaultValue={Math.round(prompt.timeLimitSec / 60)}
                   className="font-mono"
                 />
               </Field>
-              <Field label="分类" htmlFor="pm-category" className="sm:col-span-2">
-                <SelectInput
-                  id="pm-category"
-                  name="category"
-                  defaultValue={prompt.category}
-                  options={CATEGORIES.map((c) => ({ value: c, label: c }))}
-                />
-              </Field>
+              <CategorySelect id="pm-category" defaultValue={prompt.category} className="sm:col-span-2" />
             </DialogBody>
             <DialogActions pending={pending} label="保存" pendingLabel="保存中…" onCancel={() => setOpen(false)} />
           </form>

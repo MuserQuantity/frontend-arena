@@ -40,10 +40,10 @@ export default async function AdminPromptsPage() {
           mode="platform"
           action={createPlatformPrompt}
           defaultTimeLimitSec={settings.defaultTimeLimitSec}
-          maxTimeLimitSec={4 * 3600}
+          maxTimeLimitSec={settings.maxTimeLimitSec}
         />
       </div>
-      <PlatformPromptTable rows={rows} />
+      <PlatformPromptTable rows={rows} maxTimeLimitSec={settings.maxTimeLimitSec} />
     </div>
   )
 }

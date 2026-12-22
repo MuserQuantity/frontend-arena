@@ -9,6 +9,7 @@ import type { BoardModel, SubmitPrompt } from '@/lib/data'
 import {
   EFFORTS,
   EFFORT_LABEL,
+  getCategoryMeta,
   HARNESS_SUGGESTIONS,
   MAX_HTML_BYTES,
   MAX_THUMBNAIL_BYTES,
@@ -73,12 +74,15 @@ function ResultForm({
   const [seconds, setSeconds] = useState('')
 
   const promptGroups = useMemo<SearchGroup<PromptOption>[]>(() => {
-    const option = (p: SubmitPrompt): PromptOption => ({
-      value: String(p.id),
-      label: p.title,
-      keywords: p.category,
-      prompt: p,
-    })
+    const option = (p: SubmitPrompt): PromptOption => {
+      const meta = getCategoryMeta(p.category)
+      return {
+        value: String(p.id),
+        label: p.title,
+        keywords: meta ? `${p.category} ${meta.group} ${meta.keywords}` : p.category,
+        prompt: p,
+      }
+    }
     return [
       { value: '平台提示词', items: prompts.filter((p) => p.listed).map(option) },
       { value: '我的提示词（未上架）', items: prompts.filter((p) => !p.listed).map(option) },

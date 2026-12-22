@@ -7,9 +7,8 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { modelRequests, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
-import { CATEGORIES } from '@/lib/constants'
 import { saveResult } from '@/lib/result-submission'
-import { getHarnessSettings } from '@/lib/harness/settings'
+import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
 import { applyTargetStatus, createReview, logEvent, runReview } from '@/lib/harness/run'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
@@ -40,16 +39,16 @@ const promptSchema = z.object({
   id: z.coerce.number().int().positive().optional(),
   title: z.string().trim().min(2, '标题至少 2 个字').max(80, '标题最多 80 个字'),
   summary: z.string().trim().max(200, '简介最多 200 个字'),
-  body: z.string().trim().min(10, '提示词正文太短').max(20000, '提示词正文过长'),
-  category: z.enum(CATEGORIES, { message: '请选择分类' }),
-  timeLimitSec: z.coerce.number().int().min(60, '时限至少 1 分钟'),
+  body: promptBodySchema,
+  category: promptCategorySchema,
+  timeLimitSec: promptTimeLimitSchema,
   submitToPlatform: checkbox,
 })
 
 export async function savePrompt(formData: FormData): Promise<ActionResult> {
   try {
     const viewer = await requireViewer()
-    const input = promptSchema.parse({
+    const input = await promptSchema.parseAsync({
       id: formData.get('id') || undefined,
       title: formData.get('title'),
       summary: formData.get('summary') ?? '',
@@ -58,10 +57,6 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
       timeLimitSec: formData.get('timeLimitSec'),
       submitToPlatform: formData.get('submitToPlatform'),
     })
-    const settings = await getHarnessSettings()
-    if (input.timeLimitSec > settings.maxTimeLimitSec) {
-      throw new UserFacingError(`执行时限不能超过 ${Math.round(settings.maxTimeLimitSec / 60)} 分钟`)
-    }
     const values = {
       title: input.title,
       summary: input.summary || input.title,

@@ -39,7 +39,7 @@ type PromptRow = {
 
 const instructions = '按空格键开始排序，用上下方向键移动，再按空格键保存，按 Esc 取消。'
 
-export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
+export function PlatformPromptTable({ rows, maxTimeLimitSec }: { rows: PromptRow[]; maxTimeLimitSec: number }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [items, setItems] = useOptimistic(rows)
@@ -98,7 +98,7 @@ export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
                 排序
               </th>
               <th scope="col">提示词</th>
-              <th scope="col" className="hidden w-24 lg:table-cell">
+              <th scope="col" className="hidden w-34 lg:table-cell">
                 分类
               </th>
               <th scope="col" className="hidden w-24 lg:table-cell">
@@ -118,7 +118,7 @@ export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
           <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={pending || items.length < 2}>
             <tbody>
               {items.map((row) => (
-                <SortablePrompt key={row.id} prompt={row} pending={pending} />
+                <SortablePrompt key={row.id} prompt={row} pending={pending} maxTimeLimitSec={maxTimeLimitSec} />
               ))}
             </tbody>
           </SortableContext>
@@ -128,7 +128,15 @@ export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
   )
 }
 
-function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boolean }) {
+function SortablePrompt({
+  prompt,
+  pending,
+  maxTimeLimitSec,
+}: {
+  prompt: PromptRow
+  pending: boolean
+  maxTimeLimitSec: number
+}) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: prompt.id,
     attributes: { roleDescription: '排序手柄' },
@@ -173,13 +181,13 @@ function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boole
           <span>{prompt.resultCount} 份结果</span>
         </span>
       </td>
-      <td className="hidden lg:table-cell">{prompt.category}</td>
+      <td className="hidden whitespace-nowrap lg:table-cell">{prompt.category}</td>
       <td className="hidden lg:table-cell">{limit}</td>
       <td className="hidden truncate lg:table-cell">{owner}</td>
       <td className="tnum hidden font-mono text-text lg:table-cell">{prompt.resultCount}</td>
       <td className="max-sm:pr-2 max-sm:pl-0">
         <div inert={pending} className="flex justify-end sm:gap-1">
-          <PromptMetaDialog prompt={prompt} />
+          <PromptMetaDialog prompt={prompt} maxTimeLimitSec={maxTimeLimitSec} />
           <ConfirmAction
             action={setPromptListing.bind(null, prompt.id, false)}
             title={`下架「${prompt.title}」？`}
