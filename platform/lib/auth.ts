@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
-import { emailOTP } from 'better-auth/plugins'
+import { captcha, emailOTP } from 'better-auth/plugins'
 import { Resend } from 'resend'
 import { pool } from '@/lib/db'
 
@@ -26,10 +26,17 @@ const google =
 
 const resend = env.RESEND_API_KEY && env.RESEND_FROM ? new Resend(env.RESEND_API_KEY) : undefined
 
-/** Which sign-in methods the login page offers. */
+/** Cloudflare Turnstile guards the code email. Without both keys, codes are sent unchecked. */
+const turnstile =
+  env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY
+    ? { siteKey: env.TURNSTILE_SITE_KEY, secretKey: env.TURNSTILE_SECRET_KEY }
+    : undefined
+
+/** What the login page offers and needs. */
 export const authProviders = {
   email: !!resend || env.NODE_ENV === 'development',
   google: !!google,
+  turnstileSiteKey: turnstile?.siteKey,
 }
 
 async function sendOTP(email: string, otp: string) {
@@ -64,11 +71,22 @@ export const auth = betterAuth({
     enabled: env.NODE_ENV === 'production',
     storage: 'database',
     customRules: {
+      // Counts per IP until an hour passes without a send, so switching email addresses doesn't help.
+      '/email-otp/send-verification-otp': { window: 3600, max: 20 },
       '/sign-in/email-otp': { window: 60, max: 10 },
     },
   },
   socialProviders: google ? { google } : {},
   plugins: [
+    ...(turnstile
+      ? [
+          captcha({
+            provider: 'cloudflare-turnstile',
+            secretKey: turnstile.secretKey,
+            endpoints: ['/email-otp/send-verification-otp'],
+          }),
+        ]
+      : []),
     emailOTP({
       otpLength: 6,
       expiresIn: 300,

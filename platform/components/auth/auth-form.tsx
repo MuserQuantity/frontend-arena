@@ -1,18 +1,21 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { LoaderCircle } from 'lucide-react'
 import { authClient, signIn } from '@/lib/auth-client'
+import { getTurnstileToken, loadTurnstile } from '@/lib/turnstile'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { ErrorNote, Field, LedgerButton } from '@/components/form-bits'
 
 const RESEND_SECONDS = 60
 const CODE_LENGTH = 6
+const CHALLENGE_FAILED = '人机验证未完成，请检查网络或关闭广告拦截后重试。'
 
 function failure(status: number | undefined, verifying: boolean) {
   if (status === 429) return '请求过于频繁，请稍后再试。'
+  if (status === 403 && !verifying) return CHALLENGE_FAILED
   if (verifying) return '验证码错误或已过期。连续错误 3 次后需重新获取。'
   return '验证码发送失败，请检查邮箱地址后重试。'
 }
@@ -85,7 +88,7 @@ export function AuthForm({
   googleError,
 }: {
   next: string
-  providers: { email: boolean; google: boolean }
+  providers: { email: boolean; google: boolean; turnstileSiteKey?: string }
   googleError: boolean
 }) {
   const router = useRouter()
@@ -98,6 +101,15 @@ export function AuthForm({
   const [now, setNow] = useState(() => Date.now())
   const [pending, startTransition] = useTransition()
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000))
+  const siteKey = providers.turnstileSiteKey
+  const challengeRef = useRef<HTMLDivElement>(null)
+  // Turnstile stays invisible unless it wants the visitor to act.
+  const [challenging, setChallenging] = useState(false)
+
+  useEffect(() => {
+    // Fetch the script early; sending a code reports a failure and retries.
+    if (siteKey) loadTurnstile().catch(() => {})
+  }, [siteKey])
 
   useEffect(() => {
     if (!wait) return
@@ -108,7 +120,22 @@ export function AuthForm({
   function sendCode(address: string) {
     setError('')
     startTransition(async () => {
-      const res = await authClient.emailOtp.sendVerificationOtp({ email: address, type: 'sign-in' })
+      const headers: Record<string, string> = {}
+      if (siteKey && challengeRef.current) {
+        try {
+          headers['x-captcha-response'] = await getTurnstileToken(challengeRef.current, siteKey, () => setChallenging(true))
+        } catch {
+          setError(CHALLENGE_FAILED)
+          return
+        } finally {
+          setChallenging(false)
+        }
+      }
+      const res = await authClient.emailOtp.sendVerificationOtp({
+        email: address,
+        type: 'sign-in',
+        fetchOptions: { headers },
+      })
       if (res.error) {
         setError(failure(res.error.status, false))
         return
@@ -154,7 +181,7 @@ export function AuthForm({
           </Field>
           <LedgerButton type="submit" variant="solid" disabled={pending} className="h-11 text-[14px]">
             {pending && <LoaderCircle className="animate-spin" />}
-            {pending ? '请稍候…' : '获取验证码'}
+            {challenging ? '请完成下方验证' : pending ? '请稍候…' : '获取验证码'}
           </LedgerButton>
         </form>
       )}
@@ -198,6 +225,8 @@ export function AuthForm({
           </div>
         </form>
       )}
+
+      {siteKey && <div ref={challengeRef} className={cn(!challenging && '-mt-5')} />}
 
       {providers.google && step === 'email' && (
         <>

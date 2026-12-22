@@ -9,7 +9,10 @@ https://frontend-arena.org.
 ## Sign-in
 
 Email codes sent through Resend (6 digits, valid 5 minutes, 3 attempts, 60 s
-resend cooldown per address, 3 sends per minute per IP) and optional Google.
+resend cooldown per address, 20 sends per IP until an hour passes without one)
+and optional Google. Cloudflare Turnstile checks the visitor before each send
+when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; it stays invisible
+unless it wants the visitor to act.
 The first sign-in creates the account. Emails listed in `ADMIN_EMAILS` become
 admins when their account is created; admins can promote others under
 Admin → 用户与管理员. Only the auth endpoints the site uses are routed.
