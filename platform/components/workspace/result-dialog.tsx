@@ -108,6 +108,9 @@ function ResultForm({
         const fd = new FormData(e.currentTarget)
         if (source === 'file') fd.delete('html')
         else fd.delete('file')
+        // An unused file input still adds a nameless file, which reaches the server as an empty image named "undefined".
+        const thumbnail = fd.get('thumbnail')
+        if (thumbnail instanceof File && !thumbnail.name) fd.delete('thumbnail')
         startTransition(async () => {
           const res = await submitResult(fd)
           if (res.ok) {
