@@ -12,6 +12,7 @@ import { LedgerButton } from '@/components/form-bits'
 import { ModelCard } from './model-card'
 import { PREVIEW_STAGE, PreviewModal } from './preview-modal'
 import { taskAnchorId } from './task-index'
+import { usePreview } from './use-preview'
 
 const PAGE_SIZE = 10
 
@@ -24,7 +25,7 @@ type Props = {
 
 export function TaskRow({ prompt, index, personal, actions }: Props) {
   const [open, setOpen] = useState(false)
-  const [preview, setPreview] = useState<{ id: number; compare: boolean } | null>(null)
+  const { preview, open: openPreview, change, close } = usePreview(prompt, !personal, morph)
   // `turned` is the direction of the last page turn, or 0 before the first one.
   const [{ page, turned }, setPage] = useState({ page: 0, turned: 0 })
   const total = prompt.results.length
@@ -34,13 +35,13 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
   const repeatedModels = new Set(prompt.results.map((r) => r.model.id)).size < total
 
   /** The screenshot of result `id` grows into the preview when it opens and shrinks back when it closes. */
-  function morph(id: number, next: typeof preview) {
+  function morph(id: number, opening: boolean, update: () => void) {
     const shot = document.getElementById(`shot-${id}`)
     const name = (value: string) => shot?.style.setProperty('view-transition-name', value)
-    if (next) name(PREVIEW_STAGE)
+    if (opening) name(PREVIEW_STAGE)
     const transition = viewTransition(() => {
-      name(next ? '' : PREVIEW_STAGE)
-      setPreview(next)
+      name(opening ? '' : PREVIEW_STAGE)
+      update()
     })
     if (transition) transition.finished.finally(() => name(''))
     else name('')
@@ -111,7 +112,7 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
                 </LedgerButton>
               </nav>
             )}
-            <LedgerButton onClick={() => morph(visible[0].id, { id: visible[0].id, compare: true })}>
+            <LedgerButton onClick={() => openPreview({ id: visible[0].id, compare: true })}>
               <Columns2 /> 对比
             </LedgerButton>
           </div>
@@ -152,7 +153,7 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
               result={result}
               showStatus={personal}
               showSubmitter={repeatedModels}
-              onOpen={() => morph(result.id, { id: result.id, compare: false })}
+              onOpen={() => openPreview({ id: result.id, compare: false })}
             />
           </div>
         ))}
@@ -163,7 +164,8 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
           initialId={preview.id}
           compare={preview.compare}
           showStatus={personal}
-          onClose={(lastId) => morph(lastId, null)}
+          onChange={change}
+          onClose={close}
         />
       )}
     </article>

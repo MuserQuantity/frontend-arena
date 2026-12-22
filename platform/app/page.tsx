@@ -36,7 +36,7 @@ export default async function OverviewPage({
   const resolvedCategory = category ? (counts[category] ? category : resolveCategory(category)) : undefined
   const activeCategory = resolvedCategory && counts[resolvedCategory] ? resolvedCategory : undefined
   const [board, submitPrompts] = await Promise.all([
-    getPlatformBoard(activeCategory),
+    getPlatformBoard({ category: activeCategory }),
     viewer ? getSubmitPrompts(viewer.id) : [],
   ])
   const promptCount = Object.values(counts).reduce((a, b) => a + b, 0)

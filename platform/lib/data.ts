@@ -98,7 +98,7 @@ export async function getActiveModels(): Promise<BoardModel[]> {
     .orderBy(...modelOrder)
 }
 
-export async function getPlatformBoard(category?: string): Promise<BoardPrompt[]> {
+export async function getPlatformBoard(filter: { category?: string; promptId?: number } = {}): Promise<BoardPrompt[]> {
   const promptRows = await db
     .select({
       id: prompts.id,
@@ -113,9 +113,11 @@ export async function getPlatformBoard(category?: string): Promise<BoardPrompt[]
     .from(prompts)
     .leftJoin(user, eq(user.id, prompts.ownerId))
     .where(
-      category
-        ? and(eq(prompts.platformStatus, 'approved'), eq(prompts.category, category))
-        : eq(prompts.platformStatus, 'approved'),
+      and(
+        eq(prompts.platformStatus, 'approved'),
+        filter.category ? eq(prompts.category, filter.category) : undefined,
+        filter.promptId ? eq(prompts.id, filter.promptId) : undefined,
+      ),
     )
     .orderBy(asc(prompts.sortOrder), asc(prompts.id))
 

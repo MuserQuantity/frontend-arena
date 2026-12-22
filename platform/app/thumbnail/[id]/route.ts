@@ -11,7 +11,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const format = new URL(request.url).searchParams.get('format')?.toLowerCase()
   const headers = res.isPublic
     ? {
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+        // Short, so an unlisted result's screenshot disappears soon after.
+        'Cache-Control': 'public, max-age=300',
         'Cross-Origin-Resource-Policy': 'cross-origin',
       }
     : privateHeaders

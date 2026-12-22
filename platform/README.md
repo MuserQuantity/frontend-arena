@@ -24,6 +24,12 @@ across prompts, results and model requests, on the site and through the API.
 Withdrawn and rejected submissions count towards the 30. Admins are exempt.
 The numbers are in `lib/constants.ts`.
 
+## Sharing
+
+Anyone can browse listed results without signing in. Each has a page at `/r/<id>`
+with a link preview, and the full-screen preview puts that address in the address
+bar. Unlisted results open only for their submitter and admins; others get a 404.
+
 ## Personal API
 
 The [public API reference](https://frontend-arena.org/api) covers authentication,

@@ -2,43 +2,36 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Check, ChevronRight, Info, Share2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { ArrowUpRight, ChevronRight, Columns2, Info } from 'lucide-react'
+import type { BoardPrompt } from '@/lib/data'
 import type { ResultView } from '@/lib/result-access'
-import { EFFORT_LABEL, PLATFORM_STATUS_LABEL, SITE_NAME, type Effort } from '@/lib/constants'
+import { EFFORT_LABEL, SITE_NAME, type Effort } from '@/lib/constants'
 import { formatDate, formatDuration, formatLimit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { LedgerButton } from '@/components/form-bits'
-import { EffortBadge, ModelIcon, OrbitSpinner, PlaceholderThumb, StatusPill, platformTone } from '@/components/ledger'
+import { EffortBadge, ModelIcon, OrbitSpinner, PlaceholderThumb, StatusPill } from '@/components/ledger'
+import { PreviewModal } from './preview-modal'
+import { RenderFrame } from './render-frame'
+import { ShareButton } from './share-button'
+import { usePreview } from './use-preview'
 
 export function ResultShareStage({
   result,
   shareTitle,
-  shareUrl,
+  prompt,
 }: {
   result: ResultView
   shareTitle: string
-  shareUrl: string
+  /** The listed prompt with all its results, when there are others to compare. */
+  prompt?: BoardPrompt
 }) {
   const [details, setDetails] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const { preview, open, change, close } = usePreview(prompt, true)
 
   const duration = formatDuration(result.durationSec)
   const over = result.durationSec > result.timeLimitSec
-
-  async function copyLink() {
-    const url = typeof window !== 'undefined' ? `${window.location.origin}/r/${result.id}` : shareUrl
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      toast.success('已复制分享链接')
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      toast.error('无法访问剪贴板，请直接复制浏览器地址栏链接')
-    }
-  }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stage">
@@ -60,8 +53,8 @@ export function ResultShareStage({
               <span className="truncate text-[13px] leading-tight font-semibold text-text">{result.model.name}</span>
               <EffortBadge effort={result.effort} />
               {!result.isPublic && (
-                <StatusPill className="hidden sm:inline-flex" tone={platformTone(result.status)}>
-                  {PLATFORM_STATUS_LABEL[result.status]}
+                <StatusPill className="shrink-0" tone="neutral">
+                  未公开
                 </StatusPill>
               )}
             </div>
@@ -81,16 +74,25 @@ export function ResultShareStage({
             <Info />
             <span className="hidden sm:inline">详情</span>
           </LedgerButton>
-          {result.isPublic && (
+          {prompt && (
             <LedgerButton
-              variant="outline"
               className="h-8 px-2.5 text-[12.5px]"
-              onClick={copyLink}
-              title="复制分享链接"
+              aria-label={`对比同题的 ${prompt.results.length} 份结果`}
+              title={`对比同题的 ${prompt.results.length} 份结果`}
+              onClick={() => {
+                // The page under the comparison stops running and loads again afterwards.
+                setLoaded(false)
+                open({ id: result.id, compare: true })
+              }}
             >
-              {copied ? <Check className="text-success" /> : <Share2 />}
-              <span className="hidden sm:inline">{copied ? '已复制' : '分享'}</span>
+              <Columns2 />
+              <span className="hidden sm:inline">对比</span>
             </LedgerButton>
+          )}
+          {result.isPublic && (
+            <ShareButton id={result.id} title={shareTitle} className="h-8 px-2.5 text-[12.5px]">
+              <span className="hidden sm:inline">分享</span>
+            </ShareButton>
           )}
           <a
             href={`/render/${result.id}`}
@@ -164,17 +166,17 @@ export function ResultShareStage({
         ) : (
           !loaded && <PlaceholderThumb color={result.model.color} className="absolute inset-0 size-full" />
         )}
-        <iframe
-          title={shareTitle}
-          src={`/render/${result.id}`}
-          sandbox="allow-scripts allow-pointer-lock allow-modals allow-popups"
-          referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          className={cn(
-            'relative z-1 block size-full border-0 bg-white transition-opacity duration-300',
-            loaded ? 'opacity-100' : 'opacity-0',
-          )}
-        />
+        {!preview && (
+          <RenderFrame
+            id={result.id}
+            title={shareTitle}
+            onLoad={() => setLoaded(true)}
+            className={cn(
+              'relative z-1 block size-full border-0 bg-white transition-opacity duration-300',
+              loaded ? 'opacity-100' : 'opacity-0',
+            )}
+          />
+        )}
         {!loaded && (
           <div className="pointer-events-none absolute inset-0 z-2 grid place-items-center">
             <span className="grid size-20 place-items-center rounded-full bg-panel/75 text-text shadow-pop backdrop-blur-xl">
@@ -183,6 +185,16 @@ export function ResultShareStage({
           </div>
         )}
       </main>
+      {prompt && preview && (
+        <PreviewModal
+          prompt={prompt}
+          initialId={preview.id}
+          compare={preview.compare}
+          showStatus={false}
+          onChange={change}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }

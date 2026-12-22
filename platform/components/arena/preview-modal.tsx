@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Columns2, Info, Rows2, Share2, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Columns2, Info, Rows2, X } from 'lucide-react'
 import type { BoardPrompt, BoardResult } from '@/lib/data'
 import { EFFORT_LABEL, PLATFORM_STATUS_LABEL, type Effort } from '@/lib/constants'
 import { formatDate, formatDuration, formatLimit } from '@/lib/format'
@@ -11,7 +10,9 @@ import { LedgerButton, Segmented } from '@/components/form-bits'
 import { EffortBadge, ModelIcon, OrbitSpinner, StatusPill, platformTone } from '@/components/ledger'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
+import { RenderFrame } from './render-frame'
 import { ResultThumb } from './result-thumb'
+import { ShareButton } from './share-button'
 
 /** View transition name of the first result's stage. */
 export const PREVIEW_STAGE = 'result-stage'
@@ -21,8 +22,9 @@ type Props = {
   initialId: number
   compare: boolean
   showStatus: boolean
-  /** Receives the result that was showing. */
-  onClose: (lastId: number) => void
+  /** Another result took the first pane. */
+  onChange: (id: number) => void
+  onClose: () => void
 }
 
 function nextResult(runs: BoardResult[], current: number, dir: number, exclude?: number) {
@@ -31,7 +33,7 @@ function nextResult(runs: BoardResult[], current: number, dir: number, exclude?:
   return choices[(index + dir + choices.length) % choices.length]
 }
 
-export function PreviewModal({ prompt, initialId, compare, showStatus, onClose }: Props) {
+export function PreviewModal({ prompt, initialId, compare, showStatus, onChange, onClose }: Props) {
   const runs = prompt.results
   const [firstId, setFirstId] = useState(initialId)
   const [secondId, setSecondId] = useState(() => (compare ? nextResult(runs, initialId, 1)?.id : undefined))
@@ -43,8 +45,13 @@ export function PreviewModal({ prompt, initialId, compare, showStatus, onClose }
   const second = runs.find((r) => r.id === secondId && r.id !== first?.id)
   if (!first) return null
 
+  function showFirst(id: number) {
+    setFirstId(id)
+    onChange(id)
+  }
+
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose(first.id)}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={false}
         aria-describedby={undefined}
@@ -55,7 +62,7 @@ export function PreviewModal({ prompt, initialId, compare, showStatus, onClose }
           if (second || (event.target as Element).closest('[data-slot^=select]')) return
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
             event.preventDefault()
-            setFirstId(nextResult(runs, first.id, event.key === 'ArrowLeft' ? -1 : 1).id)
+            showFirst(nextResult(runs, first.id, event.key === 'ArrowLeft' ? -1 : 1).id)
           }
         }}
       >
@@ -96,7 +103,7 @@ export function PreviewModal({ prompt, initialId, compare, showStatus, onClose }
             title="关闭预览 (Esc)"
             variant="ghost"
             className="size-8 rounded-full px-0 hover:rotate-90 hover:bg-surface-hover"
-            onClick={() => onClose(first.id)}
+            onClick={onClose}
           >
             <X className="size-4!" />
           </LedgerButton>
@@ -114,7 +121,7 @@ export function PreviewModal({ prompt, initialId, compare, showStatus, onClose }
             label="A"
             details={details}
             showStatus={showStatus}
-            onChange={setFirstId}
+            onChange={showFirst}
           />
           {second && (
             <Pane
@@ -144,23 +151,10 @@ type PaneProps = {
 }
 
 function Pane({ prompt, run, other, label, details, showStatus, onChange }: PaneProps) {
-  const [copied, setCopied] = useState(false)
   const { results, timeLimitSec } = prompt
   const duration = formatDuration(run.durationSec)
   const step = (dir: number) => onChange(nextResult(results, run.id, dir, other?.id).id)
   const title = `${run.model.name} #${run.id} · ${prompt.title}`
-
-  async function copyShareLink() {
-    const url = `${window.location.origin}/r/${run.id}`
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      toast.success('已复制分享链接')
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      toast.error('无法访问剪贴板，请新窗口打开后复制地址')
-    }
-  }
 
   return (
     <section
@@ -244,16 +238,14 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
               </LedgerButton>
             </div>
           )}
-          {run.status === 'approved' && (
-            <LedgerButton
+          {run.status === 'approved' && prompt.status === 'approved' && (
+            <ShareButton
+              id={run.id}
+              title={`${run.model.name} · ${prompt.title}`}
               variant="ghost"
-              aria-label={`复制结果 ${label} 分享链接`}
-              title="复制分享链接"
+              aria-label={`分享结果 ${label}`}
               className="size-9 px-0"
-              onClick={copyShareLink}
-            >
-              {copied ? <Check className="size-4! text-success" /> : <Share2 className="size-4!" />}
-            </LedgerButton>
+            />
           )}
           <a
             href={`/r/${run.id}`}
@@ -298,12 +290,10 @@ function ResultFrame({ result, title, morphs }: { result: BoardResult; title: st
       className="relative min-h-0 flex-1 overflow-hidden bg-white"
       style={morphs ? { viewTransitionName: PREVIEW_STAGE } : undefined}
     >
-      <iframe
+      <RenderFrame
+        id={result.id}
         title={title}
-        src={`/render/${result.id}`}
         className="block h-full w-full border-0"
-        sandbox="allow-scripts allow-pointer-lock allow-modals allow-popups"
-        referrerPolicy="no-referrer"
         onLoad={() => setCover('fading')}
       />
       {cover !== 'gone' && (
