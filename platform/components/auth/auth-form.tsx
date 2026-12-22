@@ -2,16 +2,81 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { LoaderCircle } from 'lucide-react'
 import { authClient, signIn } from '@/lib/auth-client'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
-import { Field, LedgerButton } from '@/components/form-bits'
+import { ErrorNote, Field, LedgerButton } from '@/components/form-bits'
 
 const RESEND_SECONDS = 60
+const CODE_LENGTH = 6
 
 function failure(status: number | undefined, verifying: boolean) {
   if (status === 429) return '请求过于频繁，请稍后再试。'
   if (verifying) return '验证码错误或已过期。连续错误 3 次后需重新获取。'
   return '验证码发送失败，请检查邮箱地址后重试。'
+}
+
+/** One real input under six drawn boxes, so paste, autofill and backspace stay native. */
+function CodeInput({ id, name }: { id: string; name: string }) {
+  const [code, setCode] = useState('')
+  const [selected, setSelected] = useState(false)
+  const active = Math.min(code.length, CODE_LENGTH - 1)
+  return (
+    <div className="group/code relative">
+      <div aria-hidden="true" className="grid grid-cols-6 gap-2">
+        {Array.from({ length: CODE_LENGTH }, (_, i) => (
+          <span
+            key={i}
+            className={cn(
+              'control grid h-14 place-items-center rounded-xl px-0 font-mono text-[22px]! font-medium',
+              (selected || i === active) &&
+                'group-focus-within/code:border-brand group-focus-within/code:shadow-[0_0_0_4px_color-mix(in_oklab,var(--brand)_16%,transparent)]',
+            )}
+          >
+            {code[i] ? (
+              <span key={code[i]} className="animate-[enter-from_0.35s_var(--spring)] [--from:scale(0.5)]">
+                {code[i]}
+              </span>
+            ) : (
+              i === active && (
+                <span className="hidden h-6 w-0.5 animate-[caret-blink_1.1s_step-end_infinite] rounded-full bg-brand group-focus-within/code:block" />
+              )
+            )}
+          </span>
+        ))}
+      </div>
+      <input
+        id={id}
+        name={name}
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+        // The boxes can draw a caret at the end or a selection of every digit, so allow only those two.
+        onSelect={({ currentTarget: input }) => {
+          const range = input.selectionStart !== input.selectionEnd
+          input.setSelectionRange(range ? 0 : CODE_LENGTH, CODE_LENGTH)
+          setSelected(range)
+        }}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        autoFocus
+        required
+        className="absolute inset-0 size-full cursor-text opacity-0"
+      />
+    </div>
+  )
+}
+
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4!">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z" />
+      <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84Z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z" />
+    </svg>
+  )
 }
 
 export function AuthForm({
@@ -28,6 +93,8 @@ export function AuthForm({
   const [email, setEmail] = useState('')
   const [error, setError] = useState(googleError ? 'Google 登录未完成，请重试。' : '')
   const [resendAt, setResendAt] = useState(0)
+  // A new key empties the code boxes and focuses the first one.
+  const [codeKey, setCodeKey] = useState(0)
   const [now, setNow] = useState(() => Date.now())
   const [pending, startTransition] = useTransition()
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000))
@@ -49,16 +116,13 @@ export function AuthForm({
       setEmail(address)
       setResendAt(Date.now() + RESEND_SECONDS * 1000)
       setNow(Date.now())
+      setCodeKey((key) => key + 1)
       setStep('code')
     })
   }
 
   if (!providers.email && !providers.google) {
-    return (
-      <p role="alert" className="border-l-2 border-destructive bg-surface px-3 py-2 text-[13px] text-destructive">
-        登录暂未开放：服务端还没有配置邮箱验证码或 Google 登录。
-      </p>
-    )
+    return <ErrorNote role="alert">登录暂未开放：服务端还没有配置邮箱验证码或 Google 登录。</ErrorNote>
   }
 
   return (
@@ -88,7 +152,8 @@ export function AuthForm({
               required
             />
           </Field>
-          <LedgerButton type="submit" variant="solid" disabled={pending} className="h-10 text-[13.5px]">
+          <LedgerButton type="submit" variant="solid" disabled={pending} className="h-11 text-[14px]">
+            {pending && <LoaderCircle className="animate-spin" />}
             {pending ? '请稍候…' : '获取验证码'}
           </LedgerButton>
         </form>
@@ -96,7 +161,7 @@ export function AuthForm({
 
       {providers.email && step === 'code' && (
         <form
-          className="flex flex-col gap-5"
+          className="page-turn flex flex-col gap-5 [--from:translateX(24px)]"
           onSubmit={(e) => {
             e.preventDefault()
             const otp = String(new FormData(e.currentTarget).get('otp') ?? '').trim()
@@ -105,6 +170,7 @@ export function AuthForm({
               const res = await signIn.emailOtp({ email, otp })
               if (res.error) {
                 setError(failure(res.error.status, true))
+                setCodeKey((key) => key + 1)
                 return
               }
               router.push(next)
@@ -112,26 +178,17 @@ export function AuthForm({
             })
           }}
         >
-          <p className="text-[13px] leading-relaxed text-text-muted">
+          <p className="text-[13px] leading-relaxed text-balance text-text-muted">
             验证码已发送至 <span className="font-medium text-text">{email}</span>，5 分钟内有效。
           </p>
           <Field label="六位验证码" htmlFor="otp">
-            <Input
-              id="otp"
-              name="otp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              autoFocus
-              required
-              className="font-mono tracking-[0.3em]"
-            />
+            <CodeInput key={codeKey} id="otp" name="otp" />
           </Field>
-          <LedgerButton type="submit" variant="solid" disabled={pending} className="h-10 text-[13.5px]">
+          <LedgerButton type="submit" variant="solid" disabled={pending} className="h-11 text-[14px]">
+            {pending && <LoaderCircle className="animate-spin" />}
             {pending ? '请稍候…' : '验证并登录'}
           </LedgerButton>
-          <div className="flex items-center justify-between">
+          <div className="-mx-2 -mb-2 flex items-center justify-between">
             <LedgerButton type="button" variant="ghost" disabled={pending} onClick={() => setStep('email')}>
               更换邮箱
             </LedgerButton>
@@ -147,7 +204,7 @@ export function AuthForm({
           {providers.email && (
             <div className="flex items-center gap-3 text-text-dim" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em]">or</span>
+              <span className="text-[12px]">或</span>
               <span className="h-px flex-1 bg-border" />
             </div>
           )}
@@ -155,7 +212,7 @@ export function AuthForm({
             type="button"
             variant="outline"
             disabled={pending}
-            className="h-10 text-[13.5px]"
+            className="h-11 gap-2.5 text-[14px]"
             onClick={() => {
               setError('')
               startTransition(async () => {
@@ -168,15 +225,16 @@ export function AuthForm({
               })
             }}
           >
+            <GoogleLogo />
             使用 Google 登录
           </LedgerButton>
         </>
       )}
 
       {error && (
-        <p role="alert" className="border-l-2 border-destructive bg-surface px-3 py-2 text-[13px] text-destructive">
+        <ErrorNote role="alert" key={error}>
           {error}
-        </p>
+        </ErrorNote>
       )}
     </div>
   )

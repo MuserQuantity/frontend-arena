@@ -13,7 +13,7 @@ export function NavLinks({
 }) {
   const pathname = usePathname()
   return (
-    <nav aria-label="主导航" className={cn('flex items-stretch gap-6', className)}>
+    <nav aria-label="主导航" className={cn('flex items-center gap-0.5', className)}>
       {items.map((item) => {
         const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
         return (
@@ -21,12 +21,7 @@ export function NavLinks({
             key={item.href}
             href={item.href}
             aria-current={active ? 'page' : undefined}
-            className={cn(
-              'relative inline-flex items-center font-mono text-[11.5px] uppercase tracking-[0.14em] transition-colors duration-150 max-[375px]:text-[10px] max-[375px]:tracking-[0.07em] sm:max-lg:tracking-[0.07em]',
-              active
-                ? 'text-text after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-text'
-                : 'text-text-dim hover:text-text',
-            )}
+            className="inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-[13.5px] font-medium text-text-dim transition-colors duration-200 hover:text-text aria-[current]:bg-text/6 aria-[current]:text-text max-[375px]:px-2.5 sm:max-md:px-2"
           >
             {item.label}
           </Link>

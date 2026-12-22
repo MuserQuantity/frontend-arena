@@ -46,11 +46,11 @@ export default async function AdminModelsPage() {
   const nextSort = Math.max(0, ...all.map((m) => m.sortOrder)) + 10
 
   return (
-    <div className="flex flex-col gap-10 pt-6">
-      <section className="flex flex-col gap-4">
+    <div className="flex flex-col gap-10 pt-8">
+      <section className="flex flex-col gap-5">
         <div className="flex items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[16px] font-semibold text-text">平台模型</h2>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">平台模型</h2>
             <p className="text-[13px] text-text-muted">停用的模型不会出现在公开页面，也不能提交新结果。</p>
           </div>
           <ModelDialog
@@ -68,43 +68,53 @@ export default async function AdminModelsPage() {
             }}
           />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left">
+        <div className="panel scroll-slim overflow-x-auto">
+          <table className="data-table min-w-[760px]">
             <thead>
-              <tr className="border-b border-border">
-                {['发布日期 ↓', '模型', '厂商', '状态', '平台结果', ''].map((h, i) => (
-                  <th key={i} scope="col" className="eyebrow py-3 pr-4 font-normal">
+              <tr>
+                {['模型', '厂商', '发布日期 ↓', '状态'].map((h) => (
+                  <th key={h} scope="col">
                     {h}
                   </th>
                 ))}
+                <th scope="col" className="text-right">
+                  平台结果
+                </th>
+                <th scope="col">
+                  <span className="sr-only">操作</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {all.map((m) => (
-                <tr key={m.id} className="border-b border-border">
-                  <td className="tnum py-3 pr-4 font-mono text-[12px] text-text-dim">{m.releaseDate || '—'}</td>
-                  <td className="py-3 pr-4">
-                    <span className="flex items-center gap-3">
-                      <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center border border-border text-text"
-                        style={{ boxShadow: `inset 0 -2px 0 ${m.color}` }}
-                      >
-                        <ModelIcon model={m} size={16} />
+                <tr key={m.id}>
+                  <td>
+                    <span className="flex items-center gap-3.5">
+                      <span className="tile">
+                        <ModelIcon model={m} size={18} />
                       </span>
-                      <span className="flex flex-col">
-                        <span className="text-[13.5px] font-medium text-text">{m.name}</span>
-                        <span className="font-mono text-[11px] text-text-dim">{m.id}</span>
+                      <span className="flex flex-col gap-0.5">
+                        <span className="flex items-center gap-2 text-[14px] font-medium text-text">
+                          {m.name}
+                          <span
+                            title={`品牌色 ${m.color}`}
+                            className="size-2 rounded-full ring-1 ring-text/15"
+                            style={{ background: m.color }}
+                          />
+                        </span>
+                        <span className="font-mono text-[11.5px] text-text-dim">{m.id}</span>
                       </span>
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-[13px] text-text-muted">{m.vendor || '—'}</td>
-                  <td className="py-3 pr-4">
+                  <td className="text-text-muted">{m.vendor || '—'}</td>
+                  <td className="tnum font-mono text-[12px] text-text-muted">{m.releaseDate || '—'}</td>
+                  <td>
                     <StatusPill tone={m.status === 'active' ? 'success' : 'neutral'}>
                       {m.status === 'active' ? '启用' : '停用'}
                     </StatusPill>
                   </td>
-                  <td className="tnum py-3 pr-4 font-mono text-[13px] text-text">{stats.get(m.id)?.count ?? 0}</td>
-                  <td className="py-3 text-right">
+                  <td className="tnum text-right font-mono">{stats.get(m.id)?.count ?? 0}</td>
+                  <td className="text-right">
                     <ModelDialog mode="edit" draft={m} />
                   </td>
                 </tr>
@@ -114,30 +124,27 @@ export default async function AdminModelsPage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[16px] font-semibold text-text">待处理的新增申请</h2>
+      <section className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">待处理的新增申请</h2>
           <p className="text-[13px] text-text-muted">AI 已完成查重预审，确认模型信息后即可上线。</p>
         </div>
         {requests.length ? (
-          <ul className="flex flex-col border-t border-border">
+          <ul className="panel divide-y divide-border">
             {requests.map((r) => {
               const reviewId = reviewFor(r.id)
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-4 border-b border-border py-3">
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[13.5px] font-medium text-text">{r.name}</span>
-                    <span className="font-mono text-[11px] text-text-dim">
+                <li key={r.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-[14px] font-medium text-text">{r.name}</span>
+                    <span className="tnum text-[12px] text-text-dim">
                       {r.vendor || '未填厂商'} · {r.requester ?? '未知用户'} · {formatDate(r.createdAt)}
                     </span>
                   </span>
                   {reviewId && (
-                    <Link
-                      href={`/admin/reviews/${reviewId}`}
-                      className="inline-flex h-8 items-center gap-1 border border-border px-3 text-[12.5px] text-text-muted hover:border-border-strong hover:text-text"
-                    >
+                    <Link href={`/admin/reviews/${reviewId}`} className="btn btn-outline">
                       去审核
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight />
                     </Link>
                   )}
                 </li>
@@ -145,7 +152,7 @@ export default async function AdminModelsPage() {
             })}
           </ul>
         ) : (
-          <p className="border-t border-border py-6 text-[13px] text-text-dim">暂无待处理申请。</p>
+          <p className="panel px-5 py-6 text-[13px] text-text-dim">暂无待处理申请。</p>
         )}
       </section>
     </div>

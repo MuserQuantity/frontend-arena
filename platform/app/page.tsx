@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowRight, FolderOpen } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { Hero } from '@/components/arena/hero'
 import { CategoryFilter } from '@/components/arena/category-filter'
 import { TaskIndex } from '@/components/arena/task-index'
 import { ArenaBoard } from '@/components/arena/arena-board'
+import { EmptyState } from '@/components/ledger'
 import { SubmitResultDialog } from '@/components/workspace/result-dialog'
 import {
   getActiveModels,
@@ -44,19 +45,16 @@ export default async function OverviewPage({
       <main className="container">
         <Hero models={models} promptCount={promptCount} resultCount={resultCount} />
 
-        <div className="flex flex-col gap-3 border-b border-border py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] leading-relaxed text-text-muted">
+        <div className="panel mb-10 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:py-3.5 sm:pl-5">
+          <p className="text-pretty text-[13.5px] leading-relaxed text-text-muted">
             {viewer
               ? '为平台提示词补充模型结果，搜索选择提示词和模型即可提交；也可以在个人空间管理自己的提示词。'
               : '登录后可以为平台提示词提交各模型的结果，或申请把自己的提示词加入平台。'}
           </p>
-          <div className="flex shrink-0 items-center gap-4">
-            <Link
-              href={viewer ? '/me' : '/sign-in'}
-              className="inline-flex items-center gap-1 font-mono text-[11.5px] uppercase tracking-[0.12em] text-text hover:text-brand"
-            >
+          <div className="flex shrink-0 items-center gap-2 [&_.btn]:h-9 [&_.btn]:px-4">
+            <Link href={viewer ? '/me' : '/sign-in'} className={viewer ? 'btn btn-outline' : 'btn btn-solid'}>
               {viewer ? '个人空间' : '注册参与'}
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowRight />
             </Link>
             {viewer && <SubmitResultDialog prompts={submitPrompts} models={models} />}
           </div>
@@ -66,11 +64,14 @@ export default async function OverviewPage({
         <TaskIndex items={board.map((p) => ({ id: p.id, title: p.title }))} />
 
         {board.length ? (
+          <div className="mt-6 mb-10 border-t border-border">
             <ArenaBoard prompts={board} />
+          </div>
         ) : (
-          <div className="flex flex-col items-start gap-2 border-b border-border py-16">
-            <span className="eyebrow">暂无内容</span>
-            <p className="text-[14px] text-text-muted">平台还没有上架的提示词。</p>
+          <div className="mb-16">
+            <EmptyState icon={FolderOpen} title="暂无内容">
+              平台还没有上架的提示词。
+            </EmptyState>
           </div>
         )}
       </main>

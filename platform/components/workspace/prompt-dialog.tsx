@@ -3,14 +3,14 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, SquarePen } from 'lucide-react'
 import type { ActionResult } from '@/app/actions/workspace'
 import { CATEGORIES, TIME_LIMIT_OPTIONS } from '@/lib/constants'
 import { formatLimit } from '@/lib/format'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { CheckboxRow, Field, LedgerButton, NativeSelect } from '@/components/form-bits'
+import { CheckboxRow, DialogActions, Field, LedgerButton, SelectInput } from '@/components/form-bits'
 
 export type PromptInitial = {
   id: number
@@ -57,7 +57,7 @@ export function PromptDialog({
         </LedgerButton>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto border border-border bg-bg p-0 ring-0 sm:max-w-2xl">
+        <DialogContent className="sm:max-w-2xl">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -72,16 +72,13 @@ export function PromptDialog({
               })
             }}
           >
-            <DialogHeader className="gap-1 border-b border-border px-5 py-4">
-              <span className="eyebrow">{mode === 'platform' ? '平台提示词' : '个人提示词'}</span>
-              <DialogTitle className="text-[17px] font-semibold text-text">
-                {isEdit ? '编辑提示词' : mode === 'platform' ? '发布平台提示词' : '新建提示词'}
-              </DialogTitle>
-              <DialogDescription className="text-[12.5px] text-text-dim">
+            <DialogHeader icon={SquarePen}>
+              <DialogTitle>{isEdit ? '编辑提示词' : mode === 'platform' ? '发布平台提示词' : '新建提示词'}</DialogTitle>
+              <DialogDescription>
                 提示词要求模型输出一个可直接在浏览器打开的单文件 HTML。执行时限用于约束每次生成的耗时。
               </DialogDescription>
             </DialogHeader>
-            <div className="flex flex-col gap-5 px-5 py-5">
+            <DialogBody>
               {initial && <input type="hidden" name="id" value={initial.id} />}
               <Field label="标题" htmlFor="p-title">
                 <Input id="p-title" name="title" required maxLength={80} defaultValue={initial?.title} />
@@ -91,26 +88,20 @@ export function PromptDialog({
               </Field>
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="分类" htmlFor="p-category">
-                  <NativeSelect id="p-category" name="category" defaultValue={initial?.category ?? CATEGORIES[0]}>
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <SelectInput
+                    id="p-category"
+                    name="category"
+                    defaultValue={initial?.category ?? CATEGORIES[0]}
+                    options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  />
                 </Field>
                 <Field label="执行时限" htmlFor="p-limit" hint={`平台上限 ${formatLimit(maxTimeLimitSec)}`}>
-                  <NativeSelect
+                  <SelectInput
                     id="p-limit"
                     name="timeLimitSec"
                     defaultValue={String(initial?.timeLimitSec ?? defaultTimeLimitSec)}
-                  >
-                    {options.map((s) => (
-                      <option key={s} value={s}>
-                        {formatLimit(s)}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    options={options.map((s) => ({ value: String(s), label: formatLimit(s) }))}
+                  />
                 </Field>
               </div>
               <Field label="提示词正文" htmlFor="p-body">
@@ -120,7 +111,7 @@ export function PromptDialog({
                   required
                   maxLength={20000}
                   defaultValue={initial?.body}
-                  className="min-h-56 font-mono text-[12.5px] leading-relaxed"
+                  className="min-h-56 font-mono leading-relaxed md:text-[12.5px]"
                   placeholder={'请实现……\n\n要求：\n1. …\n2. 只输出一个 HTML 文件，所有代码内联。'}
                 />
               </Field>
@@ -131,15 +122,13 @@ export function PromptDialog({
                   description="提交后先经规则检查与 AI 审核，拿不准时交由管理员人工审核。审核中及上架后不可编辑。"
                 />
               )}
-            </div>
-            <div className="flex justify-end gap-2 border-t border-border bg-surface px-5 py-3">
-              <LedgerButton type="button" onClick={() => setOpen(false)}>
-                取消
-              </LedgerButton>
-              <LedgerButton type="submit" variant="solid" disabled={pending}>
-                {pending ? '保存中…' : mode === 'platform' ? '发布' : '保存'}
-              </LedgerButton>
-            </div>
+            </DialogBody>
+            <DialogActions
+              pending={pending}
+              label={mode === 'platform' ? '发布' : '保存'}
+              pendingLabel="保存中…"
+              onCancel={() => setOpen(false)}
+            />
           </form>
         </DialogContent>
       </Dialog>

@@ -6,9 +6,9 @@ import { toast } from 'sonner'
 import { SlidersHorizontal } from 'lucide-react'
 import { updatePromptMeta } from '@/app/actions/admin'
 import { CATEGORIES } from '@/lib/constants'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Field, LedgerButton, NativeSelect } from '@/components/form-bits'
+import { DialogActions, Field, LedgerButton, SelectInput } from '@/components/form-bits'
 
 export function PromptMetaDialog({
   prompt,
@@ -30,7 +30,7 @@ export function PromptMetaDialog({
         <span className="max-sm:sr-only">调整</span>
       </LedgerButton>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="border border-border bg-bg p-0 ring-0 sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -49,11 +49,11 @@ export function PromptMetaDialog({
               })
             }}
           >
-            <DialogHeader className="gap-1 border-b border-border px-5 py-4">
-              <span className="eyebrow">平台提示词</span>
-              <DialogTitle className="text-[16px] font-semibold text-text">{prompt.title}</DialogTitle>
+            <DialogHeader icon={SlidersHorizontal}>
+              <DialogTitle>{prompt.title}</DialogTitle>
+              <DialogDescription>平台提示词</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 px-5 py-5 sm:grid-cols-2">
+            <DialogBody className="grid content-start sm:grid-cols-2">
               <Field label="排序值" htmlFor="pm-sort" hint="越小越靠前，拖动后按 10 递增">
                 <Input
                   id="pm-sort"
@@ -79,23 +79,15 @@ export function PromptMetaDialog({
                 />
               </Field>
               <Field label="分类" htmlFor="pm-category" className="sm:col-span-2">
-                <NativeSelect id="pm-category" name="category" defaultValue={prompt.category}>
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <SelectInput
+                  id="pm-category"
+                  name="category"
+                  defaultValue={prompt.category}
+                  options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                />
               </Field>
-            </div>
-            <div className="flex justify-end gap-2 border-t border-border bg-surface px-5 py-3">
-              <LedgerButton type="button" onClick={() => setOpen(false)}>
-                取消
-              </LedgerButton>
-              <LedgerButton type="submit" variant="solid" disabled={pending}>
-                保存
-              </LedgerButton>
-            </div>
+            </DialogBody>
+            <DialogActions pending={pending} label="保存" pendingLabel="保存中…" onCancel={() => setOpen(false)} />
           </form>
         </DialogContent>
       </Dialog>

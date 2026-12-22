@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
+import { SquarePen } from 'lucide-react'
 import { savePrompt } from '@/app/actions/workspace'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
-import { PageIntro } from '@/components/ledger'
+import { EmptyState, PageIntro } from '@/components/ledger'
 import { TabNav } from '@/components/tab-nav'
 import { ArenaBoard } from '@/components/arena/arena-board'
 import { PromptDialog } from '@/components/workspace/prompt-dialog'
@@ -43,9 +44,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   return (
     <>
       <SiteHeader />
-      <main className="container pb-16">
+      <main className="container overflow-x-clip pb-16">
         <PageIntro
-          eyebrow="Workspace · 个人空间"
           title={`${viewer.name} 的工作台`}
           description="个人提示词与结果仅自己可见。申请上架后由 AI 自动审核，拿不准时转交管理员人工审核。"
         >
@@ -95,12 +95,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
               )}
             />
           ) : (
-            <div className="flex flex-col gap-2 py-16">
-              <span className="eyebrow">还没有提示词</span>
-              <p className="max-w-[56ch] text-[14px] leading-relaxed text-text-muted">
-                新建一条个人提示词，再通过「提交结果」上传各模型的生成结果并记录运行信息。满意后可以申请加入平台。
-              </p>
-            </div>
+            <EmptyState icon={SquarePen} title="还没有提示词">
+              新建一条个人提示词，再通过「提交结果」上传各模型的生成结果并记录运行信息。满意后可以申请加入平台。
+            </EmptyState>
           ))}
 
         {tab === 'results' && <MyResultsTable rows={myResults} />}

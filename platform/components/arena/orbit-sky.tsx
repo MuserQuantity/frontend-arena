@@ -216,16 +216,16 @@ export function OrbitSky() {
       <canvas
         ref={canvas}
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 -z-10 h-full w-[100cqw] -translate-x-1/2 [mask-image:linear-gradient(black_80%,transparent)]"
+        className="pointer-events-none absolute left-1/2 top-0 -z-10 h-full w-[100cqw] -translate-x-1/2 [mask-image:linear-gradient(transparent,black_18%_80%,transparent)]"
       />
       <button
         type="button"
         title={label}
         aria-label={label}
         onClick={() => setPaused((value) => !value)}
-        className="ml-auto grid size-8 shrink-0 place-items-center border border-border text-text-dim transition-colors hover:border-border-strong hover:text-text motion-reduce:hidden"
+        className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-border bg-panel/60 text-text-dim backdrop-blur-md transition-colors hover:border-border-strong hover:text-text motion-reduce:hidden"
       >
-        {paused ? <Play size={13} /> : <Pause size={13} />}
+        {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
       </button>
     </>
   )

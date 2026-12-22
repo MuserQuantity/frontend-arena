@@ -1,14 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Clock, Columns2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2 } from 'lucide-react'
 import type { BoardPrompt } from '@/lib/data'
 import { PLATFORM_STATUS_LABEL } from '@/lib/constants'
 import { formatLimit, pad2 } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { viewTransition } from '@/lib/view-transition'
 import { StatusPill, platformTone } from '@/components/ledger'
 import { LedgerButton } from '@/components/form-bits'
 import { ModelCard } from './model-card'
-import { PreviewModal } from './preview-modal'
+import { PREVIEW_STAGE, PreviewModal } from './preview-modal'
 import { taskAnchorId } from './task-index'
 
 const PAGE_SIZE = 10
@@ -23,109 +25,134 @@ type Props = {
 export function TaskRow({ prompt, index, personal, actions }: Props) {
   const [open, setOpen] = useState(false)
   const [preview, setPreview] = useState<{ id: number; compare: boolean } | null>(null)
-  const [page, setPage] = useState(0)
+  // `turned` is the direction of the last page turn, or 0 before the first one.
+  const [{ page, turned }, setPage] = useState({ page: 0, turned: 0 })
   const total = prompt.results.length
   const pages = Math.ceil(total / PAGE_SIZE)
   const current = Math.max(0, Math.min(page, pages - 1))
   const visible = prompt.results.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
   const repeatedModels = new Set(prompt.results.map((r) => r.model.id)).size < total
 
+  /** The screenshot of result `id` grows into the preview when it opens and shrinks back when it closes. */
+  function morph(id: number, next: typeof preview) {
+    const shot = document.getElementById(`shot-${id}`)
+    const name = (value: string) => shot?.style.setProperty('view-transition-name', value)
+    if (next) name(PREVIEW_STAGE)
+    const transition = viewTransition(() => {
+      name(next ? '' : PREVIEW_STAGE)
+      setPreview(next)
+    })
+    if (transition) transition.finished.finally(() => name(''))
+    else name('')
+  }
+
   return (
-    <article id={taskAnchorId(index)} className="scroll-mt-[calc(var(--topbar-h)+12px)] border-b border-border py-6">
-      <div className="flex flex-wrap items-center gap-3 md:gap-4">
+    <article
+      id={taskAnchorId(index)}
+      className="scroll-mt-[calc(var(--topbar-h)+4px)] border-t border-border py-9 first:border-t-0"
+    >
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="group flex min-w-0 flex-auto basis-full items-baseline gap-4 text-left md:basis-72"
+          className="group flex min-w-0 flex-auto basis-full items-baseline gap-4 rounded-lg text-left outline-offset-4 md:basis-72"
         >
           <span className="tnum shrink-0 font-mono text-[13px] leading-none text-text-dim">{pad2(index + 1)}</span>
-          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-pretty text-[16px] font-medium leading-snug tracking-[-0.01em] text-text">
+          <span className="flex min-w-0 flex-1 flex-col gap-2.5">
+            <span className="text-pretty text-[18px] font-semibold leading-snug tracking-[-0.015em] text-text">
               {prompt.title}
             </span>
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-text-dim">
-              <span>{prompt.category}</span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-text-dim">
+              <span className="inline-flex h-[22px] items-center rounded-full bg-surface-strong px-2.5 text-[11.5px] font-medium text-text-muted">
+                {prompt.category}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-3.5" strokeWidth={1.8} />
                 限时 {formatLimit(prompt.timeLimitSec)}
               </span>
-              <span aria-hidden="true">·</span>
               <span>{total} 份结果</span>
               {personal && (
                 <StatusPill tone={platformTone(prompt.status)}>{PLATFORM_STATUS_LABEL[prompt.status]}</StatusPill>
               )}
+              <span className="inline-flex items-center gap-1 text-text-muted transition-colors group-hover:text-brand">
+                完整提示词
+                <ChevronDown
+                  className={cn('size-3.5 transition-transform duration-300 ease-glide', open && 'rotate-180')}
+                />
+              </span>
             </span>
-          </span>
-          <span className="shrink-0 font-mono text-[11px] tracking-[0.1em] text-text-dim group-hover:text-text">
-            {open ? '− 完整提示词' : '+ 完整提示词'}
           </span>
         </button>
         {total > 1 && (
-          <div className="flex items-center gap-2 max-md:pl-9">
+          <div className="flex items-center gap-2 max-md:pl-8">
             {pages > 1 && (
               <nav aria-label={`${prompt.title} 结果翻页`} className="flex items-center gap-1">
                 <LedgerButton
+                  variant="ghost"
                   aria-label="上一页"
-                  className="size-8 px-0"
+                  className="size-8 rounded-full px-0"
                   disabled={!current}
-                  onClick={() => setPage(current - 1)}
+                  onClick={() => setPage({ page: current - 1, turned: -1 })}
                 >
-                  <ChevronLeft />
+                  <ChevronLeft className="size-4!" />
                 </LedgerButton>
-                <span aria-live="polite" className="tnum px-1 font-mono text-[11px] text-text-muted">
+                <span aria-live="polite" className="tnum px-1 font-mono text-[12px] text-text-muted">
                   {current + 1} / {pages}
                 </span>
                 <LedgerButton
+                  variant="ghost"
                   aria-label="下一页"
-                  className="size-8 px-0"
+                  className="size-8 rounded-full px-0"
                   disabled={current + 1 === pages}
-                  onClick={() => setPage(current + 1)}
+                  onClick={() => setPage({ page: current + 1, turned: 1 })}
                 >
-                  <ChevronRight />
+                  <ChevronRight className="size-4!" />
                 </LedgerButton>
               </nav>
             )}
-            <LedgerButton onClick={() => setPreview({ id: visible[0].id, compare: true })}>
+            <LedgerButton onClick={() => morph(visible[0].id, { id: visible[0].id, compare: true })}>
               <Columns2 /> 对比
             </LedgerButton>
           </div>
         )}
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-9 md:pl-0">{actions}</div>}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 md:pl-0">{actions}</div>}
       </div>
 
       <div
-        className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-        style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-400 ease-glide',
+          open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0',
+        )}
       >
         <div className="overflow-hidden">
-          <div className="mt-4 flex flex-col gap-3 border-l-2 border-text bg-surface px-4 py-3">
+          <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-border bg-surface/70 p-5 md:ml-8">
             {prompt.summary && prompt.summary !== prompt.title && (
-              <p className="text-[13px] leading-relaxed text-text-muted">{prompt.summary}</p>
+              <p className="text-[13.5px] leading-relaxed text-text">{prompt.summary}</p>
             )}
-            <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-text-muted">
-              {prompt.body}
-            </pre>
-            <span className="font-mono text-[11px] text-text-dim">提供者 · {prompt.ownerName}</span>
+            <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-[1.75] text-text-muted">{prompt.body}</pre>
+            <span className="text-[12px] text-text-dim">提供者 · {prompt.ownerName}</span>
           </div>
         </div>
       </div>
 
-      {!total && <p className="mt-5 pl-9 text-[13px] text-text-dim">暂无提交结果</p>}
+      {!total && <p className="mt-5 pl-8 text-[13px] text-text-dim">暂无提交结果</p>}
       <div
         key={current}
-        className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 empty:hidden md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-5"
+        className="no-scrollbar -mx-1 mt-6 flex snap-x snap-mandatory scroll-px-1 gap-3 overflow-x-auto px-1 pb-3 empty:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5"
       >
-        {visible.map((result) => (
-          <div key={result.id} className="w-[78%] shrink-0 snap-start md:w-auto">
+        {visible.map((result, i) => (
+          <div
+            key={result.id}
+            style={{ '--i': i % 5, '--from': `translateX(${turned * 32}px)` } as React.CSSProperties}
+            className={cn('w-[78%] shrink-0 snap-start md:w-auto', turned ? 'page-turn' : 'reveal')}
+          >
             <ModelCard
-              promptIndex={index}
               timeLimitSec={prompt.timeLimitSec}
               result={result}
               showStatus={personal}
               showSubmitter={repeatedModels}
-              onOpen={() => setPreview({ id: result.id, compare: false })}
+              onOpen={() => morph(result.id, { id: result.id, compare: false })}
             />
           </div>
         ))}
@@ -136,7 +163,7 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
           initialId={preview.id}
           compare={preview.compare}
           showStatus={personal}
-          onClose={() => setPreview(null)}
+          onClose={(lastId) => morph(lastId, null)}
         />
       )}
     </article>

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ChevronDown, KeyRound, LogOut, ShieldCheck, User } from 'lucide-react'
 import { signOut } from '@/lib/auth-client'
+import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +14,20 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+function Avatar({ initial, className }: { initial: string; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'grid shrink-0 place-items-center rounded-full bg-linear-to-br from-[#0b70c7] to-[#0a2547] font-semibold text-white',
+        className,
+      )}
+    >
+      {initial}
+    </span>
+  )
+}
+
 export function UserMenu({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
   const router = useRouter()
   const initial = name.trim().charAt(0).toUpperCase() || '?'
@@ -21,19 +36,20 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="账户菜单"
-        className="inline-flex h-8 items-center gap-2 border border-border pl-1 pr-2 text-text-muted transition-colors hover:border-border-strong hover:text-text"
+        className="group inline-flex h-9 items-center gap-2 rounded-full border border-border bg-panel/60 pr-2.5 pl-1 text-text-muted transition-colors duration-200 hover:border-border-strong hover:text-text data-popup-open:border-border-strong data-popup-open:text-text"
       >
-        <span className="flex h-6 w-6 items-center justify-center bg-text font-mono text-[11px] font-medium text-bg">
-          {initial}
-        </span>
-        <span className="hidden max-w-[120px] truncate text-[13px] md:inline">{name}</span>
-        <ChevronDown className="h-3.5 w-3.5" />
+        <Avatar initial={initial} className="size-7 text-[12px]" />
+        <span className="hidden max-w-[120px] truncate text-[13px] font-medium md:inline">{name}</span>
+        <ChevronDown className="size-3.5 transition-transform duration-300 ease-glide group-data-popup-open:rotate-180" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex flex-col gap-0.5">
-            <span className="truncate text-[13px] font-medium text-text">{name}</span>
-            <span className="truncate font-mono text-[11px] text-text-dim">{email}</span>
+          <DropdownMenuLabel className="flex items-center gap-3 px-2.5 py-2">
+            <Avatar initial={initial} className="size-9 text-[14px]" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-[13.5px] font-semibold text-text">{name}</span>
+              <span className="truncate text-[12px] font-normal text-text-dim">{email}</span>
+            </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

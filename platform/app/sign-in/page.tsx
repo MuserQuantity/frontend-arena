@@ -17,7 +17,6 @@ export default async function SignInPage({
   if (await getViewer()) redirect(next)
   return (
     <AuthShell
-      eyebrow="Sign in · 登录"
       title="回到你的评测工作台"
       description="用邮箱验证码登录，首次登录自动创建账户。登录后管理个人提示词与结果，或为平台提示词补充各模型的生成结果。"
     >

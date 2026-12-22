@@ -1,6 +1,6 @@
 import type { BoardModel } from '@/lib/data'
-import { pad2 } from '@/lib/format'
 import { ModelIcon, Stat } from '@/components/ledger'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { OrbitSky } from './orbit-sky'
 
 export function Hero({
@@ -17,46 +17,50 @@ export function Hero({
     .filter((m, i) => !m.icon || models.findIndex((x) => x.icon === m.icon) === i)
     .map((m) => ({
       model: m,
-      names: m.icon
-        ? models
-            .filter((x) => x.icon === m.icon)
-            .map((x) => x.name)
-            .join(' · ')
-        : m.name,
+      names: m.icon ? models.filter((x) => x.icon === m.icon).map((x) => x.name) : [m.name],
     }))
 
   return (
-    <section className="relative isolate border-b border-border pb-10 pt-12 sm:pt-16">
-      <h1 className="max-w-[68%] text-balance text-[clamp(21px,6.6vw,34px)] font-semibold leading-[1.15] tracking-[-0.02em] text-text md:max-w-[61%] md:text-[clamp(34px,4.5vw,52px)] lg:max-w-[min(22ch,67%)]">
+    <section className="relative isolate pb-12 pt-14 sm:pt-20">
+      <h1 className="max-w-[68%] animate-rise text-balance text-[clamp(21px,6.6vw,34px)] font-semibold leading-[1.15] tracking-[-0.025em] text-text md:max-w-[61%] md:text-[clamp(34px,4.5vw,54px)] lg:max-w-[min(22ch,67%)]">
         同一条提示词，<span className="max-lg:block">实测各大模型的</span>前端与 3D 场景实力
       </h1>
-      <p className="mt-5 max-w-[62ch] text-pretty text-[15px] leading-relaxed text-text-muted md:max-w-[min(62ch,60%)]">
+      <p className="mt-6 max-w-[62ch] animate-rise text-pretty text-[15px] leading-[1.75] text-text-muted [animation-delay:70ms] md:max-w-[min(62ch,60%)]">
         每个结果均由模型基于单条提示词一次性生成，并在限定执行时间内完成。社区提交的提示词与结果经 AI
         自动审核、管理员复核后上架。每题按提交时间从新到旧展示，点开卡片即可体验交互，或选择两份结果分屏对比。
       </p>
 
-      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 md:gap-x-3 lg:gap-x-6">
-        <div className="flex items-center gap-3">
-          <span className="eyebrow shrink-0">模型阵容</span>
-          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 md:max-lg:gap-1">
-            {vendors.map((v) => (
-              <span
-                key={v.model.id}
-                title={v.names}
-                className="flex size-6 items-center justify-center border border-border bg-surface text-text sm:size-7"
-              >
-                <ModelIcon model={v.model} size={15} />
-                <span className="sr-only">{v.names}</span>
-              </span>
+      <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-6">
+        <TooltipProvider>
+          <div
+            role="list"
+            aria-label="模型阵容"
+            className="dock flex animate-rise flex-wrap items-center gap-1.5 [animation-delay:140ms]"
+          >
+            {vendors.map(({ model, names }) => (
+              <Tooltip key={model.id}>
+                <TooltipTrigger render={<span role="listitem" />} className="tile size-8 rounded-[10px]">
+                  <ModelIcon model={model} size={17} />
+                  <span className="sr-only">{names.join('、')}</span>
+                </TooltipTrigger>
+                <TooltipContent sideOffset={14}>
+                  <span className="block text-[12.5px] text-text">{model.vendor || model.name}</span>
+                  {names.map((name) => (
+                    <span key={name} className="block font-normal text-text-dim">
+                      {name}
+                    </span>
+                  ))}
+                </TooltipContent>
+              </Tooltip>
             ))}
           </div>
+        </TooltipProvider>
+        <div className="flex animate-rise items-center gap-7 whitespace-nowrap [animation-delay:210ms]">
+          <Stat label="提示词" value={promptCount} />
+          <Stat label="模型" value={models.length} />
+          <Stat label="结果" value={resultCount} />
         </div>
-        <div className="flex flex-1 items-center gap-6 whitespace-nowrap md:max-lg:gap-4">
-          <Stat label="提示词" value={pad2(promptCount)} />
-          <Stat label="模型" value={pad2(models.length)} />
-          <Stat label="结果" value={String(resultCount)} />
-          <OrbitSky />
-        </div>
+        <OrbitSky />
       </div>
     </section>
   )

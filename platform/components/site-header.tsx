@@ -16,15 +16,14 @@ export async function SiteHeader() {
   ]
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur-sm">
-      <div className="container flex h-[52px] items-center justify-between gap-3 lg:gap-7">
-        <div className="flex items-center gap-3 self-stretch lg:gap-7">
-          <Link href="/" className="group inline-flex items-center gap-2.5 whitespace-nowrap no-underline">
-            <img src="/logo.png" alt="" width={24} height={24} className="block h-6 w-6 object-contain" />
-            <span className="text-[15px] font-semibold leading-none tracking-tight text-text">{SITE_NAME}</span>
+    <header className="topbar sticky top-0 z-40 border-b border-border">
+      <div className="container flex h-14 items-center justify-between gap-3">
+        <div className="flex items-center gap-4 lg:gap-6">
+          <Link href="/" className="inline-flex items-center gap-2.5 rounded-md whitespace-nowrap">
+            <img src="/logo.png" alt="" width={26} height={26} className="block size-[26px] object-contain" />
+            <span className="text-[15px] font-semibold tracking-[-0.015em] text-text">{SITE_NAME}</span>
           </Link>
-          <span aria-hidden="true" className="hidden h-4 w-px bg-border sm:block" />
-          <NavLinks items={nav} className="hidden self-stretch gap-2 sm:flex md:gap-3 lg:gap-6" />
+          <NavLinks items={nav} className="hidden sm:flex" />
         </div>
 
         <div className="flex items-center gap-2">
@@ -32,18 +31,13 @@ export async function SiteHeader() {
           {viewer ? (
             <UserMenu name={viewer.name} email={viewer.email} isAdmin={viewer.role === 'admin'} />
           ) : (
-            <Link
-              href="/sign-in"
-              className="inline-flex h-8 items-center bg-text px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-85"
-            >
+            <Link href="/sign-in" className="btn btn-solid px-4">
               登录
             </Link>
           )}
         </div>
       </div>
-      <div className="border-t border-border sm:hidden">
-        <NavLinks items={nav} className="container h-10 gap-4 max-[375px]:gap-2" />
-      </div>
+      <NavLinks items={nav} className="container no-scrollbar h-11 overflow-x-auto pb-2 sm:hidden max-sm:px-3" />
     </header>
   )
 }

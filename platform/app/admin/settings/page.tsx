@@ -18,26 +18,31 @@ const JUDGE_MODELS = [
 ]
 
 const PIPELINE = [
-  ['01', '确定性检查', '时限、体积、HTML 结构、模型与提示词状态、外部资源。硬性项不通过直接拒绝，不调用 AI。'],
-  ['02', 'AI 评审', '审核模型逐项评估切题度、完整性与合规性，输出结论与置信度。提交内容被视为数据而非指令。'],
-  ['03', '阈值分流', '高置信度的通过 / 拒绝自动结案；拿不准、软性项未过或调用失败的转人工。'],
-  ['04', '人工复核', '管理员在审核队列中查看报告与沙箱预览后决定，可覆盖 AI 结论或重新运行。'],
+  ['1', '确定性检查', '时限、体积、HTML 结构、模型与提示词状态、外部资源。硬性项不通过直接拒绝，不调用 AI。'],
+  ['2', 'AI 评审', '审核模型逐项评估切题度、完整性与合规性，输出结论与置信度。提交内容被视为数据而非指令。'],
+  ['3', '阈值分流', '高置信度的通过 / 拒绝自动结案；拿不准、软性项未过或调用失败的转人工。'],
+  ['4', '人工复核', '管理员在审核队列中查看报告与沙箱预览后决定，可覆盖 AI 结论或重新运行。'],
 ]
 
 export default async function HarnessSettingsPage() {
   await requireAdminPage()
   const settings = await getHarnessSettings()
   return (
-    <div className="grid gap-12 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-      <aside className="flex flex-col gap-4">
-        <h2 className="text-[16px] font-semibold text-text">审核流水线</h2>
-        <ol className="flex flex-col border-t border-border">
+    <div className="grid items-start gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+      <aside className="flex flex-col gap-6">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">审核流水线</h2>
+        <ol className="flex flex-col">
           {PIPELINE.map(([n, title, desc]) => (
-            <li key={n} className="flex gap-4 border-b border-border py-4">
-              <span className="tnum font-mono text-[12px] text-text-dim">{n}</span>
-              <span className="flex flex-col gap-1">
-                <span className="text-[13.5px] font-medium text-text">{title}</span>
-                <span className="text-[12.5px] leading-relaxed text-text-muted">{desc}</span>
+            <li
+              key={n}
+              className="relative flex gap-4 pb-7 after:absolute after:top-10 after:bottom-1 after:left-[15.5px] after:w-px after:bg-border-strong last:pb-0 last:after:hidden"
+            >
+              <span className="tnum grid size-8 shrink-0 place-items-center rounded-full border border-border bg-panel font-mono text-[12px] font-medium text-brand shadow-card">
+                {n}
+              </span>
+              <span className="flex flex-col gap-1 pt-1.5">
+                <span className="text-[14px] font-medium text-text">{title}</span>
+                <span className="text-[13px] leading-relaxed text-text-muted">{desc}</span>
               </span>
             </li>
           ))}

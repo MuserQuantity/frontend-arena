@@ -8,7 +8,7 @@ import { Check, RotateCcw, X } from 'lucide-react'
 import { approveModelRequest, decideReview, rerunReview } from '@/app/actions/admin'
 import type { ActionResult } from '@/app/actions/workspace'
 import { Textarea } from '@/components/ui/textarea'
-import { LedgerButton } from '@/components/form-bits'
+import { Field, LedgerButton } from '@/components/form-bits'
 import { ModelFields, type ModelDraft } from './model-fields'
 
 export function DecisionPanel({
@@ -72,26 +72,22 @@ export function DecisionPanel({
       }}
     >
       {kind === 'model' && modelDraft && (
-        <div className="flex flex-col gap-4 border border-border bg-surface p-4">
-          <span className="eyebrow">通过后上线的模型信息</span>
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface/70 p-4">
+          <span className="text-[13px] font-medium text-text">通过后上线的模型信息</span>
           <ModelFields draft={modelDraft} idEditable />
         </div>
       )}
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="review-note" className="eyebrow text-text-muted">
-          审核备注（提交者可见）
-        </label>
+      <Field label="审核备注（提交者可见）" htmlFor="review-note">
         <Textarea
           id="review-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={1000}
           placeholder="可选：说明通过或拒绝的理由"
-          className="min-h-20"
         />
-      </div>
-      {busy && <p className="text-[12.5px] text-brand">AI 正在审核，人工决定会覆盖 AI 结论。</p>}
-      <div className="flex flex-wrap gap-2">
+      </Field>
+      {busy && <p className="text-[13px] text-brand">AI 正在审核，人工决定会覆盖 AI 结论。</p>}
+      <div className="flex flex-wrap gap-2 [&_.btn]:h-9 [&_.btn]:px-4">
         {kind === 'model' ? (
           <LedgerButton type="submit" variant="solid" disabled={pending}>
             <Check />

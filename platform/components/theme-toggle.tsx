@@ -2,19 +2,36 @@
 
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
+import { viewTransition } from '@/lib/view-transition'
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
+
+  /** The new theme opens as a circle from the button; see html[data-reveal] in globals.css. */
+  function toggle(event: React.MouseEvent<HTMLButtonElement>) {
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    const root = document.documentElement
+    root.style.setProperty('--reveal-x', `${x}px`)
+    root.style.setProperty('--reveal-y', `${y}px`)
+    root.style.setProperty('--reveal-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`)
+    root.dataset.reveal = 'theme'
+    const transition = viewTransition(() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'))
+    if (transition) transition.finished.finally(() => delete root.dataset.reveal)
+    else delete root.dataset.reveal
+  }
+
   return (
     <button
       type="button"
-      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      onClick={toggle}
       aria-label="切换深浅色主题"
       title="切换深浅色主题"
-      className="flex h-8 w-8 items-center justify-center border border-border text-text-muted transition-colors hover:border-border-strong hover:text-text active:scale-[0.97]"
+      className="grid size-9 place-items-center rounded-full text-text-muted transition-[background-color,color,scale] duration-200 hover:bg-text/6 hover:text-text active:scale-90"
     >
-      <Sun className="hidden h-4 w-4 dark:block" strokeWidth={1.8} />
-      <Moon className="block h-4 w-4 dark:hidden" strokeWidth={1.8} />
+      <Sun className="hidden size-[17px] dark:block" strokeWidth={1.8} />
+      <Moon className="block size-[17px] dark:hidden" strokeWidth={1.8} />
     </button>
   )
 }

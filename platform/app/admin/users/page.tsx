@@ -25,22 +25,25 @@ export default async function AdminUsersPage() {
     .limit(500)
 
   return (
-    <div className="flex flex-col gap-4 pt-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-[16px] font-semibold text-text">用户与管理员</h2>
+    <div className="flex flex-col gap-5 pt-8">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">用户与管理员</h2>
         <p className="text-[13px] text-text-muted">
           管理员可以处理审核队列、管理模型与平台提示词、调整 AI 审核设置。不能修改自己的角色。
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] border-collapse text-left">
+      <div className="panel scroll-slim overflow-x-auto">
+        <table className="data-table min-w-[760px]">
           <thead>
-            <tr className="border-b border-border">
-              {['用户', '角色', '提示词', '结果', '注册时间', ''].map((h, i) => (
-                <th key={i} scope="col" className="eyebrow py-3 pr-4 font-normal">
+            <tr>
+              {['用户', '角色', '提示词', '结果', '注册时间'].map((h) => (
+                <th key={h} scope="col">
                   {h}
                 </th>
               ))}
+              <th scope="col">
+                <span className="sr-only">操作</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -48,23 +51,23 @@ export default async function AdminUsersPage() {
               const isAdmin = u.role === 'admin'
               const isSelf = u.id === viewer.id
               return (
-                <tr key={u.id} className="border-b border-border">
-                  <td className="py-3 pr-4">
-                    <span className="flex flex-col">
-                      <span className="text-[13.5px] font-medium text-text">
+                <tr key={u.id}>
+                  <td>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-[14px] font-medium text-text">
                         {u.name}
-                        {isSelf && <span className="ml-2 font-mono text-[11px] font-normal text-text-dim">（我）</span>}
+                        {isSelf && <span className="ml-1 text-[12px] font-normal text-text-dim">（我）</span>}
                       </span>
-                      <span className="font-mono text-[11px] text-text-dim">{u.email}</span>
+                      <span className="text-[12px] text-text-dim">{u.email}</span>
                     </span>
                   </td>
-                  <td className="py-3 pr-4">
-                    <StatusPill tone={isAdmin ? 'pending' : 'neutral'}>{isAdmin ? '管理员' : '用户'}</StatusPill>
+                  <td>
+                    <StatusPill tone={isAdmin ? 'success' : 'neutral'}>{isAdmin ? '管理员' : '用户'}</StatusPill>
                   </td>
-                  <td className="tnum py-3 pr-4 font-mono text-[13px] text-text">{u.promptCount}</td>
-                  <td className="tnum py-3 pr-4 font-mono text-[13px] text-text">{u.resultCount}</td>
-                  <td className="tnum py-3 pr-4 font-mono text-[12px] text-text-dim">{formatDate(u.createdAt)}</td>
-                  <td className="py-3 text-right">
+                  <td className="tnum font-mono">{u.promptCount}</td>
+                  <td className="tnum font-mono">{u.resultCount}</td>
+                  <td className="tnum font-mono text-[12px] text-text-dim">{formatDate(u.createdAt)}</td>
+                  <td className="text-right">
                     {!isSelf &&
                       (isAdmin ? (
                         <ConfirmAction

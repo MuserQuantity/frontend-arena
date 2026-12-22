@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, KeyRound } from 'lucide-react'
+import { CodeSample } from '@/components/code-sample'
 import { PageIntro } from '@/components/ledger'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { API_BASE_URL, EFFORTS, MAX_HTML_BYTES, MAX_RESULT_REQUEST_BYTES, MAX_THUMBNAIL_BYTES } from '@/lib/constants'
 import type { BoardModel, SubmitPrompt } from '@/lib/data'
-import { CodeSample } from './code-sample'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'API 文档',
@@ -23,18 +24,18 @@ const sections = [
 ]
 
 const sectionStyle =
-  'grid scroll-mt-[calc(var(--topbar-h)+48px)] gap-6 border-b border-border py-9 last:border-0 lg:grid-cols-[1fr_minmax(0,1fr)] lg:gap-12 lg:py-12'
+  'grid scroll-mt-[calc(var(--topbar-h)+52px)] gap-6 border-b border-border py-10 last:border-0 lg:grid-cols-[1fr_minmax(0,1fr)] lg:gap-14 lg:py-14'
 const linkStyle = 'text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand'
 const mib = (bytes: number) => `${bytes / 1024 / 1024} MiB`
 
 function Fields({ rows }: { rows: [string, string, string][] }) {
   return (
-    <dl className="mt-5 divide-y divide-border border-y border-border text-[13px] leading-relaxed">
+    <dl className="panel mt-6 divide-y divide-border text-[13px] leading-relaxed">
       {rows.map(([name, type, description]) => (
-        <div key={name} className="grid gap-1 py-3 sm:grid-cols-[9.5rem_1fr] sm:gap-4">
+        <div key={name} className="grid gap-1 px-5 py-3.5 sm:grid-cols-[9rem_1fr] sm:gap-4">
           <dt className="flex flex-wrap items-baseline gap-x-2 sm:flex-col">
-            <code className="text-text">{name}</code>
-            <span className="font-mono text-[11px] text-text-muted">{type}</span>
+            <code className="font-medium text-text">{name}</code>
+            <span className="text-[12px] text-text-dim">{type}</span>
           </dt>
           <dd className="text-text-muted">{description}</dd>
         </div>
@@ -45,10 +46,19 @@ function Fields({ rows }: { rows: [string, string, string][] }) {
 
 function Endpoint({ method, path, title }: { method: 'GET' | 'POST'; path: string; title: string }) {
   return (
-    <h2 className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xl font-semibold">
-      <span className={`font-mono text-xs ${method === 'GET' ? 'text-success' : 'text-brand'}`}>{method}</span>
-      <code className="text-[16px]">/api/v1/{path}</code>
-      <span className="text-[16px]">{title}</span>
+    <h2 className="mb-4 flex flex-col gap-3">
+      <span className="text-[21px] font-semibold tracking-[-0.015em]">{title}</span>
+      <span className="flex items-center gap-2.5 font-mono text-[14px]">
+        <span
+          className={cn(
+            'rounded-md px-2 py-1 text-[11.5px] leading-none font-semibold',
+            method === 'GET' ? 'bg-success/12 text-success' : 'bg-brand/12 text-brand',
+          )}
+        >
+          {method}
+        </span>
+        /api/v1/{path}
+      </span>
     </h2>
   )
 }
@@ -86,43 +96,43 @@ export default function ApiDocsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="container pb-10 text-[14px] leading-6 text-text-muted [&_h1]:text-text [&_h2]:text-text">
+      <main className="container overflow-x-clip pb-10 text-[14px] leading-[1.75] text-text-muted [&_h2]:text-text [&_:is(p,li,dd)_code]:rounded-md [&_:is(p,li,dd)_code]:bg-surface-strong [&_:is(p,li,dd)_code]:px-1.5 [&_:is(p,li,dd)_code]:py-0.5 [&_:is(p,li,dd)_code]:text-[0.92em] [&_:is(p,li,dd)_code]:text-text">
         <PageIntro
-          eyebrow="Developer API · v1"
           title="API 文档"
           description="从脚本读取模型和提示词，把生成的 HTML 保存到个人空间或提交平台审核。API 不会替你调用模型生成页面。"
         >
-          <Link
-            href="/me?tab=api"
-            className="inline-flex h-9 items-center gap-2 bg-text px-4 text-[13px] font-medium text-bg hover:opacity-85"
-          >
-            <KeyRound className="size-3.5" /> 管理 API Key <ArrowRight className="size-3.5" />
+          <Link href="/me?tab=api" className="btn btn-solid">
+            <KeyRound /> 管理 API Key <ArrowRight />
           </Link>
         </PageIntro>
         <nav
           aria-label="API 文档目录"
-          className="sticky top-[var(--topbar-h)] z-20 flex h-12 items-center justify-between border-b border-border bg-bg text-[12px] sm:justify-start sm:gap-8 sm:text-[13px]"
+          className="no-scrollbar sticky top-[calc(var(--topbar-h)-1px)] z-20 flex h-13 items-center gap-0.5 overflow-x-auto border-b border-border bg-bg/85 text-[13px] backdrop-blur-xl"
         >
           {sections.map(({ id, title, method }) => (
-            <a key={id} href={`#${id}`} className="inline-flex h-full items-center gap-2 hover:text-text">
+            <a
+              key={id}
+              href={`#${id}`}
+              className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 font-medium text-text-dim transition-colors duration-200 first:-ml-3 hover:text-text"
+            >
+              {title}
               {method && (
-                <span className="hidden font-mono text-[11px] text-text-dim md:inline">
+                <span className="hidden font-mono text-[11.5px] font-normal text-text-dim md:inline">
                   {method} /{id}
                 </span>
               )}
-              {title}
             </a>
           ))}
         </nav>
 
         <section id="auth" className={sectionStyle}>
           <div className="min-w-0">
-            <h2 className="mb-4 text-xl font-semibold">用个人密钥认证</h2>
+            <h2 className="mb-4 text-[21px] font-semibold tracking-[-0.015em]">用个人密钥认证</h2>
             <p className="mb-4 flex flex-wrap items-baseline gap-x-3">
-              <span className="eyebrow">Base URL</span>
-              <code className="break-all text-[13px] text-text">{API_BASE_URL}</code>
+              <span>Base URL</span>
+              <code className="break-all">{API_BASE_URL}</code>
             </p>
-            <ol className="list-decimal space-y-2 pl-5 marker:font-mono marker:text-text-dim">
+            <ol className="list-decimal space-y-2 pl-5 marker:text-text-dim">
               <li>
                 登录
                 <a href="/me?tab=api" className={linkStyle}>
@@ -146,7 +156,7 @@ export ARENA_API_KEY
 printf '\\n'`}
             />
             <p className="text-[13px]">每次请求都要带上这个请求头，网页登录状态不能替代密钥：</p>
-            <code className="break-all border-l-2 border-brand pl-3 text-[13px] text-text">
+            <code className="rounded-xl bg-brand/8 px-4 py-3 text-[13px] break-all text-text">
               Authorization: Bearer &lt;你的 API Key&gt;
             </code>
             <p className="text-[13px]">
@@ -304,7 +314,7 @@ print(response.json())`}
               </a>
               查看进度。
             </p>
-            <p className="border-l-2 border-warning pl-3 text-[13px]">
+            <p className="rounded-xl bg-warning/10 px-4 py-3 text-[13px] text-text">
               每次成功提交都会新增一份结果。遇到超时，先查看个人空间再重试，以免重复提交。
             </p>
           </div>
@@ -312,7 +322,7 @@ print(response.json())`}
 
         <section id="errors" className={sectionStyle}>
           <div className="min-w-0">
-            <h2 className="mb-4 text-xl font-semibold">错误码与处理方式</h2>
+            <h2 className="mb-4 text-[21px] font-semibold tracking-[-0.015em]">错误码与处理方式</h2>
             <p>
               先检查 HTTP 状态码。接口返回 JSON 错误时，读取 <code>error</code> 字段；部分错误没有 <code>ok</code>{' '}
               字段。

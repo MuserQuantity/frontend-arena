@@ -71,7 +71,7 @@ export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
     })
   }
 
-  if (!rows.length) return <p className="py-8 text-sm text-text-muted">暂无已上架的提示词</p>
+  if (!rows.length) return <p className="panel px-5 py-6 text-[13px] text-text-dim">暂无已上架的提示词</p>
 
   return (
     <DndContext
@@ -90,38 +90,40 @@ export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
         },
       }}
     >
-      <table aria-label="平台提示词" aria-busy={pending} className="w-full table-fixed border-collapse text-left">
-        <thead className="eyebrow">
-          <tr className="border-b border-border [&_th]:py-3 [&_th]:font-normal">
-            <th scope="col" className="w-14 sm:w-20">
-              排序
-            </th>
-            <th scope="col">提示词</th>
-            <th scope="col" className="hidden w-24 lg:table-cell">
-              分类
-            </th>
-            <th scope="col" className="hidden w-24 lg:table-cell">
-              时限
-            </th>
-            <th scope="col" className="hidden w-28 lg:table-cell">
-              提供者
-            </th>
-            <th scope="col" className="hidden w-16 lg:table-cell">
-              结果
-            </th>
-            <th scope="col" className="w-20 text-right sm:w-44">
-              {pending ? <span role="status">保存中…</span> : <span className="sr-only">操作</span>}
-            </th>
-          </tr>
-        </thead>
-        <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={pending || items.length < 2}>
-          <tbody>
-            {items.map((row) => (
-              <SortablePrompt key={row.id} prompt={row} pending={pending} />
-            ))}
-          </tbody>
-        </SortableContext>
-      </table>
+      <div className="panel overflow-hidden">
+        <table aria-label="平台提示词" aria-busy={pending} className="data-table table-fixed">
+          <thead>
+            <tr>
+              <th scope="col" className="w-18 sm:w-24">
+                排序
+              </th>
+              <th scope="col">提示词</th>
+              <th scope="col" className="hidden w-24 lg:table-cell">
+                分类
+              </th>
+              <th scope="col" className="hidden w-24 lg:table-cell">
+                时限
+              </th>
+              <th scope="col" className="hidden w-28 lg:table-cell">
+                提供者
+              </th>
+              <th scope="col" className="hidden w-16 lg:table-cell">
+                结果
+              </th>
+              <th scope="col" className="w-24 text-right sm:w-46">
+                {pending ? <span role="status">保存中…</span> : <span className="sr-only">操作</span>}
+              </th>
+            </tr>
+          </thead>
+          <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={pending || items.length < 2}>
+            <tbody>
+              {items.map((row) => (
+                <SortablePrompt key={row.id} prompt={row} pending={pending} />
+              ))}
+            </tbody>
+          </SortableContext>
+        </table>
+      </div>
     </DndContext>
   )
 }
@@ -138,11 +140,11 @@ function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boole
       ref={setNodeRef}
       style={{ transform: transform ? `translateY(${transform.y}px)` : undefined, transition }}
       className={cn(
-        'border-b border-border text-[13px] text-text-muted hover:bg-surface',
-        isDragging && 'relative z-10 bg-surface-strong shadow-md outline outline-brand hover:bg-surface-strong',
+        'text-text-muted',
+        isDragging && 'relative z-10 rounded-xl bg-panel shadow-lift outline-2 -outline-offset-2 outline-brand hover:bg-panel',
       )}
     >
-      <td className="py-2">
+      <td className="py-2 pr-0 max-sm:pl-3">
         <button
           ref={setActivatorNodeRef}
           type="button"
@@ -151,8 +153,8 @@ function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boole
           aria-label={`拖动排序：${prompt.title}`}
           title={instructions}
           className={cn(
-            'inline-flex h-10 min-w-12 touch-none items-center gap-1 font-mono text-xs text-text-dim select-none sm:gap-2',
-            'cursor-grab hover:text-brand focus-visible:outline-2 focus-visible:outline-brand active:cursor-grabbing aria-disabled:cursor-default',
+            '-ml-2 inline-flex h-10 min-w-12 touch-none items-center gap-1 rounded-lg px-2 font-mono text-xs text-text-dim transition-colors select-none sm:gap-2',
+            'cursor-grab hover:bg-surface-strong hover:text-text active:cursor-grabbing aria-disabled:cursor-default',
             isDragging && 'text-brand',
           )}
         >
@@ -160,11 +162,11 @@ function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boole
           {prompt.sortOrder}
         </button>
       </td>
-      <td className="py-3 pr-2 sm:pr-4">
-        <span title={prompt.title} className="line-clamp-2 text-[13.5px] font-medium break-words text-text">
+      <td className="max-sm:px-2">
+        <span title={prompt.title} className="line-clamp-2 text-[14px] font-medium break-words text-text">
           {prompt.title}
         </span>
-        <span className="mt-1 flex flex-wrap gap-x-2 text-[11px] lg:hidden">
+        <span className="mt-1 flex flex-wrap gap-x-2 text-[12px] text-text-dim lg:hidden">
           <span>{prompt.category}</span>
           <span>{limit}</span>
           <span className="truncate">{owner}</span>
@@ -172,10 +174,10 @@ function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boole
         </span>
       </td>
       <td className="hidden lg:table-cell">{prompt.category}</td>
-      <td className="hidden font-mono text-[12.5px] text-text lg:table-cell">{limit}</td>
-      <td className="hidden truncate pr-3 lg:table-cell">{owner}</td>
-      <td className="hidden font-mono text-text lg:table-cell">{prompt.resultCount}</td>
-      <td>
+      <td className="hidden lg:table-cell">{limit}</td>
+      <td className="hidden truncate lg:table-cell">{owner}</td>
+      <td className="tnum hidden font-mono text-text lg:table-cell">{prompt.resultCount}</td>
+      <td className="max-sm:pr-2 max-sm:pl-0">
         <div inert={pending} className="flex justify-end sm:gap-1">
           <PromptMetaDialog prompt={prompt} />
           <ConfirmAction

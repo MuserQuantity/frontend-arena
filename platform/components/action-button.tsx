@@ -2,16 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { AlertDialog } from '@base-ui/react/alert-dialog'
+import { CircleQuestionMark, LoaderCircle, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ActionResult } from '@/app/actions/workspace'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LedgerButton } from '@/components/form-bits'
 
 type Variant = 'solid' | 'outline' | 'ghost' | 'danger'
@@ -87,13 +82,13 @@ export function ConfirmAction({
       <LedgerButton type="button" variant={variant} className={className} onClick={() => setOpen(true)}>
         {children}
       </LedgerButton>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent className="border border-border bg-bg ring-0">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-[15px] font-semibold text-text">{title}</AlertDialogTitle>
-            <AlertDialogDescription className="text-[13px] text-text-muted">{description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="border-border bg-surface">
+      <AlertDialog.Root open={open} onOpenChange={setOpen}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader icon={destructive ? TriangleAlert : CircleQuestionMark} tone={destructive ? 'danger' : 'brand'}>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
             <LedgerButton type="button" onClick={() => setOpen(false)}>
               取消
             </LedgerButton>
@@ -103,11 +98,12 @@ export function ConfirmAction({
               disabled={pending}
               onClick={() => run(action, () => setOpen(false))}
             >
+              {pending && <LoaderCircle className="animate-spin" />}
               {pending ? '处理中…' : confirmLabel}
             </LedgerButton>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </DialogFooter>
+        </DialogContent>
+      </AlertDialog.Root>
     </>
   )
 }

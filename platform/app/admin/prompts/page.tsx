@@ -28,10 +28,10 @@ export default async function AdminPromptsPage() {
   ])
 
   return (
-    <div className="flex flex-col gap-4 pt-6">
+    <div className="flex flex-col gap-5 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[16px] font-semibold text-text">已上架的平台提示词</h2>
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">已上架的平台提示词</h2>
           <p className="text-[13px] text-text-muted">
             拖动左侧手柄调整首页顺序，松开后自动保存。下架后提示词回到提交者的个人空间。
           </p>

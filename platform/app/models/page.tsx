@@ -18,73 +18,61 @@ export default async function ModelsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="container pb-16">
+      <main className="container overflow-x-clip pb-16">
         <PageIntro
-          eyebrow="Models · 平台模型"
           title="模型由平台统一提供"
           description="所有结果都必须对应以下模型之一。没有找到想测的模型？提交新增申请，AI 预审后由管理员确认上线。"
         >
           {viewer ? (
             <ModelRequestDialog />
           ) : (
-            <Link
-              href="/sign-in?next=/models"
-              className="inline-flex h-8 items-center bg-text px-3 text-[12.5px] font-medium text-bg hover:opacity-85"
-            >
+            <Link href="/sign-in?next=/models" className="btn btn-solid">
               登录后申请新增模型
             </Link>
           )}
         </PageIntro>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left">
+        <div className="panel scroll-slim animate-rise overflow-x-auto [animation-delay:140ms]">
+          <table className="data-table min-w-[820px]">
             <thead>
-              <tr className="border-b border-border">
-                <th scope="col" className="eyebrow py-3 pr-4 font-normal">
-                  模型
-                </th>
-                <th scope="col" className="eyebrow py-3 pr-4 font-normal">
-                  厂商
-                </th>
-                <th scope="col" aria-sort="descending" className="eyebrow py-3 pr-4 font-normal">
+              <tr>
+                <th scope="col">模型</th>
+                <th scope="col">厂商</th>
+                <th scope="col" aria-sort="descending">
                   发布日期 ↓
                 </th>
-                <th scope="col" className="eyebrow py-3 pr-4 text-right font-normal">
+                <th scope="col" className="text-right">
                   平台结果
                 </th>
-                <th scope="col" className="eyebrow py-3 pr-4 text-right font-normal">
+                <th scope="col" className="text-right">
                   平均用时
                 </th>
-                <th scope="col" className="eyebrow py-3 font-normal">
-                  说明
-                </th>
+                <th scope="col">说明</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((m) => {
                 const s = stats.get(m.id)
                 return (
-                  <tr key={m.id} className="border-b border-border align-top">
-                    <td className="py-4 pr-4">
-                      <span className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-surface text-text">
-                          <ModelIcon model={m} size={16} />
+                  <tr key={m.id}>
+                    <td>
+                      <span className="flex items-center gap-3.5">
+                        <span className="tile">
+                          <ModelIcon model={m} size={18} />
                         </span>
-                        <span className="flex flex-col gap-0.5">
+                        <span className="flex flex-col gap-0.5 whitespace-nowrap">
                           <span className="text-[14px] font-medium text-text">{m.name}</span>
-                          <span className="font-mono text-[11px] text-text-dim">{m.id}</span>
+                          <span className="font-mono text-[11.5px] text-text-dim">{m.id}</span>
                         </span>
                       </span>
                     </td>
-                    <td className="py-4 pr-4 text-[13px] text-text-muted">{m.vendor || '—'}</td>
-                    <td className="tnum py-4 pr-4 font-mono text-[12px] text-text-muted">{m.releaseDate || '—'}</td>
-                    <td className="tnum py-4 pr-4 text-right font-mono text-[13px] text-text">{s?.count ?? 0}</td>
-                    <td className="tnum py-4 pr-4 text-right font-mono text-[13px] text-text">
-                      {s ? formatDuration(s.avgSec) : '—'}
+                    <td className="text-text-muted">{m.vendor || '—'}</td>
+                    <td className="tnum font-mono text-[12px] whitespace-nowrap text-text-muted">
+                      {m.releaseDate || '—'}
                     </td>
-                    <td className="max-w-[36ch] py-4 text-[13px] leading-relaxed text-text-muted">
-                      {m.description || '—'}
-                    </td>
+                    <td className="tnum text-right font-mono">{s?.count ?? 0}</td>
+                    <td className="tnum text-right font-mono">{s ? formatDuration(s.avgSec) : '—'}</td>
+                    <td className="max-w-[36ch] leading-relaxed text-text-muted">{m.description || '—'}</td>
                   </tr>
                 )
               })}

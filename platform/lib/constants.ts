@@ -104,6 +104,12 @@ export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
   withdrawn: '已撤回',
 }
 
+export const VERDICT_LABEL: Record<string, string> = {
+  approve: '建议通过',
+  reject: '建议拒绝',
+  uncertain: '拿不准',
+}
+
 export const REVIEW_KIND_LABEL: Record<ReviewKind, string> = {
   prompt: '提示词上架',
   result: '结果上架',

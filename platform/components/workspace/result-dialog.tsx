@@ -3,18 +3,27 @@
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Clock, FileCode2, Plus, Upload } from 'lucide-react'
+import { FileCode2, ImagePlus, Plus, Rocket, Upload, X } from 'lucide-react'
 import { submitResult } from '@/app/actions/workspace'
 import type { BoardModel, SubmitPrompt } from '@/lib/data'
-import { EFFORTS, EFFORT_LABEL, HARNESS_SUGGESTIONS, MAX_THUMBNAIL_BYTES, PROVIDER_SUGGESTIONS } from '@/lib/constants'
+import {
+  EFFORTS,
+  EFFORT_LABEL,
+  HARNESS_SUGGESTIONS,
+  MAX_HTML_BYTES,
+  MAX_THUMBNAIL_BYTES,
+  PROVIDER_SUGGESTIONS,
+} from '@/lib/constants'
 import { formatDuration, formatLimit } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { CheckboxRow, Field, LedgerButton, NativeSelect } from '@/components/form-bits'
-import { SearchableSelect, type SearchGroup, type SearchOption } from '@/components/searchable-select'
-import { ModelIcon } from '@/components/ledger'
+import { CheckboxRow, DialogActions, Field, LedgerButton, Segmented, SelectInput } from '@/components/form-bits'
+import { SearchableSelect, SuggestInput, type SearchGroup, type SearchOption } from '@/components/searchable-select'
+import { Meter, ModelIcon } from '@/components/ledger'
+
+const THUMBNAIL_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 type PromptOption = SearchOption & { prompt: SubmitPrompt }
 type ModelOption = SearchOption & { model: BoardModel }
@@ -37,8 +46,8 @@ export function SubmitResultDialog({
         提交结果
       </LedgerButton>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto border border-border bg-bg p-0 ring-0 sm:max-w-xl">
-          {open && <ResultForm prompts={prompts} models={models} onDone={() => setOpen(false)} />}
+        <DialogContent className="sm:max-w-2xl">
+          <ResultForm prompts={prompts} models={models} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>
@@ -60,7 +69,6 @@ function ResultForm({
   const [promptOption, setPromptOption] = useState<PromptOption | null>(null)
   const [modelOption, setModelOption] = useState<ModelOption | null>(null)
   const [source, setSource] = useState<'file' | 'paste'>('file')
-  const [fileName, setFileName] = useState('')
   const [minutes, setMinutes] = useState('')
   const [seconds, setSeconds] = useState('')
 
@@ -93,7 +101,6 @@ function ResultForm({
 
   return (
     <form
-      className="flex flex-col"
       onSubmit={(e) => {
         e.preventDefault()
         if (!prompt) return toast.error('请选择提示词')
@@ -113,203 +120,221 @@ function ResultForm({
         })
       }}
     >
-      <DialogHeader className="gap-1 border-b border-border px-5 py-4">
-        <span className="eyebrow">提交结果</span>
-        <DialogTitle className="text-[17px] font-semibold tracking-[-0.01em] text-text">为提示词提交模型结果</DialogTitle>
-        <DialogDescription className="text-[12.5px] text-text-dim">
-          上传模型针对该提示词一次性生成的单文件 HTML，并如实填写运行信息。
-        </DialogDescription>
+      <DialogHeader icon={Rocket}>
+        <DialogTitle>提交模型结果</DialogTitle>
+        <DialogDescription>上传模型针对该提示词一次性生成的单文件 HTML，并如实填写运行信息。</DialogDescription>
       </DialogHeader>
 
-      <div className="flex flex-col gap-5 px-5 py-5">
-        <Field
-          label="提示词"
-          htmlFor={`${ids}-prompt`}
-          hint={prompt ? `${prompt.category} · 限时 ${formatLimit(prompt.timeLimitSec)}` : '输入关键词筛选标题或分类'}
-        >
-          <SearchableSelect
-            id={`${ids}-prompt`}
-            name="promptId"
-            groups={promptGroups}
-            value={promptOption}
-            onValueChange={setPromptOption}
-            placeholder="搜索提示词"
-            emptyText="没有匹配的提示词"
-            renderItem={(o) => (
-              <span className="flex flex-col gap-0.5">
-                <span className="truncate">{o.label}</span>
-                <span className="font-mono text-[11px] text-text-dim">
-                  {o.prompt.category} · 限时 {formatLimit(o.prompt.timeLimitSec)}
+      <DialogBody>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            label="提示词"
+            htmlFor={`${ids}-prompt`}
+            hint={prompt ? `${prompt.category} · 限时 ${formatLimit(prompt.timeLimitSec)}` : '输入关键词筛选标题或分类'}
+          >
+            <SearchableSelect
+              id={`${ids}-prompt`}
+              name="promptId"
+              groups={promptGroups}
+              value={promptOption}
+              onValueChange={setPromptOption}
+              placeholder="搜索提示词"
+              emptyText="没有匹配的提示词"
+              renderItem={(o) => (
+                <span className="flex flex-col gap-0.5">
+                  <span className="truncate">{o.label}</span>
+                  <span className="text-[11.5px] text-text-dim">
+                    {o.prompt.category} · 限时 {formatLimit(o.prompt.timeLimitSec)}
+                  </span>
                 </span>
-              </span>
-            )}
-          />
-        </Field>
+              )}
+            />
+          </Field>
 
-        <Field label="模型" htmlFor={`${ids}-model`} hint="模型由平台统一提供。没有找到？在模型页提交新增申请。">
-          <SearchableSelect
-            id={`${ids}-model`}
-            name="modelId"
-            groups={modelGroups}
-            value={modelOption}
-            onValueChange={setModelOption}
-            placeholder="搜索模型或厂商"
-            emptyText="没有匹配的模型"
-            renderItem={(o) => (
-              <span className="flex items-center gap-2">
-                <ModelIcon model={o.model} size={14} />
-                <span className="truncate">{o.label}</span>
-                {o.model.vendor && <span className="font-mono text-[11px] text-text-dim">{o.model.vendor}</span>}
-                <span className="ml-auto hidden font-mono text-[11px] text-text-dim sm:inline">{o.model.releaseDate}</span>
-              </span>
-            )}
-          />
-        </Field>
+          <Field label="模型" htmlFor={`${ids}-model`} hint="没有找到？在模型页提交新增申请。">
+            <SearchableSelect
+              id={`${ids}-model`}
+              name="modelId"
+              groups={modelGroups}
+              value={modelOption}
+              onValueChange={setModelOption}
+              placeholder="搜索模型或厂商"
+              emptyText="没有匹配的模型"
+              icon={modelOption && <ModelIcon model={modelOption.model} size={16} className="text-text" />}
+              renderItem={(o) => (
+                <span className="flex items-center gap-2.5">
+                  <ModelIcon model={o.model} size={16} />
+                  <span className="truncate">{o.label}</span>
+                  {o.model.vendor && <span className="truncate text-[11.5px] text-text-dim">{o.model.vendor}</span>}
+                </span>
+              )}
+            />
+          </Field>
+        </div>
 
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="思考强度" htmlFor={`${ids}-effort`}>
-            <NativeSelect id={`${ids}-effort`} name="effort" defaultValue="" required>
-              <option value="" disabled>
-                选择
-              </option>
-              {EFFORTS.map((e) => (
-                <option key={e} value={e}>
-                  {EFFORT_LABEL[e]}
-                </option>
-              ))}
-            </NativeSelect>
+            <SelectInput
+              id={`${ids}-effort`}
+              name="effort"
+              placeholder="选择"
+              required
+              options={EFFORTS.map((e) => ({ value: e, label: EFFORT_LABEL[e] }))}
+            />
           </Field>
           <Field label="Harness" htmlFor={`${ids}-harness`}>
-            <Input
+            <SuggestInput
               id={`${ids}-harness`}
               name="agent"
-              list={`${ids}-harness-list`}
+              suggestions={HARNESS_SUGGESTIONS}
               placeholder="如 Claude Code"
               maxLength={80}
-              required
             />
-            <datalist id={`${ids}-harness-list`}>
-              {HARNESS_SUGGESTIONS.map((h) => (
-                <option key={h} value={h} />
-              ))}
-            </datalist>
           </Field>
           <Field label="Provider" htmlFor={`${ids}-provider`}>
-            <Input
+            <SuggestInput
               id={`${ids}-provider`}
               name="provider"
-              list={`${ids}-provider-list`}
+              suggestions={PROVIDER_SUGGESTIONS}
               placeholder="如 官方 API"
               maxLength={80}
-              required
             />
-            <datalist id={`${ids}-provider-list`}>
-              {PROVIDER_SUGGESTIONS.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
           </Field>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="eyebrow text-text-muted">生成时间</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              name="minutes"
-              type="number"
-              min={0}
-              max={1440}
-              inputMode="numeric"
-              aria-label="分钟"
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-              className="tnum h-9 w-20 font-mono"
-              placeholder="0"
-            />
-            <span className="font-mono text-[12px] text-text-dim">分</span>
-            <Input
-              name="seconds"
-              type="number"
-              min={0}
-              max={59}
-              inputMode="numeric"
-              aria-label="秒"
-              value={seconds}
-              onChange={(e) => setSeconds(e.target.value)}
-              className="tnum h-9 w-20 font-mono"
-              placeholder="0"
-            />
-            <span className="font-mono text-[12px] text-text-dim">秒</span>
+        <Field
+          label="生成时间"
+          htmlFor={`${ids}-minutes`}
+          hint={
+            overLimit && (
+              <span className="text-destructive">已超出提示词执行时限，提交平台时会被判定为不合格。</span>
+            )
+          }
+        >
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="control flex w-fit items-center gap-2 px-4">
+              <TimePart
+                id={`${ids}-minutes`}
+                name="minutes"
+                label="分钟"
+                max={1440}
+                value={minutes}
+                onChange={setMinutes}
+              />
+              <span className="text-[13px] text-text-dim">分</span>
+              <TimePart name="seconds" label="秒" max={59} value={seconds} onChange={setSeconds} />
+              <span className="text-[13px] text-text-dim">秒</span>
+            </div>
             {prompt && (
-              <span
-                className={cn(
-                  'ml-auto inline-flex items-center gap-1 font-mono text-[11.5px]',
-                  overLimit ? 'text-destructive' : 'text-text-dim',
-                )}
-              >
-                <Clock className="h-3 w-3" />
-                {formatDuration(total)} / 时限 {formatLimit(prompt.timeLimitSec)}
-              </span>
+              <div className="flex min-w-44 flex-1 flex-col gap-2">
+                <div className="tnum flex justify-between text-[12px] text-text-dim">
+                  <span className={cn('font-mono', overLimit ? 'text-destructive' : 'text-text')}>
+                    {formatDuration(total)}
+                  </span>
+                  <span>时限 {formatLimit(prompt.timeLimitSec)}</span>
+                </div>
+                <Meter share={total / prompt.timeLimitSec} tone={overLimit ? 'danger' : 'pending'} />
+              </div>
             )}
           </div>
-          {overLimit && (
-            <p className="text-[12px] text-destructive">已超出提示词执行时限，提交平台时会被判定为不合格。</p>
-          )}
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <span className="eyebrow text-text-muted">生成结果</span>
-            <div role="tablist" aria-label="提交方式" className="flex">
-              {(
-                [
-                  ['file', '上传文件', Upload],
-                  ['paste', '粘贴代码', FileCode2],
-                ] as const
-              ).map(([key, label, Icon]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={source === key}
-                  onClick={() => setSource(key)}
-                  className={cn(
-                    'inline-flex h-7 items-center gap-1 border border-border px-2.5 font-mono text-[11px] tracking-[0.06em] transition-colors [&:not(:first-child)]:border-l-0',
-                    source === key ? 'bg-text text-bg' : 'text-text-dim hover:text-text',
-                  )}
-                >
-                  <Icon className="h-3 w-3" />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {source === 'file' ? (
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-border-strong bg-surface px-4 py-6 text-center transition-colors hover:border-text-dim">
-              <Upload className="h-5 w-5 text-text-dim" />
-              <span className="text-[13px] text-text">{fileName || '选择 .html 文件'}</span>
-              <span className="font-mono text-[11px] text-text-dim">单文件，最大 2 MB，资源需内联</span>
-              <input
-                type="file"
-                name="file"
-                accept=".html,.htm,text/html"
-                className="sr-only"
-                onChange={(e) => setFileName(e.target.files?.[0]?.name ?? '')}
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_216px]">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex h-[38px] items-center justify-between">
+              <span className="text-[13px] font-medium text-text">生成结果</span>
+              <Segmented
+                label="提交方式"
+                value={source}
+                onChange={setSource}
+                options={[
+                  { value: 'file', label: '上传文件', icon: Upload },
+                  { value: 'paste', label: '粘贴代码', icon: FileCode2 },
+                ]}
               />
-            </label>
-          ) : (
-            <Textarea
-              name="html"
-              aria-label="HTML 代码"
-              placeholder="<!doctype html>…"
-              className="min-h-40 font-mono text-[12px]"
-            />
-          )}
+            </div>
+            {source === 'file' ? (
+              <FileZone
+                name="file"
+                label="HTML 文件"
+                accept=".html,.htm,text/html"
+                check={(file) => {
+                  if (!/\.html?$/i.test(file.name) && file.type !== 'text/html') return '请选择 .html 文件'
+                  if (file.size > MAX_HTML_BYTES) return 'HTML 文件不能超过 2 MB'
+                }}
+                className="h-[135px]"
+              >
+                {(picked) => (
+                  <>
+                    <span
+                      className={cn(
+                        'tile size-10 rounded-xl transition-transform duration-400 ease-spring group-data-over/zone:-translate-y-1 group-data-over/zone:scale-110',
+                        picked && 'text-brand',
+                      )}
+                    >
+                      {picked ? <FileCode2 className="size-[18px]" /> : <Upload className="size-[18px]" />}
+                    </span>
+                    <span className="mt-1 max-w-full truncate text-[13px] font-medium text-text">
+                      {picked ? picked.file.name : '拖入 .html 文件，或点击选择'}
+                    </span>
+                    <span className="text-[12px] text-text-dim">
+                      {picked
+                        ? `${(picked.file.size / 1024).toFixed(1)} KB · 拖入或点击可更换`
+                        : '单文件，最大 2 MB，资源需内联'}
+                    </span>
+                  </>
+                )}
+              </FileZone>
+            ) : (
+              <Textarea
+                name="html"
+                aria-label="HTML 代码"
+                placeholder="<!doctype html>…"
+                className="field-sizing-fixed h-[135px] resize-none font-mono leading-relaxed md:text-[12px]"
+              />
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-2">
+            <span className="flex h-[38px] items-center text-[13px] font-medium text-text">缩略图（可选）</span>
+            <FileZone
+              name="thumbnail"
+              label="结果缩略图（可选）"
+              accept={THUMBNAIL_TYPES.join()}
+              check={(file) => {
+                if (file.size > MAX_THUMBNAIL_BYTES || !THUMBNAIL_TYPES.includes(file.type))
+                  return '请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片'
+              }}
+              className="aspect-[16/10] max-sm:w-54"
+            >
+              {(picked) =>
+                picked ? (
+                  <img src={picked.url} alt="缩略图预览" className="absolute inset-0 size-full object-cover" />
+                ) : (
+                  <>
+                    <ImagePlus
+                      className="size-5 text-text-dim transition-transform duration-400 ease-spring group-data-over/zone:-translate-y-1 group-data-over/zone:scale-110"
+                      strokeWidth={1.7}
+                    />
+                    <span className="mt-1 text-[12.5px] text-text-muted">拖入或选择截图</span>
+                    <span className="text-[11.5px] text-text-dim">PNG、JPEG、WebP · 2 MB</span>
+                  </>
+                )
+              }
+            </FileZone>
+          </div>
+          <p className="-mt-2.5 text-[12px] leading-relaxed text-text-dim sm:col-span-2">
+            缩略图居中裁为 16:10，上架前由管理员核对。
+          </p>
         </div>
 
-        <ThumbnailField />
         <Field label="备注" htmlFor={`${ids}-notes`}>
-          <Input id={`${ids}-notes`} name="notes" placeholder="可选，上架后公开，请勿填写密钥等敏感信息" maxLength={1000} />
+          <Input
+            id={`${ids}-notes`}
+            name="notes"
+            placeholder="可选，上架后公开，请勿填写密钥等敏感信息"
+            maxLength={1000}
+          />
         </Field>
 
         <CheckboxRow
@@ -324,59 +349,115 @@ function ResultForm({
           defaultChecked={listed}
           disabled={!listed}
         />
-      </div>
-
-      <div className="flex justify-end gap-2 border-t border-border bg-surface px-5 py-3">
-        <LedgerButton type="button" onClick={onDone}>
-          取消
-        </LedgerButton>
-        <LedgerButton type="submit" variant="solid" disabled={pending}>
-          {pending ? '提交中…' : '提交'}
-        </LedgerButton>
-      </div>
+      </DialogBody>
+      <DialogActions pending={pending} label="提交" pendingLabel="提交中…" onCancel={onDone} />
     </form>
   )
 }
 
-function ThumbnailField() {
-  const id = useId()
+/** One number of the run time, drawn inside the shared time box. */
+function TimePart({
+  id,
+  name,
+  label,
+  max,
+  value,
+  onChange,
+}: {
+  id?: string
+  name: string
+  label: string
+  max: number
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <input
+      id={id}
+      name={name}
+      type="number"
+      min={0}
+      max={max}
+      inputMode="numeric"
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="0"
+      className="tnum w-9 [appearance:textfield] bg-transparent text-right font-mono outline-none placeholder:text-text-dim [&::-webkit-inner-spin-button]:appearance-none"
+    />
+  )
+}
+
+/** The file input covers the whole box, so clicks, drops and the keyboard all reach the native control. */
+function FileZone({
+  name,
+  label,
+  accept,
+  check,
+  className,
+  children,
+}: {
+  name: string
+  label: string
+  accept: string
+  /** Says why a file can't be used. */
+  check: (file: File) => string | undefined
+  className?: string
+  children: (picked: { file: File; url: string } | null) => React.ReactNode
+}) {
   const input = useRef<HTMLInputElement>(null)
-  const [url, setUrl] = useState('')
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url)
-  }, [url])
+  const [picked, setPicked] = useState<{ file: File; url: string } | null>(null)
+  const [over, setOver] = useState(false)
+  useEffect(
+    () => () => {
+      if (picked) URL.revokeObjectURL(picked.url)
+    },
+    [picked],
+  )
+
+  function pick(file?: File) {
+    const problem = file && check(file)
+    if (problem) toast.error(problem)
+    if (!file || problem) {
+      if (input.current) input.current.value = ''
+      setPicked(null)
+    } else setPicked({ file, url: URL.createObjectURL(file) })
+  }
 
   return (
-    <Field label="结果缩略图（可选）" htmlFor={id} hint="PNG、JPEG 或 WebP，不超过 2 MB。居中裁为 16:10，上架前由管理员核对。">
-      <div className="flex items-center gap-3">
-        {url && <img src={url} alt="缩略图预览" className="aspect-[16/10] w-24 shrink-0 border border-border object-cover" />}
-        <Input
-          ref={input}
-          id={id}
-          type="file"
-          name="thumbnail"
-          accept="image/png,image/jpeg,image/webp"
-          className="min-w-0 flex-1 cursor-pointer text-xs"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            if (file && (file.size > MAX_THUMBNAIL_BYTES || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
-              event.target.value = ''
-              setUrl('')
-              toast.error('请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片')
-              return
-            }
-            setUrl(file ? URL.createObjectURL(file) : '')
-          }}
-        />
-        {url && (
-          <LedgerButton type="button" variant="ghost" onClick={() => {
-            if (input.current) input.current.value = ''
-            setUrl('')
-          }}>
-            移除
-          </LedgerButton>
-        )}
-      </div>
-    </Field>
+    <div
+      data-over={over || undefined}
+      className={cn(
+        'group/zone relative flex flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-border-strong bg-surface/70 px-4 text-center transition-[border-color,background-color,box-shadow] duration-200 hover:border-text-dim has-focus-visible:border-brand has-focus-visible:shadow-[0_0_0_4px_color-mix(in_oklab,var(--brand)_16%,transparent)] data-over:border-brand data-over:bg-brand/8',
+        !picked && 'border-dashed',
+        className,
+      )}
+    >
+      {children(picked)}
+      <input
+        ref={input}
+        type="file"
+        name={name}
+        accept={accept}
+        aria-label={label}
+        title=""
+        className="absolute inset-0 cursor-pointer opacity-0"
+        onChange={(e) => pick(e.target.files?.[0])}
+        onDragEnter={() => setOver(true)}
+        onDragLeave={() => setOver(false)}
+        onDrop={() => setOver(false)}
+      />
+      {picked && (
+        <button
+          type="button"
+          aria-label={`移除${label}`}
+          title="移除"
+          onClick={() => pick()}
+          className="absolute top-2 right-2 grid size-7 place-items-center rounded-full border border-border bg-panel text-text-dim shadow-card transition-colors hover:text-text"
+        >
+          <X className="size-3.5" />
+        </button>
+      )}
+    </div>
   )
 }

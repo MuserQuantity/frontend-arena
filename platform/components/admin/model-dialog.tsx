@@ -3,10 +3,10 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Pencil, Plus } from 'lucide-react'
+import { Boxes, Pencil, Plus } from 'lucide-react'
 import { saveModel } from '@/app/actions/admin'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { LedgerButton } from '@/components/form-bits'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions, LedgerButton } from '@/components/form-bits'
 import { ModelFields, type ModelDraft } from './model-fields'
 
 export function ModelDialog({ draft, mode }: { draft: ModelDraft; mode: 'create' | 'edit' }) {
@@ -27,7 +27,7 @@ export function ModelDialog({ draft, mode }: { draft: ModelDraft; mode: 'create'
         </LedgerButton>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto border border-border bg-bg p-0 ring-0 sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl">
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -43,23 +43,14 @@ export function ModelDialog({ draft, mode }: { draft: ModelDraft; mode: 'create'
               })
             }}
           >
-            <DialogHeader className="gap-1 border-b border-border px-5 py-4">
-              <span className="eyebrow">平台模型</span>
-              <DialogTitle className="text-[17px] font-semibold text-text">
-                {mode === 'create' ? '添加模型' : `编辑 ${draft.name}`}
-              </DialogTitle>
+            <DialogHeader icon={Boxes}>
+              <DialogTitle>{mode === 'create' ? '添加模型' : `编辑 ${draft.name}`}</DialogTitle>
+              <DialogDescription>平台模型</DialogDescription>
             </DialogHeader>
-            <div className="px-5 py-5">
+            <DialogBody>
               <ModelFields draft={draft} idEditable={mode === 'create'} />
-            </div>
-            <div className="flex justify-end gap-2 border-t border-border bg-surface px-5 py-3">
-              <LedgerButton type="button" onClick={() => setOpen(false)}>
-                取消
-              </LedgerButton>
-              <LedgerButton type="submit" variant="solid" disabled={pending}>
-                {pending ? '保存中…' : '保存'}
-              </LedgerButton>
-            </div>
+            </DialogBody>
+            <DialogActions pending={pending} label="保存" pendingLabel="保存中…" onCancel={() => setOpen(false)} />
           </form>
         </DialogContent>
       </Dialog>
