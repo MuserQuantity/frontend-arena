@@ -236,11 +236,14 @@ function BuilderContent({
           hint={
             selectedPrompt ? (
               <span className="flex flex-col gap-0.5">
-                <span>
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <code className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
                     promptId: {selectedPrompt.id}
-                  </code>{' '}
-                  · {selectedPrompt.category} · 限时 {formatLimit(selectedPrompt.timeLimitSec)}
+                  </code>
+                  <span>·</span>
+                  <span className="whitespace-nowrap">{selectedPrompt.category}</span>
+                  <span>·</span>
+                  <span className="whitespace-nowrap">限时 {formatLimit(selectedPrompt.timeLimitSec)}</span>
                 </span>
                 {showSummary && <span className="line-clamp-1 text-text-muted">简介：{cleanSummary}</span>}
               </span>
@@ -489,12 +492,22 @@ function BuilderContent({
           <Terminal className="size-3.5 shrink-0 text-brand" strokeWidth={2} />
           <span className="truncate font-mono text-[12px] font-medium text-text">Agent 执行提示词</span>
           {selectedPrompt && (
-            <span className="hidden rounded-md bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] text-text-muted sm:inline">
+            <span
+              className={cn(
+                'hidden rounded-md bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] text-text-muted',
+                layout === 'dialog' ? 'sm:inline' : 'xl:inline',
+              )}
+            >
               #{selectedPrompt.id}
             </span>
           )}
           {selectedModel && (
-            <span className="hidden max-w-28 truncate rounded-md bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] text-text-muted sm:inline">
+            <span
+              className={cn(
+                'hidden max-w-28 truncate rounded-md bg-surface-strong px-1.5 py-0.5 font-mono text-[11px] text-text-muted',
+                layout === 'dialog' ? 'sm:inline' : 'xl:inline',
+              )}
+            >
               {selectedModel.id}
             </span>
           )}

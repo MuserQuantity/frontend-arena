@@ -124,6 +124,7 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
       </div>
 
       <div
+        inert={!open}
         className={cn(
           'grid transition-[grid-template-rows,opacity] duration-400 ease-glide',
           open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0',
