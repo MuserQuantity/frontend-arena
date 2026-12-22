@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowRight, Copy, KeyRound, RefreshCw, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { changeApiKey } from '@/app/actions/api-key'
+import { AgentPromptBuilder } from '@/components/agent-prompt'
 import { CodeSample } from '@/components/code-sample'
 import { LedgerButton } from '@/components/form-bits'
 import { OrbitLines } from '@/components/orbit-lines'
@@ -18,14 +19,24 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { API_BASE_URL } from '@/lib/constants'
+import type { AgentPrompt, BoardModel } from '@/lib/data'
 import { formatDate } from '@/lib/format'
 
 type KeyInfo = { suffix: string; createdAt: Date }
 
-export function ApiKeyPanel({ info }: { info: KeyInfo | null }) {
+export function ApiKeyPanel({
+  info,
+  prompts,
+  models,
+}: {
+  info: KeyInfo | null
+  prompts: AgentPrompt[]
+  models: BoardModel[]
+}) {
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState<'rotate' | 'revoke'>('rotate')
   const [secret, setSecret] = useState<string | null>(null)
+  const [sessionSecret, setSessionSecret] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   function change(action: 'create' | 'rotate' | 'revoke') {
@@ -37,6 +48,7 @@ export function ApiKeyPanel({ info }: { info: KeyInfo | null }) {
           return
         }
         setSecret(result.key)
+        setSessionSecret(result.key)
         setOpen(Boolean(result.key))
         if (!result.key) toast.success('API Key 已撤销')
       } catch {
@@ -61,7 +73,8 @@ export function ApiKeyPanel({ info }: { info: KeyInfo | null }) {
   }
 
   return (
-    <section className="grid gap-6 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
+    <div className="flex flex-col gap-10 pt-6">
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
       <div className="panel isolate flex flex-col gap-6 overflow-hidden p-6">
         <OrbitLines fade className="absolute -top-10 -right-28 -z-10 w-96 max-sm:-right-52" />
         <div>
@@ -123,6 +136,25 @@ curl -H "$auth" "$api/results" \\
           submitToPlatform=true 才会提交审核。
         </p>
       </div>
+      </section>
+
+      <section className="border-t border-border pt-8">
+        <div className="mb-6 max-w-[66ch]">
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">直接让 AI 跑任务</h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
+            选好题目、模型和思考强度，一键复制提示词发给 Claude Code、Codex CLI、Cursor 等 AI 编程工具，即可按 API
+            文档自动拉题并提交结果。
+          </p>
+        </div>
+        <AgentPromptBuilder
+          prompts={prompts}
+          models={models}
+          signedIn
+          keySuffix={info?.suffix ?? null}
+          sessionApiKey={sessionSecret}
+          layout="inline"
+        />
+      </section>
 
       <Dialog
         open={open}
@@ -144,6 +176,9 @@ curl -H "$auth" "$api/results" \\
                 <code className="rounded-xl border border-border bg-surface p-4 text-[13px] leading-relaxed break-all select-all">
                   {secret}
                 </code>
+                <p className="text-[12.5px] leading-relaxed text-text-muted">
+                  关闭后密钥会临时填入下方「直接让 AI 跑任务」的提示词模板（仅内存暂存），选好题目和模型即可一键复制。
+                </p>
               </DialogBody>
               <DialogFooter>
                 <LedgerButton onClick={copy}>
@@ -175,6 +210,6 @@ curl -H "$auth" "$api/results" \\
           )}
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   )
 }

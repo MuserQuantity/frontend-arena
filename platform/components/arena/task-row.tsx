@@ -7,6 +7,8 @@ import { PLATFORM_STATUS_LABEL } from '@/lib/constants'
 import { formatLimit, pad2 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { viewTransition } from '@/lib/view-transition'
+import { AgentPromptTrigger } from '@/components/agent-prompt'
+import { CopyButton } from '@/components/copy-button'
 import { StatusPill, platformTone } from '@/components/ledger'
 import { LedgerButton } from '@/components/form-bits'
 import { ModelCard } from './model-card'
@@ -85,38 +87,39 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
             </span>
           </span>
         </button>
-        {total > 1 && (
-          <div className="flex items-center gap-2 max-md:pl-8">
-            {pages > 1 && (
-              <nav aria-label={`${prompt.title} 结果翻页`} className="flex items-center gap-1">
-                <LedgerButton
-                  variant="ghost"
-                  aria-label="上一页"
-                  className="size-8 rounded-full px-0"
-                  disabled={!current}
-                  onClick={() => setPage({ page: current - 1, turned: -1 })}
-                >
-                  <ChevronLeft className="size-4!" />
-                </LedgerButton>
-                <span aria-live="polite" className="tnum px-1 font-mono text-[12px] text-text-muted">
-                  {current + 1} / {pages}
-                </span>
-                <LedgerButton
-                  variant="ghost"
-                  aria-label="下一页"
-                  className="size-8 rounded-full px-0"
-                  disabled={current + 1 === pages}
-                  onClick={() => setPage({ page: current + 1, turned: 1 })}
-                >
-                  <ChevronRight className="size-4!" />
-                </LedgerButton>
-              </nav>
-            )}
+        <div className="flex flex-wrap items-center gap-2 empty:hidden max-md:pl-8">
+          {pages > 1 && (
+            <nav aria-label={`${prompt.title} 结果翻页`} className="flex items-center gap-1">
+              <LedgerButton
+                variant="ghost"
+                aria-label="上一页"
+                className="size-8 rounded-full px-0"
+                disabled={!current}
+                onClick={() => setPage({ page: current - 1, turned: -1 })}
+              >
+                <ChevronLeft className="size-4!" />
+              </LedgerButton>
+              <span aria-live="polite" className="tnum px-1 font-mono text-[12px] text-text-muted">
+                {current + 1} / {pages}
+              </span>
+              <LedgerButton
+                variant="ghost"
+                aria-label="下一页"
+                className="size-8 rounded-full px-0"
+                disabled={current + 1 === pages}
+                onClick={() => setPage({ page: current + 1, turned: 1 })}
+              >
+                <ChevronRight className="size-4!" />
+              </LedgerButton>
+            </nav>
+          )}
+          <AgentPromptTrigger promptId={prompt.id} variant="ghost" label="让 AI 跑" />
+          {total > 1 && (
             <LedgerButton onClick={() => openPreview({ id: visible[0].id, compare: true })}>
               <Columns2 /> 对比
             </LedgerButton>
-          </div>
-        )}
+          )}
+        </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 md:pl-0">{actions}</div>}
       </div>
 
@@ -132,7 +135,19 @@ export function TaskRow({ prompt, index, personal, actions }: Props) {
               <p className="text-[13.5px] leading-relaxed text-text">{prompt.summary}</p>
             )}
             <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-[1.75] text-text-muted">{prompt.body}</pre>
-            <span className="text-[12px] text-text-dim">提供者 · {prompt.ownerName}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+              <span className="text-[12px] text-text-dim">
+                提供者 · {prompt.ownerName}
+                <span className="mx-2 text-border-strong">·</span>
+                <code className="font-mono text-[11.5px]">promptId: {prompt.id}</code>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <CopyButton variant="ghost" text={prompt.body}>
+                  复制正文
+                </CopyButton>
+                <AgentPromptTrigger promptId={prompt.id} variant="outline" label="复制 Agent 提示词" />
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, FileText, KeyRound } from 'lucide-react'
+import { AgentPromptBuilder } from '@/components/agent-prompt'
 import { CodeSample } from '@/components/code-sample'
 import { CopyButton } from '@/components/copy-button'
 import { PageIntro } from '@/components/ledger'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { getKeyInfo } from '@/lib/api-key'
 import {
   API_MARKDOWN,
   API_MARKDOWN_URL,
@@ -18,8 +20,12 @@ import {
   type FieldRow,
 } from '@/lib/api-docs'
 import { API_BASE_URL, MAX_RESULT_REQUEST_BYTES, SITE_NAME } from '@/lib/constants'
+import { getActiveModels, getAgentPrompts } from '@/lib/data'
+import { getViewer } from '@/lib/session'
 import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/share'
 import { cn } from '@/lib/utils'
+
+export const dynamic = 'force-dynamic'
 
 const API_DESC =
   '用个人 API Key 读取模型和提示词，提交 HTML 与缩略图。包含参数说明、cURL 和 Python 示例、返回格式与错误码。'
@@ -46,6 +52,7 @@ export const metadata: Metadata = {
 }
 
 const sections = [
+  { id: 'quick-run', title: '让 AI 直接跑' },
   { id: 'auth', title: '快速开始' },
   { id: 'models', title: '模型', method: 'GET' },
   { id: 'prompts', title: '提示词', method: 'GET' },
@@ -102,14 +109,31 @@ function CatalogExamples({ path }: { path: 'models' | 'prompts' }) {
   )
 }
 
-export default function ApiDocsPage() {
+export default async function ApiDocsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ prompt?: string; model?: string }>
+}) {
+  const [{ prompt: promptParam, model: modelParam }, viewer, models] = await Promise.all([
+    searchParams,
+    getViewer(),
+    getActiveModels(),
+  ])
+  const [agentPrompts, keyInfo] = await Promise.all([
+    getAgentPrompts(viewer?.id),
+    viewer ? getKeyInfo(viewer.id) : null,
+  ])
+  const parsedPrompt = promptParam ? Number(promptParam) : NaN
+  const initialPromptId = Number.isInteger(parsedPrompt) && parsedPrompt > 0 ? parsedPrompt : null
+  const initialModelId = modelParam?.trim() || null
+
   return (
     <>
       <SiteHeader />
       <main className="container overflow-x-clip pb-10 text-[14px] leading-[1.75] text-text-muted [&_h2]:text-text [&_:is(p,li,dd)_code]:rounded-md [&_:is(p,li,dd)_code]:bg-surface-strong [&_:is(p,li,dd)_code]:px-1.5 [&_:is(p,li,dd)_code]:py-0.5 [&_:is(p,li,dd)_code]:text-[0.92em] [&_:is(p,li,dd)_code]:text-text">
         <PageIntro
           title="API 文档"
-          description="从脚本读取模型和提示词，把生成的 HTML 保存到个人空间或提交平台审核。API 不会替你调用模型生成页面。"
+          description="可以直接选好题目与模型一键复制提示词让 AI 编程工具自动执行，也可以从脚本读取模型和提示词并提交结果。API 不会替你调用模型生成页面。"
         >
           <a href="/api.md" className="btn btn-ghost">
             <FileText /> 查看 Markdown
@@ -138,6 +162,25 @@ export default function ApiDocsPage() {
             </a>
           ))}
         </nav>
+
+        <section id="quick-run" className="scroll-mt-[calc(var(--topbar-h)+52px)] border-b border-border py-10 lg:py-14">
+          <div className="mb-6 max-w-[68ch]">
+            <h2 className="mb-2.5 text-[21px] font-semibold tracking-[-0.015em]">直接让 AI 跑任务</h2>
+            <p>
+              不必手写脚本。在下方选好题目、模型和思考强度，一键复制提示词并粘贴到 Claude Code、Codex CLI、Cursor
+              等工具，AI 会按本文档自动读取题目、从零独立完成页面并提交结果。
+            </p>
+          </div>
+          <AgentPromptBuilder
+            prompts={agentPrompts}
+            models={models}
+            initialPromptId={initialPromptId}
+            initialModelId={initialModelId}
+            signedIn={Boolean(viewer)}
+            keySuffix={keyInfo?.suffix ?? null}
+            layout="inline"
+          />
+        </section>
 
         <section id="auth" className={sectionStyle}>
           <div className="min-w-0">

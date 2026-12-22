@@ -236,6 +236,40 @@ export async function getSubmitPrompts(userId: string, includeBody = false) {
 
 export type SubmitPrompt = Awaited<ReturnType<typeof getSubmitPrompts>>[number]
 
+export type AgentPrompt = {
+  id: number
+  title: string
+  summary: string
+  category: string
+  timeLimitSec: number
+  listed: boolean
+}
+
+/** Prompts available in the agent quick-run picker: listed platform prompts plus the signed-in user's own. */
+export async function getAgentPrompts(userId?: string | null): Promise<AgentPrompt[]> {
+  const rows = await db
+    .select({
+      id: prompts.id,
+      title: prompts.title,
+      summary: prompts.summary,
+      category: prompts.category,
+      timeLimitSec: prompts.timeLimitSec,
+      status: prompts.platformStatus,
+    })
+    .from(prompts)
+    .where(
+      userId
+        ? or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, userId))
+        : eq(prompts.platformStatus, 'approved'),
+    )
+    .orderBy(
+      asc(prompts.sortOrder),
+      sql`case when ${prompts.platformStatus} = 'approved' then ${prompts.id} end`,
+      desc(prompts.createdAt),
+    )
+  return rows.map(({ status, ...p }) => ({ ...p, listed: status === 'approved' }))
+}
+
 export async function getModelStats() {
   const rows = await db
     .select({

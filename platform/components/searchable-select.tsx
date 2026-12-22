@@ -2,7 +2,8 @@
 
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Combobox } from '@base-ui/react/combobox'
-import { Check, ChevronDown, Search } from 'lucide-react'
+import { Check, ChevronDown, Search, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export type SearchOption = {
   value: string
@@ -35,9 +36,11 @@ export function SearchableSelect<T extends SearchOption>({
   emptyText = '没有匹配的选项',
   icon,
   renderItem,
+  required = true,
+  clearable = false,
 }: {
   id: string
-  name: string
+  name?: string
   groups: SearchGroup<T>[]
   value: T | null
   onValueChange: (value: T | null) => void
@@ -46,6 +49,8 @@ export function SearchableSelect<T extends SearchOption>({
   /** Shown in the field instead of the search icon, such as the selected option's logo. */
   icon?: React.ReactNode
   renderItem?: (item: T) => React.ReactNode
+  required?: boolean
+  clearable?: boolean
 }) {
   const visible = groups.filter((g) => g.items.length)
   return (
@@ -56,14 +61,27 @@ export function SearchableSelect<T extends SearchOption>({
       isItemEqualToValue={(a: T, b: T) => a.value === b.value}
       filter={matches}
       name={name}
-      required
+      required={required}
       autoHighlight
     >
       <Combobox.InputGroup className="relative flex items-center">
         <span className="pointer-events-none absolute left-3 grid size-4 place-items-center text-text-dim">
           {icon ?? <Search className="size-4" strokeWidth={1.8} />}
         </span>
-        <Combobox.Input id={id} placeholder={placeholder} className="control truncate pr-10 pl-9.5" />
+        <Combobox.Input
+          id={id}
+          placeholder={placeholder}
+          className={cn('control truncate pl-9.5', clearable && value ? 'pr-16' : 'pr-10')}
+        />
+        {clearable && (
+          <Combobox.Clear
+            aria-label="清空选择"
+            title="清空"
+            className="absolute right-8 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
+          >
+            <X className="size-3.5" />
+          </Combobox.Clear>
+        )}
         <Combobox.Trigger
           aria-label="展开选项"
           className="group/trigger absolute right-1 grid size-8 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
@@ -111,21 +129,31 @@ export function SuggestInput({
   suggestions,
   placeholder,
   maxLength,
+  value,
+  onValueChange,
+  required = true,
 }: {
   id: string
-  name: string
+  name?: string
   suggestions: string[]
   placeholder: string
   maxLength: number
+  value?: string
+  onValueChange?: (value: string) => void
+  required?: boolean
 }) {
   return (
-    <Autocomplete.Root items={suggestions} openOnInputClick>
+    <Autocomplete.Root
+      items={suggestions}
+      openOnInputClick
+      {...(value !== undefined ? { value, onValueChange: (next: string) => onValueChange?.(next) } : {})}
+    >
       <Autocomplete.Input
         id={id}
         name={name}
         placeholder={placeholder}
         maxLength={maxLength}
-        required
+        required={required}
         className="control"
       />
       <Autocomplete.Portal>
