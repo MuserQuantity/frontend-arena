@@ -217,6 +217,13 @@ export type ReviewStatus =
 
 export type ReviewKind = 'prompt' | 'result' | 'model'
 
+/** Reviews still waiting for a decision. */
+export const OPEN_REVIEW_STATUSES: readonly string[] = ['queued', 'ai_reviewing', 'needs_human'] satisfies ReviewStatus[]
+
+/** Per-user review limits; admins are exempt. */
+export const MAX_OPEN_REVIEWS = 10
+export const MAX_DAILY_REVIEWS = 30
+
 export const PLATFORM_STATUS_LABEL: Record<PlatformStatus, string> = {
   none: '个人',
   pending: '审核中',

@@ -36,6 +36,7 @@ async function makeThumbnail(file: File) {
 }
 
 // Both entry points authenticate the caller before reaching this non-action module.
+// Throws ReviewLimitError when the caller has submitted too many reviews.
 export async function saveResult(userId: string, form: FormData) {
   const parsed = resultSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return fail(parsed.error.issues[0].message)

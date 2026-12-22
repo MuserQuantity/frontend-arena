@@ -7,9 +7,16 @@ import {
   results,
   reviewEvents,
   reviews,
+  user,
   type HarnessCheck,
 } from '@/lib/db/schema'
-import type { ReviewKind, ReviewStatus } from '@/lib/constants'
+import {
+  MAX_DAILY_REVIEWS,
+  MAX_OPEN_REVIEWS,
+  OPEN_REVIEW_STATUSES,
+  type ReviewKind,
+  type ReviewStatus,
+} from '@/lib/constants'
 import { getHarnessSettings, type HarnessSettings } from './settings'
 import {
   modelRequestChecks,
@@ -20,17 +27,42 @@ import {
 import { judgeModelRequest, judgePrompt, judgeResult, type JudgeVerdict } from './judge'
 
 type ReviewWriter = Pick<typeof db, 'insert'>
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+export class ReviewLimitError extends Error {}
 
 export async function logEvent(reviewId: number, actor: string, action: string, note = '', writer: ReviewWriter = db) {
   await writer.insert(reviewEvents).values({ reviewId, actor, action, note })
 }
 
-export async function createReview(kind: ReviewKind, targetId: number, userId: string, writer: ReviewWriter = db) {
-  const [row] = await writer
+/**
+ * Queues a review, or throws ReviewLimitError. Change the target in the same
+ * transaction, so a refused submission leaves it as it was.
+ */
+export async function createReview(kind: ReviewKind, targetId: number, userId: string, tx: Transaction) {
+  // Locking the user row makes concurrent submissions count one after another.
+  const [submitter] = await tx.select({ role: user.role }).from(user).where(eq(user.id, userId)).for('no key update')
+  if (submitter?.role !== 'admin') {
+    // Withdrawn and rejected reviews count towards the day: each one may have used an AI call.
+    const [{ open, today }] = await tx
+      .select({
+        open: sql<number>`(count(*) filter (where ${inArray(reviews.status, [...OPEN_REVIEW_STATUSES])}))::int`,
+        today: sql<number>`(count(*) filter (where ${reviews.createdAt} > now() - interval '24 hours'))::int`,
+      })
+      .from(reviews)
+      .where(eq(reviews.userId, userId))
+    if (open >= MAX_OPEN_REVIEWS) {
+      throw new ReviewLimitError(`你已有 ${open} 个申请在审核中（上限 ${MAX_OPEN_REVIEWS} 个），请等待审核完成或撤回后再提交`)
+    }
+    if (today >= MAX_DAILY_REVIEWS) {
+      throw new ReviewLimitError(`24 小时内最多提交 ${MAX_DAILY_REVIEWS} 次审核，请稍后再试`)
+    }
+  }
+  const [row] = await tx
     .insert(reviews)
     .values({ kind, targetId, userId, status: 'queued' })
     .returning({ id: reviews.id })
-  await logEvent(row.id, userId, 'submitted', '', writer)
+  await logEvent(row.id, userId, 'submitted', '', tx)
   return row.id
 }
 

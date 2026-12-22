@@ -9,12 +9,12 @@ import { modelRequests, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
 import { saveResult } from '@/lib/result-submission'
 import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
-import { applyTargetStatus, createReview, logEvent, runReview } from '@/lib/harness/run'
+import { applyTargetStatus, createReview, logEvent, ReviewLimitError, runReview } from '@/lib/harness/run'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
 
 function fail(error: unknown): ActionResult {
-  if (error instanceof AuthError) return { ok: false, error: error.message }
+  if (error instanceof AuthError || error instanceof ReviewLimitError) return { ok: false, error: error.message }
   if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? '输入有误' }
   if (error instanceof UserFacingError) return { ok: false, error: error.message }
   console.error('[workspace]', error)
@@ -66,34 +66,36 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
       updatedAt: new Date(),
     }
 
-    let promptId: number
-    if (input.id) {
-      const [existing] = await db
-        .select({ status: prompts.platformStatus })
-        .from(prompts)
-        .where(and(eq(prompts.id, input.id), eq(prompts.ownerId, viewer.id)))
-        .limit(1)
-      if (!existing) throw new UserFacingError('提示词不存在')
-      if (existing.status === 'approved' || existing.status === 'pending') {
-        throw new UserFacingError('已上架或审核中的提示词不能修改，请先撤回或联系管理员')
+    const reviewId = await db.transaction(async (tx) => {
+      let promptId: number
+      if (input.id) {
+        const [existing] = await tx
+          .select({ status: prompts.platformStatus })
+          .from(prompts)
+          .where(and(eq(prompts.id, input.id), eq(prompts.ownerId, viewer.id)))
+          .limit(1)
+        if (!existing) throw new UserFacingError('提示词不存在')
+        if (existing.status === 'approved' || existing.status === 'pending') {
+          throw new UserFacingError('已上架或审核中的提示词不能修改，请先撤回或联系管理员')
+        }
+        await tx.update(prompts).set(values).where(eq(prompts.id, input.id))
+        promptId = input.id
+      } else {
+        const [row] = await tx
+          .insert(prompts)
+          .values({ ...values, ownerId: viewer.id, platformStatus: 'none' })
+          .returning({ id: prompts.id })
+        promptId = row.id
       }
-      await db.update(prompts).set(values).where(eq(prompts.id, input.id))
-      promptId = input.id
-    } else {
-      const [row] = await db
-        .insert(prompts)
-        .values({ ...values, ownerId: viewer.id, platformStatus: 'none' })
-        .returning({ id: prompts.id })
-      promptId = row.id
-    }
 
-    if (input.submitToPlatform) {
-      await db
+      if (!input.submitToPlatform) return null
+      await tx
         .update(prompts)
         .set({ platformStatus: 'pending' })
         .where(eq(prompts.id, promptId))
-      scheduleReview(await createReview('prompt', promptId, viewer.id))
-    }
+      return createReview('prompt', promptId, viewer.id, tx)
+    })
+    if (reviewId) scheduleReview(reviewId)
     refresh()
     return {
       ok: true,
@@ -107,19 +109,22 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
 export async function requestPromptListing(promptId: number): Promise<ActionResult> {
   try {
     const viewer = await requireViewer()
-    const [updated] = await db
-      .update(prompts)
-      .set({ platformStatus: 'pending', updatedAt: new Date() })
-      .where(
-        and(
-          eq(prompts.id, promptId),
-          eq(prompts.ownerId, viewer.id),
-          inArray(prompts.platformStatus, ['none', 'rejected']),
-        ),
-      )
-      .returning({ id: prompts.id })
-    if (!updated) throw new UserFacingError('当前状态不能申请上架')
-    scheduleReview(await createReview('prompt', promptId, viewer.id))
+    const reviewId = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(prompts)
+        .set({ platformStatus: 'pending', updatedAt: new Date() })
+        .where(
+          and(
+            eq(prompts.id, promptId),
+            eq(prompts.ownerId, viewer.id),
+            inArray(prompts.platformStatus, ['none', 'rejected']),
+          ),
+        )
+        .returning({ id: prompts.id })
+      if (!updated) throw new UserFacingError('当前状态不能申请上架')
+      return createReview('prompt', promptId, viewer.id, tx)
+    })
+    scheduleReview(reviewId)
     refresh()
     return { ok: true, message: '已提交平台审核' }
   } catch (error) {
@@ -189,11 +194,14 @@ export async function requestResultListing(resultId: number): Promise<ActionResu
     if (row.status !== 'none' && row.status !== 'rejected') {
       throw new UserFacingError('当前状态不能申请上架')
     }
-    await db
-      .update(results)
-      .set({ platformStatus: 'pending', updatedAt: new Date() })
-      .where(eq(results.id, resultId))
-    scheduleReview(await createReview('result', resultId, viewer.id))
+    const reviewId = await db.transaction(async (tx) => {
+      await tx
+        .update(results)
+        .set({ platformStatus: 'pending', updatedAt: new Date() })
+        .where(eq(results.id, resultId))
+      return createReview('result', resultId, viewer.id, tx)
+    })
+    scheduleReview(reviewId)
     refresh()
     return { ok: true, message: '已提交平台审核' }
   } catch (error) {
@@ -273,11 +281,14 @@ export async function requestModel(formData: FormData): Promise<ActionResult> {
       url: formData.get('url') ?? '',
       note: formData.get('note') ?? '',
     })
-    const [row] = await db
-      .insert(modelRequests)
-      .values({ ...input, userId: viewer.id })
-      .returning({ id: modelRequests.id })
-    scheduleReview(await createReview('model', row.id, viewer.id))
+    const reviewId = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(modelRequests)
+        .values({ ...input, userId: viewer.id })
+        .returning({ id: modelRequests.id })
+      return createReview('model', row.id, viewer.id, tx)
+    })
+    scheduleReview(reviewId)
     refresh()
     return { ok: true, message: '申请已提交，AI 预审后由管理员确认' }
   } catch (error) {

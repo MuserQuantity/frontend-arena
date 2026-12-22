@@ -17,6 +17,13 @@ Admin → 用户与管理员. Only the auth endpoints the site uses are routed.
 ## Personal API
 
 The [public API reference](https://frontend-arena.org/api) covers authentication,
+## Review limits
+
+`createReview` allows each user 10 open reviews and 30 submissions per 24 hours
+across prompts, results and model requests, on the site and through the API.
+Withdrawn and rejected submissions count towards the 30. Admins are exempt.
+The numbers are in `lib/constants.ts`.
+
 request fields, copyable cURL and Python examples, responses and error codes.
 
 Generate a key in `/me?tab=api` after signing in. Save it when shown; only
@@ -45,7 +52,8 @@ POST a multipart form with Content-Length (5 MiB total). Supply `file` or
 `provider`, and `effort` (default, none, minimal, low, medium, high, xhigh,
 max). Optional: `notes`, `thumbnail` (PNG/JPEG/WebP up to 2 MiB), and
 `submitToPlatform=true` to request review for a listed prompt. Returns
-201 with `{ok:true,id,status}` (`none` for personal, `pending` for review).
+201 with `{ok:true,id,status}` (`none` for personal, `pending` for review), or
+429 without saving anything when the review limit is reached.
 
 ## Local
 

@@ -14,6 +14,7 @@ import { MyResultsTable } from '@/components/workspace/my-results-table'
 import { MyReviews } from '@/components/workspace/my-reviews'
 import { ApiKeyPanel } from '@/components/workspace/api-key-panel'
 import { getKeyInfo } from '@/lib/api-key'
+import { OPEN_REVIEW_STATUSES } from '@/lib/constants'
 import { getActiveModels, getMyResults, getMyReviews, getPersonalBoard, getSubmitPrompts } from '@/lib/data'
 import { getHarnessSettings } from '@/lib/harness/settings'
 import { requireViewerPage } from '@/lib/session'
@@ -39,7 +40,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     getSubmitPrompts(viewer.id),
     tab === 'api' ? getKeyInfo(viewer.id) : null,
   ])
-  const openReviews = myReviews.filter((r) => ['queued', 'ai_reviewing', 'needs_human'].includes(r.status)).length
+  const openReviews = myReviews.filter((r) => OPEN_REVIEW_STATUSES.includes(r.status)).length
 
   return (
     <>
