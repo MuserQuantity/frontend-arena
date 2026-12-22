@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Columns2, Info, Rows2, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Columns2, Info, Rows2, Share2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import type { BoardPrompt, BoardResult } from '@/lib/data'
 import { EFFORT_LABEL, PLATFORM_STATUS_LABEL, type Effort } from '@/lib/constants'
 import { formatDate, formatDuration, formatLimit } from '@/lib/format'
@@ -143,10 +144,23 @@ type PaneProps = {
 }
 
 function Pane({ prompt, run, other, label, details, showStatus, onChange }: PaneProps) {
+  const [copied, setCopied] = useState(false)
   const { results, timeLimitSec } = prompt
   const duration = formatDuration(run.durationSec)
   const step = (dir: number) => onChange(nextResult(results, run.id, dir, other?.id).id)
   const title = `${run.model.name} #${run.id} · ${prompt.title}`
+
+  async function copyShareLink() {
+    const url = `${window.location.origin}/r/${run.id}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      toast.success('已复制分享链接')
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      toast.error('无法访问剪贴板，请新窗口打开后复制地址')
+    }
+  }
 
   return (
     <section
@@ -230,8 +244,19 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
               </LedgerButton>
             </div>
           )}
+          {run.status === 'approved' && (
+            <LedgerButton
+              variant="ghost"
+              aria-label={`复制结果 ${label} 分享链接`}
+              title="复制分享链接"
+              className="size-9 px-0"
+              onClick={copyShareLink}
+            >
+              {copied ? <Check className="size-4! text-success" /> : <Share2 className="size-4!" />}
+            </LedgerButton>
+          )}
           <a
-            href={`/render/${run.id}`}
+            href={`/r/${run.id}`}
             target="_blank"
             rel="noreferrer"
             aria-label={`新窗口打开结果 ${label}`}

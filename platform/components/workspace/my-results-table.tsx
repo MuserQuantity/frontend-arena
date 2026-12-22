@@ -74,7 +74,7 @@ export function MyResultsTable({ rows }: { rows: Row[] }) {
                 <td className="tnum font-mono text-[12px] whitespace-nowrap text-text-dim">{formatDate(r.createdAt)}</td>
                 <td>
                   <div className="flex items-center justify-end gap-1">
-                    <a href={`/render/${r.id}`} target="_blank" rel="noreferrer" className="btn btn-ghost">
+                    <a href={`/r/${r.id}`} target="_blank" rel="noreferrer" className="btn btn-ghost">
                       预览
                       <ArrowUpRight />
                     </a>

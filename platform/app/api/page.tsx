@@ -17,14 +17,32 @@ import {
   RESULT_FIELDS,
   type FieldRow,
 } from '@/lib/api-docs'
-import { API_BASE_URL, MAX_RESULT_REQUEST_BYTES } from '@/lib/constants'
+import { API_BASE_URL, MAX_RESULT_REQUEST_BYTES, SITE_NAME } from '@/lib/constants'
+import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/share'
 import { cn } from '@/lib/utils'
+
+const API_DESC =
+  '用个人 API Key 读取模型和提示词，提交 HTML 与缩略图。包含参数说明、cURL 和 Python 示例、返回格式与错误码。'
 
 export const metadata: Metadata = {
   title: 'API 文档',
-  description:
-    '用个人 API Key 读取模型和提示词，提交 HTML 与缩略图。包含参数说明、cURL 和 Python 示例、返回格式与错误码。',
+  description: API_DESC,
   alternates: { types: { 'text/markdown': API_MARKDOWN_URL } },
+  openGraph: {
+    type: 'website',
+    locale: 'zh_CN',
+    siteName: SITE_NAME,
+    url: `${SITE_URL}/api`,
+    title: `API 文档 · ${SITE_NAME}`,
+    description: API_DESC,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `API 文档 · ${SITE_NAME}`,
+    description: API_DESC,
+    images: [DEFAULT_OG_IMAGE.url],
+  },
 }
 
 const sections = [

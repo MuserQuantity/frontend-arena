@@ -7,8 +7,30 @@ import { ModelRequestDialog } from '@/components/workspace/model-request-dialog'
 import { getModelStats, getModelsWithMeta } from '@/lib/data'
 import { formatDuration } from '@/lib/format'
 import { getViewer } from '@/lib/session'
+import { SITE_NAME } from '@/lib/constants'
+import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/share'
 
-export const metadata: Metadata = { title: '模型' }
+const MODELS_DESC = '查看平台收录的全部大模型、厂商、发布日期、已上架结果数与平均生成用时，支持申请新增模型。'
+
+export const metadata: Metadata = {
+  title: '模型',
+  description: MODELS_DESC,
+  openGraph: {
+    type: 'website',
+    locale: 'zh_CN',
+    siteName: SITE_NAME,
+    url: `${SITE_URL}/models`,
+    title: `模型 · ${SITE_NAME}`,
+    description: MODELS_DESC,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `模型 · ${SITE_NAME}`,
+    description: MODELS_DESC,
+    images: [DEFAULT_OG_IMAGE.url],
+  },
+}
 export const dynamic = 'force-dynamic'
 
 export default async function ModelsPage() {

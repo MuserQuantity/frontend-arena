@@ -1,5 +1,6 @@
-import { readResult } from '@/lib/result-access'
-import { injectStorageShim, sandboxedDocument } from '@/lib/sandbox'
+import { readRenderPayload } from '@/lib/result-access'
+import { injectShareMeta, injectStorageShim, sandboxedDocument } from '@/lib/sandbox'
+import { formatResultShareMeta } from '@/lib/share'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,6 +11,11 @@ const notFound = () =>
   )
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const html = await readResult(Number((await context.params).id), 'html')
-  return typeof html === 'string' ? sandboxedDocument(injectStorageShim(html)) : notFound()
+  const payload = await readRenderPayload(Number((await context.params).id))
+  if (!payload || typeof payload.html !== 'string') return notFound()
+  let html = injectStorageShim(payload.html)
+  if (payload.isPublic) {
+    html = injectShareMeta(html, formatResultShareMeta(payload.shareInput))
+  }
+  return sandboxedDocument(html)
 }
