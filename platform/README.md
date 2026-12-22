@@ -37,10 +37,12 @@ request fields, copyable cURL and Python examples, responses and error codes.
 [`/api.md`](https://frontend-arena.org/api.md) is the same reference as Markdown for
 AI agents. Both are built from `lib/api-docs.ts`.
 
-Generate a key in `/me?tab=api` after signing in. Save it when shown; only
-its SHA-256 digest and last eight characters are stored. Rotation replaces
-the account's only key atomically. Rotation and revocation require the web
-session, not a Bearer token. Keys never confer admin access.
+Generate a key in `/me?tab=api` after signing in. Keys are stored alongside
+their SHA-256 digest and last eight characters in AES-256-GCM encrypted form,
+masked by default in the UI so the owner can copy, reveal, rotate or revoke
+them anytime. Rotation replaces the account's only key atomically. Rotation and
+revocation require the web session, not a Bearer token. Keys never confer admin
+access.
 
 Use HTTPS and `Authorization: Bearer $ARENA_API_KEY`. Missing or invalid
 keys return 401; cookies do not authenticate these endpoints.

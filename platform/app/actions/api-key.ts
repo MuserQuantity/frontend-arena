@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
-import { issueKey } from '@/lib/api-key'
+import { getStoredKey, issueKey } from '@/lib/api-key'
 import { db } from '@/lib/db'
 import { apiKeys } from '@/lib/db/schema'
 import { requireViewer } from '@/lib/session'
@@ -27,7 +27,19 @@ export async function changeApiKey(action: 'create' | 'rotate' | 'revoke', suffi
   return { ok: false as const, error: '密钥状态已变化，请刷新后重试' }
 }
 
+/** Return the signed-in user's own stored API key (decrypted on demand, never embedded in SSR HTML). */
+export async function revealApiKey() {
+  const viewer = await requireViewer()
+  const key = await getStoredKey(viewer.id)
+  if (!key) {
+    return { ok: false as const, error: '当前没有可查看的 API Key，请先生成或轮换一次密钥' }
+  }
+  return { ok: true as const, key }
+}
+
 function success(key: string | null) {
   revalidatePath('/me')
+  revalidatePath('/api')
+  revalidatePath('/')
   return { ok: true as const, key }
 }

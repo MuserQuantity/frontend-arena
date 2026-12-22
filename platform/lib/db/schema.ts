@@ -68,6 +68,7 @@ export const verification = pgTable('verification', {
 export const apiKeys = pgTable('api_keys', {
   userId: text('userId').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
   keyHash: text('keyHash').notNull().unique(),
+  keyEncrypted: text('keyEncrypted'),
   suffix: text('suffix').notNull(),
   createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
 })

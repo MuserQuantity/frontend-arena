@@ -1,9 +1,10 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Check, Copy, Eye, EyeOff, KeyRound, RotateCcw, Terminal, X } from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, KeyRound, LoaderCircle, RotateCcw, Terminal, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { changeApiKey, revealApiKey } from '@/app/actions/api-key'
 import { buildAgentPrompt } from '@/lib/agent-prompt'
 import {
   EFFORTS,
@@ -32,6 +33,11 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const DRAFT_STORAGE_KEY = 'arena:agent-prompt-draft:v1'
+
+export type AgentKeyInfo = {
+  suffix: string
+  stored: boolean
+} | null
 
 type PromptOption = SearchOption & { prompt: AgentPrompt }
 type ModelOption = SearchOption & { model: BoardModel }
@@ -94,7 +100,10 @@ function writeStoredPrefs(draft: BuilderDraft) {
   }
 }
 
-function usePromptCopy(text: string, summary: { hasPrompt: boolean; hasModel: boolean; hasEffort: boolean; hasKey: boolean }) {
+function usePromptCopy(
+  text: string,
+  summary: { hasPrompt: boolean; hasModel: boolean; hasEffort: boolean; hasKey: boolean },
+) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -132,15 +141,118 @@ function usePromptCopy(text: string, summary: { hasPrompt: boolean; hasModel: bo
   return { copied, copy }
 }
 
+/**
+ * Loads the signed-in user's own stored API key into memory on demand (never in SSR HTML),
+ * stays synced with create/rotate/revoke, and offers one-click key creation when none exists.
+ */
+function useOwnApiKey({
+  signedIn,
+  keyInfo,
+  externalApiKey,
+  active,
+  onSyncKey,
+  onClearExternalKey,
+}: {
+  signedIn: boolean
+  keyInfo: AgentKeyInfo
+  /** Provided by ApiKeyPanel so rotations/revokes immediately mirror into the builder. */
+  externalApiKey?: string | null
+  active: boolean
+  onSyncKey: (key: string, force: boolean) => void
+  onClearExternalKey: (revokedKey: string) => void
+}) {
+  const [localInfo, setLocalInfo] = useState<AgentKeyInfo>(keyInfo)
+  const [ownKey, setOwnKey] = useState<string | null>(externalApiKey ?? null)
+  const [loadingKey, setLoadingKey] = useState(false)
+  const [creatingKey, startCreate] = useTransition()
+  const loadedSuffix = useRef<string | null>(externalApiKey ? externalApiKey.slice(-8) : null)
+  const prevExternal = useRef<string | null | undefined>(externalApiKey)
+
+  useEffect(() => {
+    setLocalInfo(keyInfo)
+    if (!keyInfo) {
+      setOwnKey(null)
+      loadedSuffix.current = null
+    }
+  }, [keyInfo?.suffix, keyInfo?.stored, keyInfo])
+
+  useEffect(() => {
+    if (externalApiKey === undefined || externalApiKey === prevExternal.current) return
+    const previous = prevExternal.current
+    prevExternal.current = externalApiKey
+    if (externalApiKey) {
+      setOwnKey(externalApiKey)
+      loadedSuffix.current = externalApiKey.slice(-8)
+      setLocalInfo({ suffix: externalApiKey.slice(-8), stored: true })
+      onSyncKey(externalApiKey, true)
+    } else if (previous) {
+      setOwnKey(null)
+      loadedSuffix.current = null
+      onClearExternalKey(previous)
+    }
+  }, [externalApiKey, onSyncKey, onClearExternalKey])
+
+  useEffect(() => {
+    if (!active || !signedIn || !localInfo?.stored) return
+    if (loadedSuffix.current === localInfo.suffix && ownKey) return
+    let cancelled = false
+    setLoadingKey(true)
+    revealApiKey()
+      .then((res) => {
+        if (cancelled) return
+        if (res.ok) {
+          loadedSuffix.current = res.key.slice(-8)
+          setOwnKey(res.key)
+          onSyncKey(res.key, false)
+        }
+      })
+      .catch(() => {
+        // Silent fallback: user can still paste manually or retry in /me?tab=api.
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingKey(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [active, signedIn, localInfo?.stored, localInfo?.suffix, ownKey, onSyncKey])
+
+  const createOwnKey = useCallback(() => {
+    startCreate(async () => {
+      try {
+        const res = await changeApiKey('create', null)
+        if (!res.ok || !res.key) {
+          toast.error(res.ok ? '未能生成密钥，请刷新后重试' : res.error)
+          return
+        }
+        const suffix = res.key.slice(-8)
+        loadedSuffix.current = suffix
+        setOwnKey(res.key)
+        setLocalInfo({ suffix, stored: true })
+        onSyncKey(res.key, true)
+        toast.success('已生成并自动填入 API Key（默认已隐藏）')
+      } catch {
+        toast.error('生成失败，请刷新页面重试')
+      }
+    })
+  }, [onSyncKey])
+
+  return { keyInfo: localInfo, ownKey, loadingKey, creatingKey, createOwnKey }
+}
+
 type BuilderContentProps = {
   prompts: AgentPrompt[]
   models: BoardModel[]
   draft: BuilderDraft
-  onChange: (patch: Partial<BuilderDraft>) => void
+  onChange: (patch: Partial<BuilderDraft>, options?: { touchedKey?: boolean }) => void
   onReset: () => void
   signedIn?: boolean
-  keySuffix?: string | null
-  sessionApiKey?: string | null
+  keyInfo: AgentKeyInfo
+  ownKey: string | null
+  loadingKey: boolean
+  creatingKey: boolean
+  onCreateOwnKey: () => void
+  onFillOwnKey: () => void
   layout: 'inline' | 'dialog'
   copied: boolean
   onCopy: () => void
@@ -156,8 +268,12 @@ function BuilderContent({
   onChange,
   onReset,
   signedIn,
-  keySuffix,
-  sessionApiKey,
+  keyInfo,
+  ownKey,
+  loadingKey,
+  creatingKey,
+  onCreateOwnKey,
+  onFillOwnKey,
   layout,
   copied,
   onCopy,
@@ -166,6 +282,29 @@ function BuilderContent({
   onToggleShowKey,
 }: BuilderContentProps) {
   const ids = useId()
+  const [copiedKey, setCopiedKey] = useState(false)
+  const keyCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (keyCopyTimer.current) clearTimeout(keyCopyTimer.current)
+    },
+    [],
+  )
+
+  const copyRawKey = useCallback(async () => {
+    const raw = draft.apiKey.trim()
+    if (!raw) return
+    try {
+      await navigator.clipboard.writeText(raw)
+      setCopiedKey(true)
+      if (keyCopyTimer.current) clearTimeout(keyCopyTimer.current)
+      keyCopyTimer.current = setTimeout(() => setCopiedKey(false), 1600)
+      toast.success('已复制 API Key')
+    } catch {
+      toast.error('无法访问剪贴板，请手动复制')
+    }
+  }, [draft.apiKey])
 
   const promptGroups = useMemo<SearchGroup<PromptOption>[]>(() => {
     const toOption = (p: AgentPrompt): PromptOption => {
@@ -226,6 +365,8 @@ function BuilderContent({
   )
   const cleanSummary = selectedPrompt?.summary.trim() ?? ''
   const showSummary = Boolean(cleanSummary && selectedPrompt && cleanSummary !== selectedPrompt.title.trim())
+  const usingOwnKey = Boolean(ownKey && draft.apiKey === ownKey)
+  const linkClass = 'text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand'
 
   const controls = (
     <div className="flex min-w-0 flex-col gap-4">
@@ -376,48 +517,74 @@ function BuilderContent({
         label="API Key（选填）"
         htmlFor={`${ids}-apikey`}
         hint={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {sessionApiKey && draft.apiKey === sessionApiKey ? (
-              <span className="text-success">已自动填入刚生成的密钥（仅内存暂存，不会持久化）。</span>
-            ) : keySuffix ? (
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            {usingOwnKey ? (
               <span>
-                当前密钥为{' '}
+                <span className="text-success">已自动带入你的 API Key</span>（
                 <code className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
-                  fa_••••••••{keySuffix}
+                  fa_••••••••{keyInfo?.suffix ?? ownKey?.slice(-8)}
                 </code>
-                ，留空则保留占位符；仅在本地内存拼接，不会上传或保存。
+                ，默认隐藏，复制时写入完整密钥）。可随时前往{' '}
+                <Link href="/me?tab=api" className={linkClass}>
+                  个人空间轮换或撤销
+                </Link>
+                。
+              </span>
+            ) : ownKey ? (
+              <>
+                <span>已改为手动输入或留空占位。</span>
+                <button
+                  type="button"
+                  onClick={onFillOwnKey}
+                  className="font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
+                >
+                  重新填入我的密钥
+                </button>
+              </>
+            ) : loadingKey ? (
+              <span className="inline-flex items-center gap-1.5">
+                <LoaderCircle className="size-3 animate-spin" />
+                正在读取你的 API Key…
+              </span>
+            ) : keyInfo && !keyInfo.stored ? (
+              <span>
+                旧密钥{' '}
+                <code className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
+                  fa_••••••••{keyInfo.suffix}
+                </code>{' '}
+                生成时未保存密文，可手动粘贴，或前往{' '}
+                <Link href="/me?tab=api" className={linkClass}>
+                  个人空间轮换一次
+                </Link>{' '}
+                后即可随时复制并自动带入。
               </span>
             ) : signedIn ? (
-              <span>
-                还没有密钥？前往{' '}
-                <Link
-                  href="/me?tab=api"
-                  className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand"
+              <>
+                <span>还没有 API Key？</span>
+                <button
+                  type="button"
+                  disabled={creatingKey}
+                  onClick={onCreateOwnKey}
+                  className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-4 hover:text-brand-hover disabled:opacity-50"
                 >
-                  个人空间生成 API Key
-                </Link>
-                （留空则保留占位符）。
-              </span>
+                  {creatingKey && <LoaderCircle className="size-3 animate-spin" />}
+                  {creatingKey ? '生成中…' : '一键生成并填入'}
+                </button>
+                <span>
+                  ，或前往{' '}
+                  <Link href="/me?tab=api" className={linkClass}>
+                    个人空间管理
+                  </Link>
+                  （留空则保留占位符）。
+                </span>
+              </>
             ) : (
               <span>
-                登录后可在{' '}
-                <Link
-                  href="/me?tab=api"
-                  className="text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand"
-                >
-                  个人空间
-                </Link>{' '}
-                生成 API Key（留空则保留占位符，仅在本地内存拼接）。
+                <Link href="/sign-in?next=/api%23quick-run" className={linkClass}>
+                  登录后
+                </Link>
+                可自动带入自己的 API Key 并随时复制；也可以留空或手动粘贴（仅本地内存拼接）。
               </span>
-            )}
-            {sessionApiKey && draft.apiKey !== sessionApiKey && (
-              <button
-                type="button"
-                onClick={() => onChange({ apiKey: sessionApiKey })}
-                className="font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
-              >
-                填入刚生成的密钥
-              </button>
             )}
           </span>
         }
@@ -430,23 +597,36 @@ function BuilderContent({
             id={`${ids}-apikey`}
             type={showKey ? 'text' : 'password'}
             value={draft.apiKey}
-            onChange={(e) => onChange({ apiKey: e.target.value })}
-            placeholder={keySuffix ? `粘贴 fa_••••••••${keySuffix}（可留空）` : '粘贴你的 fa_... 密钥（可留空）'}
+            onChange={(e) => onChange({ apiKey: e.target.value }, { touchedKey: true })}
+            placeholder={
+              keyInfo ? `粘贴 fa_••••••••${keyInfo.suffix}（可留空）` : '粘贴你的 fa_... 密钥（可留空）'
+            }
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            className={cn('font-mono pl-9.5 text-[13px]', draft.apiKey ? 'pr-16' : 'pr-10')}
+            className={cn('font-mono pl-9.5 text-[13px]', draft.apiKey ? 'pr-24' : 'pr-10')}
           />
           {draft.apiKey && (
-            <button
-              type="button"
-              aria-label="清空 API Key"
-              title="清空"
-              onClick={() => onChange({ apiKey: '' })}
-              className="absolute right-8 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
-            >
-              <X className="size-3.5" />
-            </button>
+            <>
+              <button
+                type="button"
+                aria-label="复制 API Key"
+                title="复制密钥"
+                onClick={copyRawKey}
+                className="absolute right-16 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
+              >
+                {copiedKey ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+              </button>
+              <button
+                type="button"
+                aria-label="清空 API Key"
+                title="清空，改用占位符"
+                onClick={() => onChange({ apiKey: '' }, { touchedKey: true })}
+                className="absolute right-8.5 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
+              >
+                <X className="size-3.5" />
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -574,8 +754,8 @@ export function AgentPromptBuilder({
   initialPromptId = null,
   initialModelId = null,
   signedIn = false,
-  keySuffix = null,
-  sessionApiKey = null,
+  keyInfo = null,
+  sessionApiKey,
   layout = 'inline',
 }: {
   prompts: AgentPrompt[]
@@ -583,7 +763,8 @@ export function AgentPromptBuilder({
   initialPromptId?: number | null
   initialModelId?: string | null
   signedIn?: boolean
-  keySuffix?: string | null
+  keyInfo?: AgentKeyInfo
+  /** Passed by ApiKeyPanel to sync newly created/rotated/revoked keys immediately. */
   sessionApiKey?: string | null
   layout?: 'inline' | 'dialog'
 }) {
@@ -601,8 +782,8 @@ export function AgentPromptBuilder({
     submitToPlatform: false,
   }))
   const [showKey, setShowKey] = useState(false)
-  const prevSessionKey = useRef<string | null>(sessionApiKey)
   const hydratedPrefs = useRef(false)
+  const keyTouched = useRef(false)
 
   useEffect(() => {
     if (hydratedPrefs.current) return
@@ -619,19 +800,28 @@ export function AgentPromptBuilder({
     }))
   }, [models])
 
-  useEffect(() => {
-    if (sessionApiKey === prevSessionKey.current) return
-    const previous = prevSessionKey.current
-    prevSessionKey.current = sessionApiKey
-    if (sessionApiKey) {
-      setDraft((prev) => ({ ...prev, apiKey: sessionApiKey }))
-      setShowKey(false)
-    } else if (previous) {
-      setDraft((prev) => (prev.apiKey === previous ? { ...prev, apiKey: '' } : prev))
-    }
-  }, [sessionApiKey])
+  const handleSyncKey = useCallback((key: string, force: boolean) => {
+    if (!force && keyTouched.current) return
+    if (force) keyTouched.current = false
+    setDraft((prev) => ({ ...prev, apiKey: key }))
+    setShowKey(false)
+  }, [])
 
-  const handleChange = useCallback((patch: Partial<BuilderDraft>) => {
+  const handleClearExternalKey = useCallback((revokedKey: string) => {
+    setDraft((prev) => (prev.apiKey === revokedKey ? { ...prev, apiKey: '' } : prev))
+  }, [])
+
+  const own = useOwnApiKey({
+    signedIn,
+    keyInfo,
+    externalApiKey: sessionApiKey,
+    active: true,
+    onSyncKey: handleSyncKey,
+    onClearExternalKey: handleClearExternalKey,
+  })
+
+  const handleChange = useCallback((patch: Partial<BuilderDraft>, options?: { touchedKey?: boolean }) => {
+    if (options?.touchedKey) keyTouched.current = true
     setDraft((prev) => {
       const next = { ...prev, ...patch }
       writeStoredPrefs(next)
@@ -640,6 +830,7 @@ export function AgentPromptBuilder({
   }, [])
 
   const handleReset = useCallback(() => {
+    keyTouched.current = true
     const empty: BuilderDraft = {
       promptId: null,
       modelId: null,
@@ -652,6 +843,13 @@ export function AgentPromptBuilder({
     setDraft(empty)
     writeStoredPrefs(empty)
   }, [])
+
+  const handleFillOwnKey = useCallback(() => {
+    if (!own.ownKey) return
+    keyTouched.current = false
+    setDraft((prev) => ({ ...prev, apiKey: own.ownKey! }))
+    setShowKey(false)
+  }, [own.ownKey])
 
   const selectedPrompt = useMemo(
     () => (draft.promptId != null ? (prompts.find((p) => p.id === draft.promptId) ?? null) : null),
@@ -693,8 +891,12 @@ export function AgentPromptBuilder({
       onChange={handleChange}
       onReset={handleReset}
       signedIn={signedIn}
-      keySuffix={keySuffix}
-      sessionApiKey={sessionApiKey}
+      keyInfo={own.keyInfo}
+      ownKey={own.ownKey}
+      loadingKey={own.loadingKey}
+      creatingKey={own.creatingKey}
+      onCreateOwnKey={own.createOwnKey}
+      onFillOwnKey={handleFillOwnKey}
       layout={layout}
       copied={copied}
       onCopy={copy}
@@ -720,18 +922,19 @@ export function AgentPromptProvider({
   prompts,
   models,
   signedIn = false,
-  keySuffix = null,
+  keyInfo = null,
   children,
 }: {
   prompts: AgentPrompt[]
   models: BoardModel[]
   signedIn?: boolean
-  keySuffix?: string | null
+  keyInfo?: AgentKeyInfo
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [showKey, setShowKey] = useState(false)
   const hydratedPrefs = useRef(false)
+  const keyTouched = useRef(false)
   const [draft, setDraft] = useState<BuilderDraft>({
     promptId: null,
     modelId: null,
@@ -757,7 +960,27 @@ export function AgentPromptProvider({
     }))
   }, [models])
 
-  const handleChange = useCallback((patch: Partial<BuilderDraft>) => {
+  const handleSyncKey = useCallback((key: string, force: boolean) => {
+    if (!force && keyTouched.current) return
+    if (force) keyTouched.current = false
+    setDraft((prev) => ({ ...prev, apiKey: key }))
+    setShowKey(false)
+  }, [])
+
+  const handleClearExternalKey = useCallback((revokedKey: string) => {
+    setDraft((prev) => (prev.apiKey === revokedKey ? { ...prev, apiKey: '' } : prev))
+  }, [])
+
+  const own = useOwnApiKey({
+    signedIn,
+    keyInfo,
+    active: open,
+    onSyncKey: handleSyncKey,
+    onClearExternalKey: handleClearExternalKey,
+  })
+
+  const handleChange = useCallback((patch: Partial<BuilderDraft>, options?: { touchedKey?: boolean }) => {
+    if (options?.touchedKey) keyTouched.current = true
     setDraft((prev) => {
       const next = { ...prev, ...patch }
       writeStoredPrefs(next)
@@ -766,6 +989,7 @@ export function AgentPromptProvider({
   }, [])
 
   const handleReset = useCallback(() => {
+    keyTouched.current = true
     const empty: BuilderDraft = {
       promptId: null,
       modelId: null,
@@ -778,6 +1002,13 @@ export function AgentPromptProvider({
     setDraft(empty)
     writeStoredPrefs(empty)
   }, [])
+
+  const handleFillOwnKey = useCallback(() => {
+    if (!own.ownKey) return
+    keyTouched.current = false
+    setDraft((prev) => ({ ...prev, apiKey: own.ownKey! }))
+    setShowKey(false)
+  }, [own.ownKey])
 
   const openWith = useCallback(
     (promptId?: number | null) => {
@@ -848,7 +1079,12 @@ export function AgentPromptProvider({
               onChange={handleChange}
               onReset={handleReset}
               signedIn={signedIn}
-              keySuffix={keySuffix}
+              keyInfo={own.keyInfo}
+              ownKey={own.ownKey}
+              loadingKey={own.loadingKey}
+              creatingKey={own.creatingKey}
+              onCreateOwnKey={own.createOwnKey}
+              onFillOwnKey={handleFillOwnKey}
               layout="dialog"
               copied={copied}
               onCopy={copy}

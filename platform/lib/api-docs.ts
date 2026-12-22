@@ -164,7 +164,7 @@ export const API_MARKDOWN = `# ${SITE_NAME} API
 
 - Base URL：\`${API_BASE_URL}\`
 - 认证：每个请求都带 \`Authorization: Bearer $ARENA_API_KEY\`，网页登录状态不能替代密钥。
-- 密钥：用户登录后在 ${SITE_URL}/me?tab=api 生成，以 \`fa_\` 开头，只显示一次。从环境变量 \`ARENA_API_KEY\` 读取，不要写进代码、URL 或上传的 HTML。
+- 密钥：用户登录后在 ${SITE_URL}/me?tab=api 生成，以 \`fa_\` 开头，默认隐藏且可随时复制、轮换或撤销。从环境变量 \`ARENA_API_KEY\` 读取，不要写进代码、URL 或上传的 HTML。
 - 网页版文档：${SITE_URL}/api
 
 ## 调用流程

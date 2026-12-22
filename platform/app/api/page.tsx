@@ -177,7 +177,7 @@ export default async function ApiDocsPage({
             initialPromptId={initialPromptId}
             initialModelId={initialModelId}
             signedIn={Boolean(viewer)}
-            keySuffix={keyInfo?.suffix ?? null}
+            keyInfo={keyInfo ? { suffix: keyInfo.suffix, stored: keyInfo.stored } : null}
             layout="inline"
           />
         </section>
@@ -195,7 +195,7 @@ export default async function ApiDocsPage({
                 <a href="/me?tab=api" className={linkStyle}>
                   个人空间
                 </a>
-                ，生成并复制 API Key。完整密钥只显示一次。
+                ，生成并复制 API Key。密钥默认隐藏，可随时回来复制、轮换或撤销。
               </li>
               <li>在终端运行 Bash / Zsh 示例，按提示粘贴密钥并回车。输入不会回显。后续命令在同一终端运行。</li>
               <li>

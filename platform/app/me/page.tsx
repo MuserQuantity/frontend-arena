@@ -46,7 +46,12 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   return (
     <>
       <SiteHeader />
-      <AgentPromptProvider prompts={agentPrompts} models={models} signedIn keySuffix={keyInfo?.suffix ?? null}>
+      <AgentPromptProvider
+        prompts={agentPrompts}
+        models={models}
+        signedIn
+        keyInfo={keyInfo ? { suffix: keyInfo.suffix, stored: keyInfo.stored } : null}
+      >
         <main className="container overflow-x-clip pb-16">
           <PageIntro
             title={`${viewer.name} 的工作台`}

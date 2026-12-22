@@ -51,7 +51,7 @@ export default async function OverviewPage({
         prompts={agentPrompts}
         models={models}
         signedIn={Boolean(viewer)}
-        keySuffix={keyInfo?.suffix ?? null}
+        keyInfo={keyInfo ? { suffix: keyInfo.suffix, stored: keyInfo.stored } : null}
       >
         <main className="container">
           <Hero models={models} promptCount={promptCount} resultCount={resultCount} />
