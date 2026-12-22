@@ -22,7 +22,7 @@ export function ModelFields({ draft, idEditable }: { draft: ModelDraft; idEditab
     <div className="grid gap-5 sm:grid-cols-2">
       <Field label="模型 ID" htmlFor="m-id" hint="小写字母、数字、连字符；创建后不可修改">
         {idEditable ? (
-          <Input id="m-id" name="id" required defaultValue={draft.id} pattern="[a-z0-9][a-z0-9-]{1,48}" className="font-mono" />
+          <Input id="m-id" name="id" required defaultValue={draft.id} pattern="[a-z0-9][a-z0-9\-]{1,48}" className="font-mono" />
         ) : (
           <>
             <Input id="m-id" value={draft.id} readOnly disabled className="font-mono" />
