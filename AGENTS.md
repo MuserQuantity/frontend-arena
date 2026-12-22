@@ -130,6 +130,9 @@ Railway Postgres.
   `deepseek/deepseek-v4.1-flash-1214` (cheapest that judged correctly in the 2026-12-21 test of
   11 models). The seed only writes that row into an empty DB, so changing the
   default in code does not change prod. Without the key, every review falls back to humans.
+  The judge also sees the result's thumbnail (so it needs image input). A mismatch or doubt goes to
+  a human. It compares the image with the code without running it: on 2026-12-22 it caught 6/6
+  screenshots of other prompts, but 0/6 of the same prompt by another model.
 - Sign-in codes are guarded by Cloudflare Turnstile once `TURNSTILE_SITE_KEY` and
   `TURNSTILE_SECRET_KEY` are set on the `web` service; without them codes are sent unchecked.
   Cloudflare's published test keys work for local checks.

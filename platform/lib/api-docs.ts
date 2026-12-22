@@ -56,7 +56,7 @@ export const RESULT_FIELDS: FieldRow[] = [
   [
     'thumbnail',
     'file · 可选',
-    `PNG、JPEG 或 WebP，最大 ${mib(MAX_THUMBNAIL_BYTES)}、2000 万像素。居中裁为 640 × 400。上架前需人工核对。`,
+    `PNG、JPEG 或 WebP，最大 ${mib(MAX_THUMBNAIL_BYTES)}、2000 万像素。居中裁为 640 × 400。需为该结果的运行截图，上架前会核对。`,
   ],
   ['notes', 'string · 可选', '备注，最长 1000 个字符。上架后公开，请勿填写敏感信息。'],
   [

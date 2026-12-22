@@ -331,7 +331,7 @@ function ResultForm({
             </FileZone>
           </div>
           <p className="-mt-2.5 text-[12px] leading-relaxed text-text-dim sm:col-span-2">
-            缩略图居中裁为 16:10，上架前由管理员核对。
+            缩略图居中裁为 16:10，需为该结果的运行截图，上架前会核对。
           </p>
         </div>
 

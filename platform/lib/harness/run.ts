@@ -125,7 +125,7 @@ async function evaluate(
     const [row] = await db
       .select({
         html: results.html,
-        hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
+        thumbnail: results.thumbnail,
         durationSec: results.durationSec,
         effort: results.effort,
         agent: results.agent,
@@ -151,16 +151,6 @@ async function evaluate(
       promptListed: row.promptStatus === 'approved',
       modelActive: row.modelStatus === 'active',
     })
-    // The text-only judge can't compare the screenshot with the actual result.
-    if (row.hasThumbnail) {
-      checks.push({
-        id: 'thumbnail-review',
-        label: '缩略图核对',
-        severity: 'soft',
-        pass: false,
-        detail: '请管理员核对截图内容是否合规且与实际运行结果一致。',
-      })
-    }
     return {
       missing: false,
       checks,
@@ -172,6 +162,7 @@ async function evaluate(
           promptBody: row.promptBody,
           modelName: row.modelName ?? row.modelId,
           html: row.html,
+          thumbnail: row.thumbnail,
           durationSec: row.durationSec,
           timeLimitSec: row.timeLimitSec,
           effort: row.effort,
@@ -307,6 +298,10 @@ function decide(
   }
 
   const v = judge.verdict
+  // Only a screenshot the AI is sure about can be listed without an admin.
+  if (v.thumbnail) {
+    checks = [...checks, { id: 'thumbnail-review', label: '缩略图核对', severity: 'soft', ...v.thumbnail }]
+  }
   const merged: HarnessCheck[] = [
     ...checks,
     ...v.checks.map((c, i) => ({
