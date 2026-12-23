@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { BoardResult } from '@/lib/data'
 import { PLATFORM_STATUS_LABEL } from '@/lib/constants'
 import { formatDuration } from '@/lib/format'
+import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { EffortBadge, ModelIcon, StatusPill, platformTone } from '@/components/ledger'
 import { ResultThumb } from './result-thumb'
@@ -31,7 +32,7 @@ export function ModelCard({ timeLimitSec, result, showStatus, showSubmitter, onO
       type="button"
       onClick={onOpen}
       onPointerMove={trackPointer}
-      aria-label={`查看 ${model.name} 的结果 #${result.id} · ${result.authorName}`}
+      aria-label={`查看 ${model.name} 的结果 ${shortId(result.id)} · ${result.authorName}`}
       style={{ '--tint': model.color } as React.CSSProperties}
       className="result-card panel group flex w-full flex-col p-1.5 text-left"
     >
@@ -41,6 +42,7 @@ export function ModelCard({ timeLimitSec, result, showStatus, showSubmitter, onO
           className="absolute inset-0 overflow-hidden rounded-xl bg-surface-strong after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/8 after:ring-inset dark:after:ring-white/10"
         >
           <ResultThumb
+            card
             result={result}
             className="size-full transition-transform duration-700 ease-glide group-hover:scale-[1.045]"
           />
@@ -77,7 +79,7 @@ export function ModelCard({ timeLimitSec, result, showStatus, showSubmitter, onO
       {showSubmitter && (
         <span className="flex w-full items-center justify-between gap-2 px-2 pb-1.5 text-[11.5px] text-text-dim">
           <span className="truncate">{result.authorName}</span>
-          <span className="tnum font-mono">#{result.id}</span>
+          <span className="tnum font-mono">{shortId(result.id)}</span>
         </span>
       )}
     </button>

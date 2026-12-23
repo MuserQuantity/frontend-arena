@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
   modelRequests,
@@ -28,6 +28,14 @@ import { judgeModelRequest, judgePrompt, judgeResult, type JudgeVerdict } from '
 
 type ReviewWriter = Pick<typeof db, 'insert'>
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+export const reviewTargetColumns = {
+  id: reviews.id,
+  kind: reviews.kind,
+  targetId: reviews.targetId,
+  userId: reviews.userId,
+  status: reviews.status,
+}
+type ReviewTarget = Pick<typeof reviews.$inferSelect, keyof typeof reviewTargetColumns>
 
 export class ReviewLimitError extends Error {}
 
@@ -66,8 +74,39 @@ export async function createReview(kind: ReviewKind, targetId: number, userId: s
   return row.id
 }
 
-/** Mirrors a review outcome onto the submitted object (prompt / result / model request). */
-export async function applyTargetStatus(kind: string, targetId: number, status: ReviewStatus) {
+/** Lock the prompt before its review, just as edit, delete and resubmit do. */
+export async function lockCurrentPrompt(tx: Transaction, review: ReviewTarget) {
+  const expected = review.status === 'approved' || review.status === 'rejected' ? review.status : 'pending'
+  const [target] = await tx
+    .select({ id: prompts.id })
+    .from(prompts)
+    .where(
+      and(
+        eq(prompts.id, review.targetId),
+        eq(prompts.ownerId, review.userId),
+        eq(prompts.platformStatus, expected),
+      ),
+    )
+    .for('update')
+  if (!target) return false
+
+  // A resubmission may have committed while we were waiting for the lock.
+  const [latest] = await tx
+    .select({ id: reviews.id })
+    .from(reviews)
+    .where(and(eq(reviews.kind, 'prompt'), eq(reviews.targetId, target.id)))
+    .orderBy(desc(reviews.id))
+    .limit(1)
+  return latest?.id === review.id
+}
+
+/** Mirror a review outcome in the same transaction as the decision. */
+export async function applyTargetStatus(
+  kind: string,
+  targetId: number,
+  status: ReviewStatus,
+  writer: Transaction,
+) {
   const now = new Date()
   if (kind === 'prompt' || kind === 'result') {
     const platformStatus =
@@ -79,7 +118,7 @@ export async function applyTargetStatus(kind: string, targetId: number, status: 
             ? 'none'
             : 'pending'
     if (kind === 'prompt') {
-      await db
+      await writer
         .update(prompts)
         .set({
           platformStatus,
@@ -90,9 +129,9 @@ export async function applyTargetStatus(kind: string, targetId: number, status: 
               }
             : {}),
         })
-        .where(eq(prompts.id, targetId))
+        .where(and(eq(prompts.id, targetId), inArray(prompts.platformStatus, ['pending', 'approved', 'rejected'])))
     } else {
-      await db
+      await writer
         .update(results)
         .set({ platformStatus, updatedAt: now })
         .where(eq(results.id, targetId))
@@ -102,7 +141,7 @@ export async function applyTargetStatus(kind: string, targetId: number, status: 
   if (kind === 'model') {
     const requestStatus =
       status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : status === 'withdrawn' ? 'withdrawn' : 'pending'
-    await db
+    await writer
       .update(modelRequests)
       .set({ status: requestStatus, updatedAt: now })
       .where(eq(modelRequests.id, targetId))
@@ -117,10 +156,7 @@ type Evaluation =
       runJudge: () => Promise<JudgeVerdict>
     }
 
-async function evaluate(
-  review: { kind: string; targetId: number },
-  settings: HarnessSettings,
-): Promise<Evaluation> {
+async function evaluate(review: ReviewTarget, settings: HarnessSettings): Promise<Evaluation> {
   if (review.kind === 'result') {
     const [row] = await db
       .select({
@@ -174,7 +210,16 @@ async function evaluate(
   }
 
   if (review.kind === 'prompt') {
-    const [row] = await db.select().from(prompts).where(eq(prompts.id, review.targetId)).limit(1)
+    const [row] = await db
+      .select()
+      .from(prompts)
+      .where(
+        and(
+          eq(prompts.id, review.targetId),
+          eq(prompts.ownerId, review.userId),
+          eq(prompts.platformStatus, 'pending'),
+        ),
+      )
     if (!row) return { missing: true }
     const listed = await db
       .select({ title: prompts.title })
@@ -341,9 +386,15 @@ export async function runReview(reviewId: number) {
     .update(reviews)
     .set({ status: 'ai_reviewing', aiError: '', updatedAt: new Date() })
     .where(and(eq(reviews.id, reviewId), inArray(reviews.status, ['queued', 'needs_human'])))
-    .returning({ id: reviews.id, kind: reviews.kind, targetId: reviews.targetId })
+    .returning({ ...reviewTargetColumns, updatedAt: reviews.updatedAt })
   if (!claimed) return
 
+  // An admin can decide and start another run while the previous AI call is still in flight.
+  const stillClaimed = and(
+    eq(reviews.id, reviewId),
+    eq(reviews.status, 'ai_reviewing'),
+    eq(reviews.updatedAt, claimed.updatedAt),
+  )
   await logEvent(reviewId, 'harness', 'harness_started')
 
   try {
@@ -351,11 +402,12 @@ export async function runReview(reviewId: number) {
     const evaluation = await evaluate(claimed, settings)
 
     if (evaluation.missing) {
-      await db
+      const [withdrawn] = await db
         .update(reviews)
-        .set({ status: 'withdrawn', aiSummary: '提交对象已被删除。', updatedAt: new Date() })
-        .where(eq(reviews.id, reviewId))
-      await logEvent(reviewId, 'harness', 'target_missing')
+        .set({ status: 'withdrawn', aiSummary: '提交对象已删除或不再属于本次审核。', updatedAt: new Date() })
+        .where(stillClaimed)
+        .returning({ id: reviews.id })
+      if (withdrawn) await logEvent(reviewId, 'harness', 'target_missing')
       return
     }
 
@@ -372,34 +424,41 @@ export async function runReview(reviewId: number) {
 
     const decision = decide(claimed.kind, evaluation.checks, settings, judge)
     const auto = decision.status !== 'needs_human'
-    const updated = await db
-      .update(reviews)
-      .set({
-        status: decision.status,
-        aiVerdict: decision.verdict,
-        aiConfidence: decision.confidence,
-        aiSummary: decision.summary,
-        aiChecks: decision.checks,
-        aiModel: judge ? settings.model : '',
-        aiError: decision.error,
-        decidedBy: auto ? 'harness' : null,
-        decidedAt: auto ? new Date() : null,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(reviews.id, reviewId), eq(reviews.status, 'ai_reviewing')))
-      .returning({ id: reviews.id })
+    await db.transaction(async (tx) => {
+      if (claimed.kind === 'prompt' && !(await lockCurrentPrompt(tx, claimed))) {
+        await tx.update(reviews).set({ status: 'withdrawn', updatedAt: new Date() }).where(stillClaimed)
+        return
+      }
+      const [updated] = await tx
+        .update(reviews)
+        .set({
+          status: decision.status,
+          aiVerdict: decision.verdict,
+          aiConfidence: decision.confidence,
+          aiSummary: decision.summary,
+          aiChecks: decision.checks,
+          aiModel: judge ? settings.model : '',
+          aiError: decision.error,
+          decidedBy: auto ? 'harness' : null,
+          decidedAt: auto ? new Date() : null,
+          updatedAt: new Date(),
+        })
+        .where(stillClaimed)
+        .returning({ id: reviews.id })
 
-    if (!updated.length) return
-    await applyTargetStatus(claimed.kind, claimed.targetId, decision.status)
-    await logEvent(
-      reviewId,
-      'harness',
-      decision.event,
-      decision.confidence !== null ? `置信度 ${Math.round(decision.confidence * 100)}%` : '',
-    )
+      if (!updated) return
+      await applyTargetStatus(claimed.kind, claimed.targetId, decision.status, tx)
+      await logEvent(
+        reviewId,
+        'harness',
+        decision.event,
+        decision.confidence !== null ? `置信度 ${Math.round(decision.confidence * 100)}%` : '',
+        tx,
+      )
+    })
   } catch (error) {
     console.error('[harness] review failed', error)
-    await db
+    const [updated] = await db
       .update(reviews)
       .set({
         status: 'needs_human',
@@ -407,7 +466,8 @@ export async function runReview(reviewId: number) {
         aiSummary: 'AI 审核执行异常，转交管理员人工审核。',
         updatedAt: new Date(),
       })
-      .where(and(eq(reviews.id, reviewId), eq(reviews.status, 'ai_reviewing')))
-    await logEvent(reviewId, 'harness', 'escalated', '执行异常')
+      .where(stillClaimed)
+      .returning({ id: reviews.id })
+    if (updated) await logEvent(reviewId, 'harness', 'escalated', '执行异常')
   }
 }

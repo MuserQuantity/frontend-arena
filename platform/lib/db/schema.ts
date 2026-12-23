@@ -8,6 +8,7 @@ import {
   serial,
   text,
   timestamp,
+  uuid,
 } from 'drizzle-orm/pg-core'
 
 // --- Better Auth tables (camelCase columns are Better Auth defaults) --------
@@ -101,6 +102,7 @@ export const modelRequests = pgTable('model_requests', {
 
 export const prompts = pgTable('prompts', {
   id: serial('id').primaryKey(),
+  publicId: uuid('publicId').defaultRandom().notNull().unique(),
   ownerId: text('ownerId').notNull(),
   title: text('title').notNull(),
   summary: text('summary').notNull().default(''),
@@ -117,6 +119,7 @@ const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
 
 export const results = pgTable('results', {
   id: serial('id').primaryKey(),
+  publicId: uuid('publicId').defaultRandom().notNull().unique(),
   userId: text('userId').notNull(),
   promptId: integer('promptId').notNull(),
   modelId: text('modelId').notNull(),

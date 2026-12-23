@@ -2,7 +2,7 @@
 
 import { Send, Trash2 } from 'lucide-react'
 import { deletePrompt, requestPromptListing, savePrompt } from '@/app/actions/workspace'
-import type { PlatformStatus } from '@/lib/constants'
+import { EDITABLE_PROMPT_STATUSES, type PlatformStatus } from '@/lib/constants'
 import { ActionButton, ConfirmAction } from '@/components/action-button'
 import { PromptDialog, type PromptInitial } from './prompt-dialog'
 
@@ -17,7 +17,7 @@ export function PromptRowActions({
   defaultTimeLimitSec: number
   maxTimeLimitSec: number
 }) {
-  const editable = status === 'none' || status === 'rejected'
+  const editable = EDITABLE_PROMPT_STATUSES.includes(status)
   return (
     <>
       {editable && (
@@ -31,7 +31,7 @@ export function PromptRowActions({
       {editable && (
         <ActionButton action={() => requestPromptListing(prompt.id)}>
           <Send />
-          {status === 'rejected' ? '重新申请上架' : '申请上架'}
+          {status === 'none' ? '申请上架' : '重新申请上架'}
         </ActionButton>
       )}
       {status !== 'approved' && (

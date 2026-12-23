@@ -11,7 +11,7 @@ export function ShareButton({
   title,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof LedgerButton>, 'id' | 'onClick'> & { id: number; title: string }) {
+}: Omit<React.ComponentProps<typeof LedgerButton>, 'id' | 'onClick'> & { id: string; title: string }) {
   const [copied, setCopied] = useState(false)
 
   async function share() {

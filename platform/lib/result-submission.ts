@@ -6,10 +6,14 @@ import { EFFORTS, MAX_HTML_BYTES, MAX_THUMBNAIL_BYTES } from '@/lib/constants'
 import { db } from '@/lib/db'
 import { models, prompts, results } from '@/lib/db/schema'
 import { createReview, runReview } from '@/lib/harness/run'
+import { PUBLIC_ID } from '@/lib/public-id'
 
 const durationPart = z.coerce.number().int().min(0)
 const resultSchema = z.object({
-  promptId: z.coerce.number().int().positive().max(2147483647),
+  // Older authenticated v1 scripts submit the integer returned by GET /prompts.
+  promptId: z.union([z.string().regex(PUBLIC_ID), z.coerce.number().int().positive().max(2147483647)], {
+    error: '请选择有效的提示词',
+  }),
   modelId: z.string().min(1, '请选择模型').max(50),
   minutes: durationPart.max(24 * 60).default(0),
   seconds: durationPart.max(59, '秒数需在 0-59 之间').default(0),
@@ -40,7 +44,7 @@ async function makeThumbnail(file: File) {
 export async function saveResult(userId: string, form: FormData) {
   const parsed = resultSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return fail(parsed.error.issues[0].message)
-  const { promptId, modelId, minutes, seconds, submitToPlatform, ...meta } = parsed.data
+  const { promptId: reference, modelId, minutes, seconds, submitToPlatform, ...meta } = parsed.data
   const durationSec = minutes * 60 + seconds
   if (durationSec <= 0) return fail('请填写执行用时')
 
@@ -51,12 +55,13 @@ export async function saveResult(userId: string, form: FormData) {
   if (Buffer.byteLength(html) > MAX_HTML_BYTES) return fail('HTML 内容不能超过 2 MB')
 
   const [prompt] = await db
-    .select({ ownerId: prompts.ownerId, status: prompts.platformStatus })
+    .select({ id: prompts.id, ownerId: prompts.ownerId, status: prompts.platformStatus })
     .from(prompts)
-    .where(eq(prompts.id, promptId))
+    .where(typeof reference === 'string' ? eq(prompts.publicId, reference) : eq(prompts.id, reference))
   const listed = prompt?.status === 'approved'
   if (!prompt || (!listed && prompt.ownerId !== userId)) return fail('提示词不存在')
   if (submitToPlatform && !listed) return fail('只有已上架的平台提示词才能提交平台结果')
+  const promptId = prompt.id
 
   const [model] = await db.select({ status: models.status }).from(models).where(eq(models.id, modelId))
   if (model?.status !== 'active') return fail('模型不可用，如需新模型请先提交新增申请')
@@ -72,14 +77,14 @@ export async function saveResult(userId: string, form: FormData) {
   }
 
   const status = submitToPlatform ? 'pending' : 'none'
-  const { id, reviewId } = await db.transaction(async (tx) => {
+  const { id, publicId, reviewId } = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(results)
       .values({ userId, promptId, modelId, html, thumbnail, durationSec, ...meta, platformStatus: status })
-      .returning({ id: results.id })
+      .returning({ id: results.id, publicId: results.publicId })
     const reviewId = submitToPlatform ? await createReview('result', row.id, userId, tx) : null
-    return { id: row.id, reviewId }
+    return { ...row, reviewId }
   })
   if (reviewId) after(() => runReview(reviewId))
-  return { ok: true as const, id, status }
+  return { ok: true as const, id, publicId, status }
 }

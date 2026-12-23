@@ -244,7 +244,7 @@ curl -H "$auth" "$api/results" \\
   -F "minutes=2" -F "seconds=30" -F "file=@result.html"`}
           />
           <p className="text-[12px] leading-relaxed text-text-dim">
-            从前两个接口获取提示词和模型 ID。可附加 thumbnail 截图、notes 备注；仅对已上架的提示词传入
+            PROMPT_ID 使用提示词的 publicId，MODEL_ID 使用模型的 id。可附加 thumbnail 截图、notes 备注；仅对已上架的提示词传入
             submitToPlatform=true 才会提交审核。
           </p>
         </div>

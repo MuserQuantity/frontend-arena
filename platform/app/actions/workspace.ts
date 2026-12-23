@@ -4,12 +4,21 @@ import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
+import { EDITABLE_PROMPT_STATUSES, OPEN_REVIEW_STATUSES } from '@/lib/constants'
 import { db } from '@/lib/db'
 import { modelRequests, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
 import { saveResult } from '@/lib/result-submission'
 import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
-import { applyTargetStatus, createReview, logEvent, ReviewLimitError, runReview } from '@/lib/harness/run'
+import {
+  applyTargetStatus,
+  createReview,
+  lockCurrentPrompt,
+  logEvent,
+  ReviewLimitError,
+  reviewTargetColumns,
+  runReview,
+} from '@/lib/harness/run'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
 
@@ -74,11 +83,16 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
           .from(prompts)
           .where(and(eq(prompts.id, input.id), eq(prompts.ownerId, viewer.id)))
           .limit(1)
+          .for('update')
         if (!existing) throw new UserFacingError('提示词不存在')
-        if (existing.status === 'approved' || existing.status === 'pending') {
+        if (!EDITABLE_PROMPT_STATUSES.includes(existing.status)) {
           throw new UserFacingError('已上架或审核中的提示词不能修改，请先撤回或联系管理员')
         }
-        await tx.update(prompts).set(values).where(eq(prompts.id, input.id))
+        // An admin may restore the previously public version, never a subsequent private edit.
+        await tx
+          .update(prompts)
+          .set({ ...values, platformStatus: 'none' })
+          .where(eq(prompts.id, input.id))
         promptId = input.id
       } else {
         const [row] = await tx
@@ -117,7 +131,7 @@ export async function requestPromptListing(promptId: number): Promise<ActionResu
           and(
             eq(prompts.id, promptId),
             eq(prompts.ownerId, viewer.id),
-            inArray(prompts.platformStatus, ['none', 'rejected']),
+            inArray(prompts.platformStatus, [...EDITABLE_PROMPT_STATUSES]),
           ),
         )
         .returning({ id: prompts.id })
@@ -135,27 +149,29 @@ export async function requestPromptListing(promptId: number): Promise<ActionResu
 export async function deletePrompt(promptId: number): Promise<ActionResult> {
   try {
     const viewer = await requireViewer()
-    const [existing] = await db
-      .select({ status: prompts.platformStatus })
-      .from(prompts)
-      .where(and(eq(prompts.id, promptId), eq(prompts.ownerId, viewer.id)))
-      .limit(1)
-    if (!existing) throw new UserFacingError('提示词不存在')
-    if (existing.status === 'approved') {
-      throw new UserFacingError('已上架的提示词需由管理员下架后才能删除')
-    }
-    await db
-      .update(reviews)
-      .set({ status: 'withdrawn', updatedAt: new Date() })
-      .where(
-        and(
-          eq(reviews.kind, 'prompt'),
-          eq(reviews.targetId, promptId),
-          inArray(reviews.status, ['queued', 'needs_human']),
-        ),
-      )
-    await db.delete(results).where(and(eq(results.promptId, promptId), eq(results.userId, viewer.id)))
-    await db.delete(prompts).where(and(eq(prompts.id, promptId), eq(prompts.ownerId, viewer.id)))
+    await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ status: prompts.platformStatus })
+        .from(prompts)
+        .where(and(eq(prompts.id, promptId), eq(prompts.ownerId, viewer.id)))
+        .for('update')
+      if (!existing) throw new UserFacingError('提示词不存在')
+      if (existing.status === 'approved') {
+        throw new UserFacingError('已上架的提示词需由管理员下架后才能删除')
+      }
+      await tx
+        .update(reviews)
+        .set({ status: 'withdrawn', updatedAt: new Date() })
+        .where(
+          and(
+            eq(reviews.kind, 'prompt'),
+            eq(reviews.targetId, promptId),
+            inArray(reviews.status, [...OPEN_REVIEW_STATUSES]),
+          ),
+        )
+      await tx.delete(results).where(and(eq(results.promptId, promptId), eq(results.userId, viewer.id)))
+      await tx.delete(prompts).where(and(eq(prompts.id, promptId), eq(prompts.ownerId, viewer.id)))
+    })
     refresh()
     return { ok: true, message: '提示词已删除' }
   } catch (error) {
@@ -240,20 +256,21 @@ export async function deleteResult(resultId: number): Promise<ActionResult> {
 export async function withdrawReview(reviewId: number): Promise<ActionResult> {
   try {
     const viewer = await requireViewer()
-    const [row] = await db
-      .update(reviews)
-      .set({ status: 'withdrawn', updatedAt: new Date() })
-      .where(
-        and(
-          eq(reviews.id, reviewId),
-          eq(reviews.userId, viewer.id),
-          inArray(reviews.status, ['queued', 'needs_human']),
-        ),
-      )
-      .returning({ kind: reviews.kind, targetId: reviews.targetId })
-    if (!row) throw new UserFacingError('当前状态不能撤回')
-    await applyTargetStatus(row.kind, row.targetId, 'withdrawn')
-    await logEvent(reviewId, viewer.id, 'withdrawn')
+    await db.transaction(async (tx) => {
+      const owned = and(eq(reviews.id, reviewId), eq(reviews.userId, viewer.id))
+      const [row] = await tx.select(reviewTargetColumns).from(reviews).where(owned)
+      if (!row || !['queued', 'needs_human'].includes(row.status)) throw new UserFacingError('当前状态不能撤回')
+      // Retire a stale application without withdrawing the user's newer submission.
+      const current = row.kind !== 'prompt' || (await lockCurrentPrompt(tx, row))
+      const [changed] = await tx
+        .update(reviews)
+        .set({ status: 'withdrawn', updatedAt: new Date() })
+        .where(and(owned, eq(reviews.status, row.status)))
+        .returning({ id: reviews.id })
+      if (!changed) throw new UserFacingError('审核状态已变化，请刷新后重试')
+      if (current) await applyTargetStatus(row.kind, row.targetId, 'withdrawn', tx)
+      await logEvent(reviewId, viewer.id, 'withdrawn', '', tx)
+    })
     refresh()
     return { ok: true, message: '已撤回' }
   } catch (error) {

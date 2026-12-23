@@ -3,13 +3,15 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, ChevronRight, Columns2, Info } from 'lucide-react'
-import type { BoardPrompt } from '@/lib/data'
+import type { BoardResult, PreviewPrompt } from '@/lib/data'
 import type { ResultView } from '@/lib/result-access'
 import { EFFORT_LABEL, SITE_NAME, type Effort } from '@/lib/constants'
 import { formatDate, formatDuration, formatLimit } from '@/lib/format'
+import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { LedgerButton } from '@/components/form-bits'
 import { EffortBadge, ModelIcon, OrbitSpinner, PlaceholderThumb, StatusPill } from '@/components/ledger'
+import { PromptText } from './board-data'
 import { PreviewModal } from './preview-modal'
 import { RenderFrame } from './render-frame'
 import { ShareButton } from './share-button'
@@ -18,20 +20,26 @@ import { usePreview } from './use-preview'
 export function ResultShareStage({
   result,
   shareTitle,
-  prompt,
+  runs,
 }: {
   result: ResultView
   shareTitle: string
-  /** The listed prompt with all its results, when there are others to compare. */
-  prompt?: BoardPrompt
+  runs?: BoardResult[]
 }) {
   const [details, setDetails] = useState(false)
+  const [showText, setShowText] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
+  const prompt: PreviewPrompt | undefined = runs && {
+    title: result.promptTitle,
+    timeLimitSec: result.timeLimitSec,
+    status: 'approved',
+    results: runs,
+  }
   const { preview, open, change, close } = usePreview(prompt, true)
 
   const duration = formatDuration(result.durationSec)
-  const over = result.durationSec > result.timeLimitSec
+  const over = result.timeLimitSec > 0 && result.durationSec > result.timeLimitSec
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stage">
@@ -66,6 +74,7 @@ export function ResultShareStage({
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <LedgerButton
+            aria-label="详情"
             aria-pressed={details}
             variant={details ? 'solid' : 'outline'}
             className="h-8 px-2.5 text-[12.5px]"
@@ -114,13 +123,13 @@ export function ResultShareStage({
               [
                 '生成用时 / 时限',
                 <span key="time" className={cn(over && 'text-destructive')}>
-                  {duration} / {formatLimit(result.timeLimitSec)}
+                  {duration} / {result.timeLimitSec ? formatLimit(result.timeLimitSec) : '—'}
                 </span>,
               ],
               ['思考强度', EFFORT_LABEL[result.effort as Effort] || result.effort || '—'],
               ['Harness', result.agent || '—'],
               ['Provider', result.provider || '—'],
-              ['提交者', `${result.authorName} · #${result.id}`],
+              ['提交者', `${result.authorName} · ${shortId(result.id)}`],
               ['提交时间', formatDate(result.createdAt)],
             ].map(([label, value]) => (
               <div key={String(label)} className="min-w-0">
@@ -135,28 +144,38 @@ export function ResultShareStage({
               <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">{result.notes}</p>
             </div>
           )}
-          <details className="group mt-3 border-t border-border pt-3">
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-medium text-text [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-3.5 text-text-dim transition-transform duration-200 group-open:rotate-90" />
-              提示词 · {result.promptTitle}
-              {result.promptCategory && (
-                <span className="ml-1 font-normal text-text-dim">({result.promptCategory})</span>
+          {(result.isPublic || result.promptBody) && (
+            <details
+              className="group mt-3 border-t border-border pt-3"
+              open={showText}
+              onToggle={(event) => setShowText(event.currentTarget.open)}
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-medium text-text [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-3.5 text-text-dim transition-transform duration-200 group-open:rotate-90" />
+                提示词 · {result.promptTitle}
+                {result.promptCategory && (
+                  <span className="ml-1 font-normal text-text-dim">({result.promptCategory})</span>
+                )}
+              </summary>
+              {result.promptSummary && result.promptSummary !== result.promptTitle && (
+                <p className="mt-2 text-[12.5px] text-text-muted">{result.promptSummary}</p>
               )}
-            </summary>
-            {result.promptSummary && result.promptSummary !== result.promptTitle && (
-              <p className="mt-2 text-[12.5px] text-text-muted">{result.promptSummary}</p>
-            )}
-            <pre className="mt-2 max-h-60 overflow-auto rounded-lg border border-border bg-surface/70 p-3.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-text-muted">
-              {result.promptBody}
-            </pre>
-          </details>
+              {showText && (
+                <PromptText
+                  id={result.promptId}
+                  initialBody={result.promptBody}
+                  className="mt-2 max-h-60 overflow-auto rounded-lg border border-border bg-surface/70 p-3.5 font-mono text-[12px] leading-relaxed break-words whitespace-pre-wrap text-text-muted"
+                />
+              )}
+            </details>
+          )}
         </div>
       )}
 
       <main className="relative min-h-0 flex-1 overflow-hidden bg-stage">
         {result.hasThumbnail && !thumbFailed ? (
           <img
-            src={`/thumbnail/${result.id}?format=jpg`}
+            src={`/thumbnail/${result.id}`}
             alt={shareTitle}
             width={640}
             height={400}

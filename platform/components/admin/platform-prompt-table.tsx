@@ -33,7 +33,8 @@ type PromptRow = {
   category: string
   timeLimitSec: number
   sortOrder: number
-  ownerName: string | null
+  ownerName: string
+  hasPersonalSpace: boolean
   resultCount: number
 }
 
@@ -105,7 +106,7 @@ export function PlatformPromptTable({ rows, maxTimeLimitSec }: { rows: PromptRow
                 时限
               </th>
               <th scope="col" className="hidden w-28 lg:table-cell">
-                提供者
+                提交者
               </th>
               <th scope="col" className="hidden w-16 lg:table-cell">
                 结果
@@ -142,7 +143,6 @@ function SortablePrompt({
     attributes: { roleDescription: '排序手柄' },
   })
   const limit = formatLimit(prompt.timeLimitSec)
-  const owner = prompt.ownerName ?? '平台'
   return (
     <tr
       ref={setNodeRef}
@@ -177,13 +177,13 @@ function SortablePrompt({
         <span className="mt-1 flex flex-wrap gap-x-2 text-[12px] text-text-dim lg:hidden">
           <span>{prompt.category}</span>
           <span>{limit}</span>
-          <span className="truncate">{owner}</span>
+          <span className="truncate">{prompt.ownerName}</span>
           <span>{prompt.resultCount} 份结果</span>
         </span>
       </td>
       <td className="hidden whitespace-nowrap lg:table-cell">{prompt.category}</td>
       <td className="hidden lg:table-cell">{limit}</td>
-      <td className="hidden truncate lg:table-cell">{owner}</td>
+      <td className="hidden truncate lg:table-cell" title={prompt.ownerName}>{prompt.ownerName}</td>
       <td className="tnum hidden font-mono text-text lg:table-cell">{prompt.resultCount}</td>
       <td className="max-sm:pr-2 max-sm:pl-0">
         <div inert={pending} className="flex justify-end sm:gap-1">
@@ -191,7 +191,11 @@ function SortablePrompt({
           <ConfirmAction
             action={setPromptListing.bind(null, prompt.id, false)}
             title={`下架「${prompt.title}」？`}
-            description="提示词与它的结果将不再公开展示，提交者仍可在个人空间看到。可随时重新上架。"
+            description={
+              prompt.hasPersonalSpace
+                ? `提示词和结果将停止公开展示。提示词仍保留在「${prompt.ownerName}」的个人空间。在提交者编辑或重新送审前，可从「已下架」中恢复。`
+                : '这条提示词没有关联的个人账号。下架后提示词和结果将停止公开展示，不会被删除。管理员可在「已下架」中重新上架。'
+            }
             confirmLabel="下架"
             variant="ghost"
             className="max-sm:size-10 max-sm:px-0"

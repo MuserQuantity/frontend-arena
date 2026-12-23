@@ -31,7 +31,8 @@ export const MODEL_FIELDS: FieldRow[] = [
 ]
 
 export const PROMPT_FIELDS: FieldRow[] = [
-  ['id', 'integer', '提交结果时填入 promptId，不是首页的题号。'],
+  ['publicId', 'string', '提示词的完整随机标识。提交结果时填入 promptId，不要用页面上的缩写或题号。'],
+  ['id', 'integer', '兼容旧脚本的数字编号，仅限带密钥提交使用，不能用于访问网页。'],
   ['title', 'string', '提示词标题。'],
   ['body', 'string', '发送给模型的完整提示词。'],
   ['category', 'string', `题目分类：${CATEGORIES.join('、')}。`],
@@ -40,7 +41,7 @@ export const PROMPT_FIELDS: FieldRow[] = [
 ]
 
 export const RESULT_FIELDS: FieldRow[] = [
-  ['promptId', 'integer · 必填', '提示词 ID，正整数，取自 GET /prompts。'],
+  ['promptId', 'string · 必填', '取自 GET /prompts 的 publicId；兼容原有整数 id。'],
   ['modelId', 'string · 必填', '启用模型的 ID，取自 GET /models，最长 50 个字符。'],
   ['agent', 'string · 必填', '使用的 Harness，例如 Codex CLI。最长 80 个字符。'],
   ['provider', 'string · 必填', '实际调用的服务商，例如 OpenRouter。最长 80 个字符。'],
@@ -76,7 +77,7 @@ export const ERROR_ROWS: FieldRow[] = [
   [
     '429',
     'Too Many Requests',
-    '送审次数达到上限，本次结果没有保存。请等待审核完成或稍后再试，也可以去掉 submitToPlatform 只保存个人结果。',
+    '读取过于频繁时，按 Retry-After 指示的秒数等待。若送审次数达到上限，本次结果没有保存；可稍后再试或只保存个人结果。',
   ],
 ]
 
@@ -107,8 +108,9 @@ const exampleModel: BoardModel = {
   releaseDate: '2026-12-21',
 }
 
-const examplePrompt: SubmitPrompt & { body: string } = {
+const examplePrompt: SubmitPrompt = {
   id: 4,
+  publicId: '06b4e6a8-e5a2-45b0-8124-79bf190a64c0',
   title: 'Realistic lava lamp simulation',
   body: '用单文件 HTML 实现交互式熔岩灯。',
   category: '物理与仿真',
@@ -126,13 +128,13 @@ printf '\\n'`,
   results: {
     curl: `curl -sS "${API_BASE_URL}/results" \\
   -H "Authorization: Bearer $ARENA_API_KEY" \\
-  -F 'promptId=4' -F 'modelId=opus-5-6' \\
+  -F 'promptId=${examplePrompt.publicId}' -F 'modelId=opus-5-6' \\
   -F 'agent=Codex CLI' -F 'provider=OpenRouter' \\
   -F 'effort=high' -F 'minutes=2' -F 'seconds=30' \\
   -F 'file=@result.html'`,
     python: `${pythonAuth}
 fields = {
-    "promptId": 4, "modelId": "opus-5-6",
+    "promptId": "${examplePrompt.publicId}", "modelId": "opus-5-6",
     "agent": "Codex CLI", "provider": "OpenRouter",
     "effort": "high", "minutes": 2, "seconds": 30,
 }
@@ -144,7 +146,7 @@ with open("result.html", "rb") as page:
     )
 response.raise_for_status()
 print(response.json())`,
-    response: '{ "ok": true, "id": 123, "status": "none" }',
+    response: '{ "ok": true, "id": 123, "publicId": "15959cef-21fd-4151-bddc-639fde9efb20", "status": "none" }',
   },
   unauthorized: '{ "error": "请提供有效的个人 API Key" }',
   invalid: '{ "ok": false, "error": "请填写执行用时" }',
@@ -169,7 +171,7 @@ export const API_MARKDOWN = `# ${SITE_NAME} API
 
 ## 调用流程
 
-1. \`GET /models\` 取得 \`modelId\`，\`GET /prompts\` 取得 \`promptId\` 和提示词正文 \`body\`。
+1. \`GET /models\` 取得 \`modelId\`，\`GET /prompts\` 按 \`publicId\` 匹配题目，将其作为 \`promptId\`，读取提示词正文 \`body\`。
 2. 用该模型按 \`body\` 生成一个单文件 HTML，并记录实际用时。
 3. \`POST /results\` 提交 HTML 和运行信息。默认只保存为个人结果，用户明确要求上架时才传 \`submitToPlatform=true\`。
 
@@ -187,7 +189,8 @@ ${code('json', EXAMPLES.models.response)}
 
 ## GET /prompts
 
-返回平台已上架的提示词和密钥所有者自己的提示词。无查询参数。
+返回平台已上架的提示词和密钥所有者自己的提示词。已知完整标识时，用
+\`GET /prompts?publicId={publicId}\` 只取一道题；格式正确但不存在或无权查看时返回空数组。
 
 ${table(FIELD_HEAD, PROMPT_FIELDS)}
 
@@ -214,6 +217,8 @@ ${code('python', EXAMPLES.results.python)}
 响应 201：
 
 ${code('json', EXAMPLES.results.response)}
+
+结果预览使用 \`${SITE_URL}/r/{publicId}\`，不接受数字 \`id\`。未公开的结果仍需提交者或管理员登录查看。
 
 \`status\` 为 \`none\` 表示已保存到个人空间，\`pending\` 表示已送审、尚未公开。每次成功提交都会新增一份结果。请求超时后不要直接重试，请用户先在 ${SITE_URL}/me?tab=results 确认是否已保存。
 

@@ -19,7 +19,7 @@ export const DEFAULT_OG_IMAGE = {
 } as const
 
 export type ResultShareInput = {
-  id: number
+  id: string
   promptTitle: string
   promptSummary: string
   promptCategory: string

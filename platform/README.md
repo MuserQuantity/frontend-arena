@@ -26,9 +26,19 @@ The numbers are in `lib/constants.ts`.
 
 ## Sharing
 
-Anyone can browse listed results without signing in. Each has a page at `/r/<id>`
-with a link preview, and the full-screen preview puts that address in the address
-bar. Unlisted results open only for their submitter and admins; others get a 404.
+Share `/r/<publicId>` using the result's full UUID. The preview, sandboxed HTML
+and thumbnails use the same stable identifier. Numeric URLs return 404 without
+redirecting. The number in the homepage directory is a position, not a record ID.
+
+Both the prompt and result must be approved for anonymous access. Otherwise
+only the result submitter and admins can open the result. Knowing a UUID is not
+authorization, and public links on the board can still be collected.
+
+Unlisting a prompt hides its results without deleting them. In Admin →
+平台提示词 → 已下架, admins can inspect and restore it with its approved results.
+This includes older `system` imports marked `none`, which have no personal
+workspace. User-owned prompts also stay in the owner's workspace. Editing or
+resubmitting one removes it from the admin recovery list.
 
 ## Personal API
 
@@ -60,12 +70,17 @@ curl -H "$auth" "$api/results" \
 
 The GET endpoints return `{data: [...]}`: active models (newest release
 first) and listed or personally owned prompts including `body` and `listed`.
+Use the prompt's `publicId` as `PROMPT_ID` and the model's `id` as `MODEL_ID`.
+`GET /prompts?publicId=<uuid>` fetches just one prompt and returns an empty
+array if it is missing or inaccessible. Existing scripts can still submit a
+numeric prompt `id` with their API key.
+
 POST a multipart form with Content-Length (5 MiB total). Supply `file` or
 `html` (2 MiB), a positive run time in minutes and seconds, `agent`,
 `provider`, and `effort` (default, none, minimal, low, medium, high, xhigh,
 max). Optional: `notes`, `thumbnail` (PNG/JPEG/WebP up to 2 MiB), and
 `submitToPlatform=true` to request review for a listed prompt. Returns
-201 with `{ok:true,id,status}` (`none` for personal, `pending` for review), or
+201 with `{ok:true,id,publicId,status}` (`none` for personal, `pending` for review), or
 429 without saving anything when the review limit is reached.
 
 ## Local
@@ -85,8 +100,12 @@ Without Resend, `pnpm dev` prints sign-in codes to the server log.
 
 The service builds `Dockerfile` (Next.js standalone output) and runs
 `scripts/migrate.mjs` before each start; the SQL files are idempotent.
+`010-public-ids.sql` backfills missing prompt and result UUIDs without changing
+existing IDs. Other deployment methods must run migrations before serving traffic.
 Health check: `/healthz`. Set the variables from `.env.example`, with
-`DATABASE_URL=${{Postgres.DATABASE_URL}}`. Keep one replica: the per-address
-resend cooldown lives in process memory.
+`DATABASE_URL=${{Postgres.DATABASE_URL}}`. Keep one replica: the sign-in resend
+cooldown and the per-IP read limits in `proxy.ts` live in process memory.
+The trusted proxy must overwrite `X-Real-IP`; requests without a valid address
+share one fallback bucket per resource type. On 429, respect `Retry-After` when set.
 
 Deploy from this directory with `railway up --service web`.

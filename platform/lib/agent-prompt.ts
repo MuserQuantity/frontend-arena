@@ -30,7 +30,7 @@ export function formatAgentTask(prompt: AgentPrompt): string {
   const title = prompt.title.trim()
   const summary = prompt.summary.trim()
   const withSummary = summary && summary !== title ? `${title} — ${summary}` : title
-  return `#${prompt.id}（promptId: ${prompt.id}）${withSummary}（分类：${prompt.category}，限时：${formatLimit(prompt.timeLimitSec)}）`
+  return `${withSummary}（promptId: ${prompt.id}，分类：${prompt.category}，限时：${formatLimit(prompt.timeLimitSec)}）`
 }
 
 /** Build the ready-to-paste prompt for coding agents (Claude Code, Codex CLI, Cursor, etc.). */
@@ -50,6 +50,7 @@ export function buildAgentPrompt(input: AgentPromptInput, options: { maskKey?: b
   const lines = [
     `请参考文档：${AGENT_DOCS_URL}（Markdown：${AGENT_DOCS_MD_URL}），`,
     `执行任务：${taskLine}`,
+    ...(input.prompt ? [`仅读取本题：GET ${API_BASE_URL}/prompts?publicId=${input.prompt.id}`] : []),
     `API Key是：${keyLine}`,
     `当前使用的模型是：${modelLine}`,
     `思考强度为：${effortLine}`,

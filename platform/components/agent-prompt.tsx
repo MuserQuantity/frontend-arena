@@ -16,6 +16,7 @@ import {
 } from '@/lib/constants'
 import type { AgentPrompt, BoardModel } from '@/lib/data'
 import { formatLimit } from '@/lib/format'
+import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { Field, LedgerButton } from '@/components/form-bits'
 import { ModelIcon } from '@/components/ledger'
@@ -43,7 +44,7 @@ type PromptOption = SearchOption & { prompt: AgentPrompt }
 type ModelOption = SearchOption & { model: BoardModel }
 
 type BuilderDraft = {
-  promptId: number | null
+  promptId: string | null
   modelId: string | null
   effort: Effort | ''
   apiKey: string
@@ -310,9 +311,9 @@ function BuilderContent({
     const toOption = (p: AgentPrompt): PromptOption => {
       const meta = getCategoryMeta(p.category)
       return {
-        value: String(p.id),
+        value: p.id,
         label: p.title,
-        keywords: `#${p.id} ${p.id} ${p.summary} ${p.category} ${meta ? `${meta.group} ${meta.keywords}` : ''}`,
+        keywords: `${shortId(p.id)} ${p.id} ${p.summary} ${p.category} ${meta ? `${meta.group} ${meta.keywords}` : ''}`,
         prompt: p,
       }
     }
@@ -378,8 +379,8 @@ function BuilderContent({
             selectedPrompt ? (
               <span className="flex flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <code className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
-                    promptId: {selectedPrompt.id}
+                  <code title={selectedPrompt.id} className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
+                    {shortId(selectedPrompt.id)}
                   </code>
                   <span>·</span>
                   <span className="whitespace-nowrap">{selectedPrompt.category}</span>
@@ -413,7 +414,7 @@ function BuilderContent({
               return (
                 <span className="flex flex-col gap-0.5">
                   <span className="flex items-baseline gap-2">
-                    <span className="tnum shrink-0 font-mono text-[11.5px] text-text-dim">#{o.prompt.id}</span>
+                    <span className="tnum shrink-0 font-mono text-[11.5px] text-text-dim">{shortId(o.prompt.id)}</span>
                     <span className="truncate font-medium text-text">{o.label}</span>
                   </span>
                   {distinctSummary && <span className="truncate text-[11.5px] text-text-muted">{summary}</span>}
@@ -678,7 +679,7 @@ function BuilderContent({
                 layout === 'dialog' ? 'sm:inline' : 'xl:inline',
               )}
             >
-              #{selectedPrompt.id}
+              {shortId(selectedPrompt.id)}
             </span>
           )}
           {selectedModel && (
@@ -760,7 +761,7 @@ export function AgentPromptBuilder({
 }: {
   prompts: AgentPrompt[]
   models: BoardModel[]
-  initialPromptId?: number | null
+  initialPromptId?: string | null
   initialModelId?: string | null
   signedIn?: boolean
   keyInfo?: AgentKeyInfo
@@ -908,7 +909,7 @@ export function AgentPromptBuilder({
 }
 
 type AgentPromptContextValue = {
-  openWith: (promptId?: number | null) => void
+  openWith: (promptId?: string | null) => void
 }
 
 const AgentPromptContext = createContext<AgentPromptContextValue | null>(null)
@@ -1011,7 +1012,7 @@ export function AgentPromptProvider({
   }, [own.ownKey])
 
   const openWith = useCallback(
-    (promptId?: number | null) => {
+    (promptId?: string | null) => {
       if (promptId !== undefined) {
         const match = promptId != null ? prompts.find((p) => p.id === promptId) : undefined
         setDraft((prev) => ({
@@ -1118,7 +1119,7 @@ export function AgentPromptTrigger({
   label = '让 AI 跑',
   className,
 }: {
-  promptId?: number
+  promptId?: string
   variant?: 'solid' | 'outline' | 'ghost'
   label?: string
   className?: string

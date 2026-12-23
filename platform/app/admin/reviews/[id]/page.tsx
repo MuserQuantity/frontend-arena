@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { asc, eq, inArray, sql } from 'drizzle-orm'
 import { ArrowLeft, ArrowUpRight, Bot, Check, ChevronRight, Minus, X } from 'lucide-react'
+import { privatePromptDraft, reviewPromptTitle } from '@/lib/data'
 import { db } from '@/lib/db'
 import {
   modelRequests,
@@ -80,11 +81,12 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
 
   let target: React.ReactNode = <p className="text-[13px] text-text-dim">提交对象已被删除。</p>
   let modelDraft: ModelDraft | undefined
+  let inactivePrompt = false
 
   if (review.kind === 'result') {
     const [r] = await db
       .select({
-        id: results.id,
+        id: results.publicId,
         durationSec: results.durationSec,
         effort: results.effort,
         agent: results.agent,
@@ -95,9 +97,9 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
         hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
         modelName: models.name,
         modelId: results.modelId,
-        promptTitle: prompts.title,
-        promptBody: prompts.body,
-        timeLimitSec: prompts.timeLimitSec,
+        promptTitle: reviewPromptTitle,
+        promptBody: sql<string | null>`case when not ${privatePromptDraft} then ${prompts.body} end`,
+        timeLimitSec: sql<number | null>`case when not ${privatePromptDraft} then ${prompts.timeLimitSec} end`,
       })
       .from(results)
       .innerJoin(prompts, eq(prompts.id, results.promptId))
@@ -105,7 +107,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
       .where(eq(results.id, review.targetId))
       .limit(1)
     if (r) {
-      const over = r.durationSec > r.timeLimitSec
+      const over = r.timeLimitSec != null && r.durationSec > r.timeLimitSec
       target = (
         <div className="flex flex-col gap-5">
           <div className="panel overflow-hidden shadow-lift">
@@ -132,7 +134,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
               [
                 '用时 / 时限',
                 <span key="time" className={cn(over && 'text-destructive')}>
-                  {formatDuration(r.durationSec)} / {formatLimit(r.timeLimitSec)}
+                  {formatDuration(r.durationSec)} / {r.timeLimitSec == null ? '—' : formatLimit(r.timeLimitSec)}
                 </span>,
               ],
               ['思考强度', r.effort && (EFFORT_LABEL[r.effort as Effort] ?? r.effort)],
@@ -169,7 +171,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
               提示词 · {r.promptTitle}
             </summary>
             <pre className="whitespace-pre-wrap border-t border-border bg-surface/70 px-5 py-4 font-mono text-[12.5px] leading-[1.75] text-text-muted">
-              {r.promptBody}
+              {r.promptBody ?? '提示词已转为个人草稿，当前内容不属于这次审核。'}
             </pre>
           </details>
         </div>
@@ -177,7 +179,10 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
     }
   } else if (review.kind === 'prompt') {
     const [p] = await db.select().from(prompts).where(eq(prompts.id, review.targetId)).limit(1)
-    if (p) {
+    inactivePrompt = !p || p.platformStatus === 'none' || p.platformStatus === 'unlisted'
+    if (p?.platformStatus === 'none' && p.ownerId !== 'system') {
+      target = <p className="text-[13px] text-text-dim">提示词已转为个人草稿，当前内容不属于这次审核。</p>
+    } else if (p) {
       target = (
         <div className="flex flex-col gap-5">
           <article className="panel overflow-hidden">
@@ -305,7 +310,14 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
                 {review.reviewNote ? `：${review.reviewNote}` : ''}
               </p>
             )}
-            <DecisionPanel reviewId={review.id} kind={review.kind} status={review.status} modelDraft={modelDraft} />
+            {inactivePrompt ? (
+              <p className="text-[13px] text-text-muted">
+                此审核单已失效。恢复已下架的提示词请前往
+                <Link className="ml-1 text-brand" href="/admin/prompts?status=unlisted">平台提示词 · 已下架</Link>。
+              </p>
+            ) : (
+              <DecisionPanel reviewId={review.id} kind={review.kind} status={review.status} modelDraft={modelDraft} />
+            )}
           </section>
 
           <section className="panel flex flex-col gap-4 p-5">

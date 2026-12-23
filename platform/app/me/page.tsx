@@ -88,7 +88,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
                   <PromptRowActions
                     key={p.id}
                     prompt={{
-                      id: p.id,
+                      id: p.internalId,
                       title: p.title,
                       summary: p.summary,
                       body: p.body,

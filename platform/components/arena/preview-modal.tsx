@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Columns2, Info, Rows2, X } from 'lucide-react'
-import type { BoardPrompt, BoardResult } from '@/lib/data'
+import type { BoardResult, PreviewPrompt } from '@/lib/data'
 import { EFFORT_LABEL, PLATFORM_STATUS_LABEL, type Effort } from '@/lib/constants'
 import { formatDate, formatDuration, formatLimit } from '@/lib/format'
+import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { LedgerButton, Segmented } from '@/components/form-bits'
 import { EffortBadge, ModelIcon, OrbitSpinner, StatusPill, platformTone } from '@/components/ledger'
@@ -18,16 +19,16 @@ import { ShareButton } from './share-button'
 export const PREVIEW_STAGE = 'result-stage'
 
 type Props = {
-  prompt: BoardPrompt
-  initialId: number
+  prompt: PreviewPrompt
+  initialId: string
   compare: boolean
   showStatus: boolean
   /** Another result took the first pane. */
-  onChange: (id: number) => void
+  onChange: (id: string) => void
   onClose: () => void
 }
 
-function nextResult(runs: BoardResult[], current: number, dir: number, exclude?: number) {
+function nextResult(runs: BoardResult[], current: string, dir: number, exclude?: string) {
   const choices = runs.filter((r) => r.id !== exclude)
   const index = choices.findIndex((r) => r.id === current)
   return choices[(index + dir + choices.length) % choices.length]
@@ -45,7 +46,7 @@ export function PreviewModal({ prompt, initialId, compare, showStatus, onChange,
   const second = runs.find((r) => r.id === secondId && r.id !== first?.id)
   if (!first) return null
 
-  function showFirst(id: number) {
+  function showFirst(id: string) {
     setFirstId(id)
     onChange(id)
   }
@@ -141,20 +142,20 @@ export function PreviewModal({ prompt, initialId, compare, showStatus, onChange,
 }
 
 type PaneProps = {
-  prompt: BoardPrompt
+  prompt: PreviewPrompt
   run: BoardResult
   other?: BoardResult
   label: string
   details: boolean
   showStatus: boolean
-  onChange: (id: number) => void
+  onChange: (id: string) => void
 }
 
 function Pane({ prompt, run, other, label, details, showStatus, onChange }: PaneProps) {
   const { results, timeLimitSec } = prompt
   const duration = formatDuration(run.durationSec)
   const step = (dir: number) => onChange(nextResult(results, run.id, dir, other?.id).id)
-  const title = `${run.model.name} #${run.id} · ${prompt.title}`
+  const title = `${run.model.name} ${shortId(run.id)} · ${prompt.title}`
 
   return (
     <section
@@ -185,7 +186,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
                     {duration} ·{' '}
                   </span>
                 )}
-                {[run.agent, run.provider, run.authorName, `#${run.id}`].filter(Boolean).join(' · ')}
+                {[run.agent, run.provider, run.authorName, shortId(run.id)].filter(Boolean).join(' · ')}
               </span>
             </span>
           </SelectTrigger>
@@ -204,7 +205,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
                       <EffortBadge effort={r.effort} />
                     </span>
                     <span className="truncate text-[11.5px] text-text-dim">
-                      {r.authorName} · #{r.id}
+                      {r.authorName} · {shortId(r.id)}
                     </span>
                   </span>
                 </span>

@@ -5,19 +5,13 @@ import { SiteFooter } from '@/components/site-footer'
 import { Hero } from '@/components/arena/hero'
 import { CategoryFilter } from '@/components/arena/category-filter'
 import { TaskIndex } from '@/components/arena/task-index'
-import { ArenaBoard } from '@/components/arena/arena-board'
+import { PlatformBoard } from '@/components/arena/arena-board'
 import { AgentPromptProvider, AgentPromptTrigger } from '@/components/agent-prompt'
 import { EmptyState } from '@/components/ledger'
 import { SubmitResultDialog } from '@/components/workspace/result-dialog'
 import { getKeyInfo } from '@/lib/api-key'
-import {
-  getActiveModels,
-  getAgentPrompts,
-  getPlatformBoard,
-  getPlatformCategoryCounts,
-  getPlatformResultCount,
-} from '@/lib/data'
-import { resolveCategory } from '@/lib/constants'
+import { getActiveModels, getAgentPrompts, getPlatformIndex, getPlatformResults } from '@/lib/data'
+import { BOARD_BATCH_SIZE, resolveCategory } from '@/lib/constants'
 import { getViewer } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
@@ -28,21 +22,27 @@ export default async function OverviewPage({
 }: {
   searchParams: Promise<{ category?: string }>
 }) {
-  const { category } = await searchParams
-  const [viewer, models, counts, resultCount] = await Promise.all([
+  const [{ category }, viewer, models, catalog] = await Promise.all([
+    searchParams,
     getViewer(),
     getActiveModels(),
-    getPlatformCategoryCounts(),
-    getPlatformResultCount(),
+    getPlatformIndex(),
   ])
-  const resolvedCategory = category ? (counts[category] ? category : resolveCategory(category)) : undefined
-  const activeCategory = resolvedCategory && counts[resolvedCategory] ? resolvedCategory : undefined
-  const [board, agentPrompts, keyInfo] = await Promise.all([
-    getPlatformBoard({ category: activeCategory }),
-    getAgentPrompts(viewer?.id),
+  const counts: Record<string, number> = {}
+  let resultCount = 0
+  for (const prompt of catalog) {
+    counts[prompt.category] = (counts[prompt.category] ?? 0) + 1
+    resultCount += prompt.resultCount
+  }
+  const requested = typeof category === 'string' ? category : ''
+  const resolved = Object.hasOwn(counts, requested) ? requested : resolveCategory(requested)
+  const activeCategory = resolved && Object.hasOwn(counts, resolved) ? resolved : undefined
+  const board = activeCategory ? catalog.filter((p) => p.category === activeCategory) : catalog
+  const [initialResults, agentPrompts, keyInfo] = await Promise.all([
+    getPlatformResults(board.slice(0, BOARD_BATCH_SIZE).map((p) => p.id)),
+    viewer ? getAgentPrompts(viewer.id) : catalog,
     viewer ? getKeyInfo(viewer.id) : null,
   ])
-  const promptCount = Object.values(counts).reduce((a, b) => a + b, 0)
 
   return (
     <div className="@container">
@@ -54,7 +54,7 @@ export default async function OverviewPage({
         keyInfo={keyInfo ? { suffix: keyInfo.suffix, stored: keyInfo.stored } : null}
       >
         <main className="container">
-          <Hero models={models} promptCount={promptCount} resultCount={resultCount} />
+          <Hero models={models} promptCount={catalog.length} resultCount={resultCount} />
 
           <div className="panel mb-10 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:py-3.5 sm:pl-5">
             <p className="text-pretty text-[13.5px] leading-relaxed text-text-muted">
@@ -72,12 +72,12 @@ export default async function OverviewPage({
             </div>
           </div>
 
-          {promptCount > 0 && <CategoryFilter counts={counts} active={activeCategory} />}
-          <TaskIndex items={board.map((p) => ({ id: p.id, title: p.title }))} />
+          {catalog.length > 0 && <CategoryFilter counts={counts} active={activeCategory} />}
+          <TaskIndex items={board} />
 
           {board.length ? (
             <div className="mt-6 mb-10 border-t border-border">
-              <ArenaBoard prompts={board} />
+              <PlatformBoard prompts={board} initialResults={initialResults} />
             </div>
           ) : (
             <div className="mb-16">

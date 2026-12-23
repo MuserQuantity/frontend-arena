@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { FileCode2, ImagePlus, Plus, Rocket, Upload, X } from 'lucide-react'
 import { submitResult } from '@/app/actions/workspace'
-import type { BoardModel, SubmitPrompt } from '@/lib/data'
+import type { AgentPrompt, BoardModel } from '@/lib/data'
 import {
   EFFORTS,
   EFFORT_LABEL,
@@ -26,7 +26,7 @@ import { Meter, ModelIcon } from '@/components/ledger'
 
 const THUMBNAIL_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
-type PromptOption = SearchOption & { prompt: SubmitPrompt }
+type PromptOption = SearchOption & { prompt: AgentPrompt }
 type ModelOption = SearchOption & { model: BoardModel }
 
 /** "提交结果" button and dialog: pick a prompt and a model by keyword, then upload. */
@@ -35,7 +35,7 @@ export function SubmitResultDialog({
   models,
   variant = 'solid',
 }: {
-  prompts: SubmitPrompt[]
+  prompts: AgentPrompt[]
   models: BoardModel[]
   variant?: 'solid' | 'outline'
 }) {
@@ -60,7 +60,7 @@ function ResultForm({
   models,
   onDone,
 }: {
-  prompts: SubmitPrompt[]
+  prompts: AgentPrompt[]
   models: BoardModel[]
   onDone: () => void
 }) {
@@ -74,10 +74,10 @@ function ResultForm({
   const [seconds, setSeconds] = useState('')
 
   const promptGroups = useMemo<SearchGroup<PromptOption>[]>(() => {
-    const option = (p: SubmitPrompt): PromptOption => {
+    const option = (p: AgentPrompt): PromptOption => {
       const meta = getCategoryMeta(p.category)
       return {
-        value: String(p.id),
+        value: p.id,
         label: p.title,
         keywords: meta ? `${p.category} ${meta.group} ${meta.keywords}` : p.category,
         prompt: p,

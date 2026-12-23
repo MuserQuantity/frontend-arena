@@ -205,7 +205,9 @@ export const PROVIDER_SUGGESTIONS = [
   'Azure OpenAI',
 ]
 
-export type PlatformStatus = 'none' | 'pending' | 'approved' | 'rejected'
+export type PlatformStatus = 'none' | 'pending' | 'approved' | 'rejected' | 'unlisted'
+
+export const EDITABLE_PROMPT_STATUSES: readonly string[] = ['none', 'rejected', 'unlisted'] satisfies PlatformStatus[]
 
 export type ReviewStatus =
   | 'queued'
@@ -224,11 +226,20 @@ export const OPEN_REVIEW_STATUSES: readonly string[] = ['queued', 'ai_reviewing'
 export const MAX_OPEN_REVIEWS = 10
 export const MAX_DAILY_REVIEWS = 30
 
+/** Prompt rows per request, both on first paint and when scrolling. */
+export const BOARD_BATCH_SIZE = 3
+
 export const PLATFORM_STATUS_LABEL: Record<PlatformStatus, string> = {
   none: '个人',
   pending: '审核中',
   approved: '已上架',
   rejected: '未通过',
+  unlisted: '已下架',
+}
+
+/** An approved result keeps its approval, but isn't listed while its prompt is hidden. */
+export function resultDisplayStatus(status: PlatformStatus, promptStatus: string): PlatformStatus {
+  return status === 'approved' && promptStatus !== 'approved' ? 'unlisted' : status
 }
 
 export const MODEL_REQUEST_STATUS_LABEL: Record<string, string> = {

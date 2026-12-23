@@ -5,7 +5,7 @@ export function taskAnchorId(index: number) {
   return `task-${pad2(index + 1)}`
 }
 
-export function TaskIndex({ items }: { items: { id: number; title: string }[] }) {
+export function TaskIndex({ items }: { items: { id: string; title: string }[] }) {
   if (items.length < 2) return null
   return (
     <nav aria-label="提示词目录" className="mt-3">

@@ -123,9 +123,8 @@ export default async function ApiDocsPage({
     getAgentPrompts(viewer?.id),
     viewer ? getKeyInfo(viewer.id) : null,
   ])
-  const parsedPrompt = promptParam ? Number(promptParam) : NaN
-  const initialPromptId = Number.isInteger(parsedPrompt) && parsedPrompt > 0 ? parsedPrompt : null
-  const initialModelId = modelParam?.trim() || null
+  const initialPromptId = typeof promptParam === 'string' ? promptParam : null
+  const initialModelId = typeof modelParam === 'string' ? modelParam.trim() : null
 
   return (
     <>
@@ -231,8 +230,8 @@ export default async function ApiDocsPage({
           <div className="min-w-0">
             <Endpoint method="GET" path="prompts" title="读取提示词" />
             <p>
-              无需查询参数。<code>data</code>{' '}
-              数组包含平台已上架的提示词和你自己的提示词，不包含其他人的私有提示词。示例正文已简化。
+              默认返回平台已上架的提示词和你自己的提示词。已知完整标识时，使用
+              <code> ?publicId=&#123;publicId&#125; </code>只取一道题。不存在或无权查看时，<code>data</code> 为空数组。
             </p>
             <Fields rows={PROMPT_FIELDS} />
           </div>
@@ -259,7 +258,8 @@ export default async function ApiDocsPage({
             </p>
             <CodeSample label="201 Created · JSON" code={EXAMPLES.results.response} />
             <p>
-              <code>ok</code> 为 <code>true</code> 表示创建成功，<code>id</code> 是新结果的整数 ID。<code>status</code>{' '}
+              <code>ok</code> 为 <code>true</code> 表示创建成功。预览地址使用 <code>/r/&#123;publicId&#125;</code>，
+              不能使用整数 <code>id</code>。<code>status</code>{' '}
               为 <code>none</code> 表示已保存到
               <a className={linkStyle} href="/me?tab=results">
                 我的结果

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
-import { CATEGORIES, type PlatformStatus } from '@/lib/constants'
+import { resultDisplayStatus, type PlatformStatus } from '@/lib/constants'
 
 export type BoardModel = {
   id: string
@@ -13,7 +13,7 @@ export type BoardModel = {
 }
 
 export type BoardResult = {
-  id: number
+  id: string
   model: Pick<BoardModel, 'id' | 'name' | 'color' | 'icon'>
   hasThumbnail: boolean
   durationSec: number
@@ -27,10 +27,10 @@ export type BoardResult = {
 }
 
 export type BoardPrompt = {
-  id: number
+  id: string
   title: string
   summary: string
-  body: string
+  body?: string
   category: string
   timeLimitSec: number
   status: PlatformStatus
@@ -38,9 +38,17 @@ export type BoardPrompt = {
   results: BoardResult[]
 }
 
+export type PreviewPrompt = Pick<BoardPrompt, 'title' | 'timeLimitSec' | 'status' | 'results'>
+export type ListedPrompt = Omit<BoardPrompt, 'body' | 'results'> & {
+  resultCount: number
+  repeatedModels: boolean
+  listed: true
+}
+export type BoardResults = Record<string, BoardResult[]>
+
 const resultColumns = {
-  id: results.id,
-  promptId: results.promptId,
+  id: results.publicId,
+  promptId: prompts.publicId,
   model: { id: models.id, name: models.name, color: models.color, icon: models.icon },
   hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
   durationSec: results.durationSec,
@@ -54,17 +62,16 @@ const resultColumns = {
 }
 
 type ResultRow = Omit<BoardResult, 'status' | 'createdAt' | 'authorName'> & {
-  promptId: number
+  promptId: string
   status: string
   createdAt: Date
   authorName: string | null
 }
 
-function resultsByPrompt(rows: ResultRow[]) {
-  const byPrompt = new Map<number, BoardResult[]>()
+function resultsByPrompt(rows: ResultRow[]): BoardResults {
+  const byPrompt: BoardResults = {}
   for (const { promptId, ...r } of rows) {
-    let group = byPrompt.get(promptId)
-    if (!group) byPrompt.set(promptId, (group = []))
+    const group = (byPrompt[promptId] ??= [])
     group.push({
       ...r,
       status: r.status as PlatformStatus,
@@ -83,6 +90,16 @@ const modelOrder = [
   asc(models.id),
 ]
 
+// Older unlist actions wrote 'none'. Only the system owner has no private drafts.
+export const unlistedPromptFilter = or(
+  eq(prompts.platformStatus, 'unlisted'),
+  and(eq(prompts.ownerId, 'system'), eq(prompts.platformStatus, 'none')),
+)
+
+// Reviews reference a live prompt, not a snapshot. Do not show later personal edits in history.
+export const privatePromptDraft = sql<boolean>`(${prompts.platformStatus} = 'none' and ${prompts.ownerId} <> 'system')`
+export const reviewPromptTitle = sql<string>`case when ${privatePromptDraft} then '未公开提示词' else ${prompts.title} end`
+
 export async function getActiveModels(): Promise<BoardModel[]> {
   return db
     .select({
@@ -98,86 +115,48 @@ export async function getActiveModels(): Promise<BoardModel[]> {
     .orderBy(...modelOrder)
 }
 
-export async function getPlatformBoard(filter: { category?: string; promptId?: number } = {}): Promise<BoardPrompt[]> {
-  const promptRows = await db
+/** Navigation, filters and totals share one lightweight catalog, without prompt bodies or result URLs. */
+export async function getPlatformIndex(): Promise<ListedPrompt[]> {
+  const rows = await db
     .select({
-      id: prompts.id,
+      id: prompts.publicId,
       title: prompts.title,
       summary: prompts.summary,
-      body: prompts.body,
       category: prompts.category,
       timeLimitSec: prompts.timeLimitSec,
-      status: prompts.platformStatus,
       ownerName: user.name,
+      resultCount: sql<number>`count(${models.id})::int`,
+      repeatedModels: sql<boolean>`count(distinct ${models.id}) < count(${models.id})`,
     })
     .from(prompts)
     .leftJoin(user, eq(user.id, prompts.ownerId))
-    .where(
-      and(
-        eq(prompts.platformStatus, 'approved'),
-        filter.category ? eq(prompts.category, filter.category) : undefined,
-        filter.promptId ? eq(prompts.id, filter.promptId) : undefined,
-      ),
-    )
+    .leftJoin(results, and(eq(results.promptId, prompts.id), eq(results.platformStatus, 'approved')))
+    .leftJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
+    .where(eq(prompts.platformStatus, 'approved'))
+    .groupBy(prompts.id, user.name)
     .orderBy(asc(prompts.sortOrder), asc(prompts.id))
+  return rows.map((p) => ({ ...p, status: 'approved', listed: true, ownerName: p.ownerName ?? '平台' }))
+}
 
-  if (!promptRows.length) return []
-
-  const resultRows = await db
+export async function getPlatformResults(promptIds: string[]): Promise<BoardResults> {
+  if (!promptIds.length) return {}
+  const rows = await db
     .select(resultColumns)
     .from(results)
+    .innerJoin(prompts, and(eq(prompts.id, results.promptId), eq(prompts.platformStatus, 'approved')))
     .innerJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
     .leftJoin(user, eq(user.id, results.userId))
-    .where(
-      and(
-        eq(results.platformStatus, 'approved'),
-        inArray(
-          results.promptId,
-          promptRows.map((p) => p.id),
-        ),
-      ),
-    )
+    .where(and(eq(results.platformStatus, 'approved'), inArray(prompts.publicId, promptIds)))
     .orderBy(desc(results.createdAt), desc(results.id))
-
-  const byPrompt = resultsByPrompt(resultRows)
-  return promptRows.map((p) => ({
-    ...p,
-    status: p.status as PlatformStatus,
-    ownerName: p.ownerName ?? '平台',
-    results: byPrompt.get(p.id) ?? [],
-  }))
-}
-
-export async function getPlatformCategoryCounts() {
-  const rows = await db
-    .select({ category: prompts.category, count: sql<number>`count(*)::int` })
-    .from(prompts)
-    .where(eq(prompts.platformStatus, 'approved'))
-    .groupBy(prompts.category)
-  const order = new Map<string, number>(CATEGORIES.map((c, i) => [c, i]))
-  rows.sort((a, b) => {
-    const ai = order.get(a.category) ?? Number.MAX_SAFE_INTEGER
-    const bi = order.get(b.category) ?? Number.MAX_SAFE_INTEGER
-    return ai - bi || a.category.localeCompare(b.category, 'zh-CN')
-  })
-  return Object.fromEntries(rows.map((r) => [r.category, r.count])) as Record<string, number>
-}
-
-export async function getPlatformResultCount() {
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(results)
-    .innerJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
-    .innerJoin(prompts, eq(prompts.id, results.promptId))
-    .where(and(eq(results.platformStatus, 'approved'), eq(prompts.platformStatus, 'approved')))
-  return row?.count ?? 0
+  return resultsByPrompt(rows)
 }
 
 /** The signed-in user's own prompts and submissions, including unlisted runs. */
-export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
+export async function getPersonalBoard(userId: string) {
   const promptRows = await db
     .select({
-      id: prompts.id,
+      internalId: prompts.id,
+      id: prompts.publicId,
       title: prompts.title,
       summary: prompts.summary,
       body: prompts.body,
@@ -192,40 +171,39 @@ export async function getPersonalBoard(userId: string): Promise<BoardPrompt[]> {
   const resultRows = await db
     .select(resultColumns)
     .from(results)
+    .innerJoin(prompts, eq(prompts.id, results.promptId))
     .innerJoin(models, eq(models.id, results.modelId))
     .leftJoin(user, eq(user.id, results.userId))
-    .where(
-      and(
-        eq(results.userId, userId),
-        inArray(
-          results.promptId,
-          promptRows.map((p) => p.id),
-        ),
-      ),
-    )
+    .where(and(eq(results.userId, userId), eq(prompts.ownerId, userId)))
     .orderBy(desc(results.createdAt), desc(results.id))
   const byPrompt = resultsByPrompt(resultRows)
   return promptRows.map((p) => ({
     ...p,
     status: p.status as PlatformStatus,
     ownerName: '我',
-    results: byPrompt.get(p.id) ?? [],
+    results: (byPrompt[p.id] ?? []).map((r) => ({ ...r, status: resultDisplayStatus(r.status, p.status) })),
   }))
 }
 
-/** Prompts the user can submit results for: platform prompts and their own. */
-export async function getSubmitPrompts(userId: string, includeBody = false) {
+/** Only the authenticated v1 API accepts or returns legacy prompt numbers. */
+export async function getSubmitPrompts(userId: string, publicId?: string) {
   const rows = await db
     .select({
       id: prompts.id,
+      publicId: prompts.publicId,
       title: prompts.title,
-      ...(includeBody && { body: prompts.body }),
+      body: prompts.body,
       category: prompts.category,
       timeLimitSec: prompts.timeLimitSec,
       status: prompts.platformStatus,
     })
     .from(prompts)
-    .where(or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, userId)))
+    .where(
+      and(
+        or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, userId)),
+        publicId ? eq(prompts.publicId, publicId) : undefined,
+      ),
+    )
     .orderBy(
       asc(prompts.sortOrder),
       sql`case when ${prompts.platformStatus} = 'approved' then ${prompts.id} end`,
@@ -237,7 +215,7 @@ export async function getSubmitPrompts(userId: string, includeBody = false) {
 export type SubmitPrompt = Awaited<ReturnType<typeof getSubmitPrompts>>[number]
 
 export type AgentPrompt = {
-  id: number
+  id: string
   title: string
   summary: string
   category: string
@@ -249,7 +227,7 @@ export type AgentPrompt = {
 export async function getAgentPrompts(userId?: string | null): Promise<AgentPrompt[]> {
   const rows = await db
     .select({
-      id: prompts.id,
+      id: prompts.publicId,
       title: prompts.title,
       summary: prompts.summary,
       category: prompts.category,
@@ -292,14 +270,18 @@ export async function getModelsWithMeta() {
     .orderBy(...modelOrder)
 }
 
+// A result can outlive the listed version of someone else's prompt.
+const canReadSource = or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, results.userId))
+const sourceTitle = sql<string>`case when ${canReadSource} then ${prompts.title} else '未公开提示词' end`
+
 export async function getMyResults(userId: string) {
   const rows = await db
     .select({
       id: results.id,
-      promptId: results.promptId,
-      promptTitle: prompts.title,
+      publicId: results.publicId,
+      promptTitle: sourceTitle,
       promptStatus: prompts.platformStatus,
-      timeLimitSec: prompts.timeLimitSec,
+      timeLimitSec: sql<number | null>`case when ${canReadSource} then ${prompts.timeLimitSec} end`,
       modelId: results.modelId,
       modelName: models.name,
       durationSec: results.durationSec,
@@ -325,7 +307,7 @@ export async function getMyReviews(userId: string) {
     .where(eq(reviews.userId, userId))
     .orderBy(desc(reviews.createdAt))
     .limit(100)
-  return describeReviews(rows)
+  return describeReviews(rows, true)
 }
 
 export type ReviewListItem = {
@@ -349,6 +331,7 @@ export type ReviewListItem = {
 /** Attach a human-readable title for each review target. */
 export async function describeReviews(
   rows: (typeof reviews.$inferSelect)[],
+  personal = false,
 ): Promise<ReviewListItem[]> {
   if (!rows.length) return []
   const ids = (kind: string) => rows.filter((r) => r.kind === kind).map((r) => r.targetId)
@@ -360,7 +343,11 @@ export async function describeReviews(
   const [promptRows, resultRows, reqRows, userRows] = await Promise.all([
     promptIds.length
       ? db
-          .select({ id: prompts.id, title: prompts.title, category: prompts.category })
+          .select({
+            id: prompts.id,
+            title: personal ? prompts.title : reviewPromptTitle,
+            category: personal ? prompts.category : sql<string>`case when ${privatePromptDraft} then '' else ${prompts.category} end`,
+          })
           .from(prompts)
           .where(inArray(prompts.id, promptIds))
       : [],
@@ -368,7 +355,7 @@ export async function describeReviews(
       ? db
           .select({
             id: results.id,
-            promptTitle: prompts.title,
+            promptTitle: personal ? sourceTitle : reviewPromptTitle,
             modelName: models.name,
             modelId: results.modelId,
             durationSec: results.durationSec,

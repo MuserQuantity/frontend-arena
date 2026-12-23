@@ -2,7 +2,7 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SITE_NAME } from '@/lib/constants'
-import { getPlatformBoard } from '@/lib/data'
+import { getPlatformResults } from '@/lib/data'
 import { getResultView } from '@/lib/result-access'
 import { formatResultShareMeta } from '@/lib/share'
 import { ResultShareStage } from '@/components/arena/result-share-stage'
@@ -14,7 +14,7 @@ const loadResult = cache(getResultView)
 type Props = { params: Promise<{ id: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const result = await loadResult(Number((await params).id))
+  const result = await loadResult((await params).id)
   if (!result) {
     return {
       title: '结果不存在',
@@ -74,7 +74,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ResultPage({ params }: Props) {
-  const result = await loadResult(Number((await params).id))
+  const result = await loadResult((await params).id)
   if (!result) notFound()
 
   const meta = formatResultShareMeta({
@@ -91,9 +91,9 @@ export default async function ResultPage({ params }: Props) {
     hasThumbnail: result.hasThumbnail,
   })
 
-  const [prompt] = result.isPublic ? await getPlatformBoard({ promptId: result.promptId }) : []
+  const runs = result.isPublic ? (await getPlatformResults([result.promptId]))[result.promptId] ?? [] : []
   // The board leaves out results of hidden models, whose own pages still work.
-  const comparable = prompt?.results.length > 1 && prompt.results.some((r) => r.id === result.id)
+  const comparable = runs.length > 1 && runs.some((r) => r.id === result.id)
 
-  return <ResultShareStage result={result} shareTitle={meta.title} prompt={comparable ? prompt : undefined} />
+  return <ResultShareStage result={result} shareTitle={meta.title} runs={comparable ? runs : undefined} />
 }

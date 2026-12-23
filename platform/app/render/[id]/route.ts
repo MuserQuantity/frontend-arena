@@ -1,3 +1,4 @@
+import { revalidateAsset } from '@/lib/asset-cache'
 import { readRenderPayload } from '@/lib/result-access'
 import { injectShareMeta, injectStorageShim, sandboxedDocument } from '@/lib/sandbox'
 import { formatResultShareMeta } from '@/lib/share'
@@ -10,12 +11,17 @@ const notFound = () =>
     404,
   )
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const payload = await readRenderPayload(Number((await context.params).id))
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const payload = await readRenderPayload((await context.params).id)
   if (!payload || typeof payload.html !== 'string') return notFound()
   let html = injectStorageShim(payload.html)
   if (payload.isPublic) {
     html = injectShareMeta(html, formatResultShareMeta(payload.shareInput))
   }
-  return sandboxedDocument(html)
+  const document = sandboxedDocument(html)
+  if (payload.isPublic) {
+    const cached = revalidateAsset(request, document.headers, 'html', html)
+    if (cached) return cached
+  }
+  return document
 }

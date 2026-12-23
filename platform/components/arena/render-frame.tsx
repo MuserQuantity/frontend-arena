@@ -9,7 +9,7 @@ export function RenderFrame({
   className,
   onLoad,
 }: {
-  id: number
+  id: string
   title: string
   className?: string
   onLoad: () => void

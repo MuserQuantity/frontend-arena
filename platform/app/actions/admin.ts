@@ -2,14 +2,15 @@
 
 import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { and, eq, ne, notInArray, sql } from 'drizzle-orm'
+import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { unlistedPromptFilter } from '@/lib/data'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
 import { AuthError, requireAdmin } from '@/lib/session'
 import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
 import { harnessSettingsSchema, saveHarnessSettings } from '@/lib/harness/settings'
-import { applyTargetStatus, logEvent, runReview } from '@/lib/harness/run'
+import { applyTargetStatus, lockCurrentPrompt, logEvent, reviewTargetColumns, runReview } from '@/lib/harness/run'
 import type { ActionResult } from './workspace'
 
 class UserFacingError extends Error {}
@@ -33,6 +34,39 @@ const decisionSchema = z.object({
   note: z.string().trim().max(1000),
 })
 
+async function changeReview(reviewId: number, actor: string, status: 'approved' | 'rejected' | 'queued', note = '') {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select(reviewTargetColumns).from(reviews).where(eq(reviews.id, reviewId))
+    if (!row) throw new UserFacingError('审核单不存在')
+    if (row.status === 'withdrawn') throw new UserFacingError('提交者已撤回')
+    if (row.kind === 'model' && status === 'approved') {
+      throw new UserFacingError('通过新增模型需要先填写模型信息')
+    }
+    if (row.kind === 'model' && row.status === 'approved') {
+      throw new UserFacingError('模型已上线，如需下线请在「模型」页停用')
+    }
+    if (status === 'queued' && row.status === 'ai_reviewing') throw new UserFacingError('正在审核中')
+
+    if (row.kind === 'prompt' && !(await lockCurrentPrompt(tx, row))) {
+      throw new UserFacingError('提示词已下架、修改或重新送审，此审核单已失效')
+    }
+
+    const now = new Date()
+    const [changed] = await tx
+      .update(reviews)
+      .set({
+        status,
+        updatedAt: now,
+        ...(status !== 'queued' && { decidedBy: actor, reviewNote: note, decidedAt: now }),
+      })
+      .where(and(eq(reviews.id, reviewId), eq(reviews.status, row.status)))
+      .returning({ id: reviews.id })
+    if (!changed) throw new UserFacingError('审核状态已变化，请刷新后重试')
+    await applyTargetStatus(row.kind, row.targetId, status, tx)
+    await logEvent(reviewId, actor, status === 'queued' ? 'rerun' : status, note, tx)
+  })
+}
+
 export async function decideReview(
   reviewId: number,
   decision: 'approved' | 'rejected',
@@ -41,31 +75,7 @@ export async function decideReview(
   try {
     const admin = await requireAdmin()
     const input = decisionSchema.parse({ reviewId, decision, note })
-    const [row] = await db
-      .select({ kind: reviews.kind, targetId: reviews.targetId, status: reviews.status })
-      .from(reviews)
-      .where(eq(reviews.id, input.reviewId))
-      .limit(1)
-    if (!row) throw new UserFacingError('审核单不存在')
-    if (row.status === 'withdrawn') throw new UserFacingError('提交者已撤回')
-    if (row.kind === 'model' && input.decision === 'approved') {
-      throw new UserFacingError('通过新增模型需要先填写模型信息')
-    }
-    if (row.kind === 'model' && row.status === 'approved') {
-      throw new UserFacingError('模型已上线，如需下线请在「模型」页停用')
-    }
-    await db
-      .update(reviews)
-      .set({
-        status: input.decision,
-        decidedBy: admin.id,
-        reviewNote: input.note,
-        decidedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(reviews.id, input.reviewId))
-    await applyTargetStatus(row.kind, row.targetId, input.decision)
-    await logEvent(input.reviewId, admin.id, input.decision, input.note)
+    await changeReview(input.reviewId, admin.id, input.decision, input.note)
     refresh()
     return { ok: true, message: input.decision === 'approved' ? '已通过' : '已拒绝' }
   } catch (error) {
@@ -76,21 +86,7 @@ export async function decideReview(
 export async function rerunReview(reviewId: number): Promise<ActionResult> {
   try {
     const admin = await requireAdmin()
-    const [row] = await db
-      .update(reviews)
-      .set({ status: 'queued', updatedAt: new Date() })
-      .where(
-        and(
-          eq(reviews.id, reviewId),
-          ne(reviews.status, 'withdrawn'),
-          ne(reviews.status, 'ai_reviewing'),
-          sql`not (${reviews.kind} = 'model' and ${reviews.status} = 'approved')`,
-        ),
-      )
-      .returning({ kind: reviews.kind, targetId: reviews.targetId })
-    if (!row) throw new UserFacingError('当前状态无法重新审核')
-    await applyTargetStatus(row.kind, row.targetId, 'queued')
-    await logEvent(reviewId, admin.id, 'rerun')
+    await changeReview(z.int().positive().parse(reviewId), admin.id, 'queued')
     after(() => runReview(reviewId))
     refresh()
     return { ok: true, message: '已重新提交 AI 审核' }
@@ -196,10 +192,12 @@ export async function approveModelRequest(reviewId: number, formData: FormData):
 export async function setPromptListing(promptId: number, listed: boolean): Promise<ActionResult> {
   try {
     await requireAdmin()
-    await db
+    z.int().positive().parse(promptId)
+    z.boolean().parse(listed)
+    const [updated] = await db
       .update(prompts)
       .set({
-        platformStatus: listed ? 'approved' : 'none',
+        platformStatus: listed ? 'approved' : 'unlisted',
         updatedAt: new Date(),
         ...(listed
           ? {
@@ -207,9 +205,11 @@ export async function setPromptListing(promptId: number, listed: boolean): Promi
             }
           : {}),
       })
-      .where(eq(prompts.id, promptId))
+      .where(and(eq(prompts.id, promptId), listed ? unlistedPromptFilter : eq(prompts.platformStatus, 'approved')))
+      .returning({ id: prompts.id })
+    if (!updated) throw new UserFacingError('提示词已不存在或状态已变化，请刷新后重试')
     refresh()
-    return { ok: true, message: listed ? '已上架' : '已下架' }
+    return { ok: true, message: listed ? '提示词已重新上架' : '提示词已移至「已下架」' }
   } catch (error) {
     return fail(error)
   }
@@ -268,10 +268,12 @@ export async function updatePromptMeta(promptId: number, formData: FormData): Pr
       timeLimitSec: formData.get('timeLimitSec'),
       category: formData.get('category'),
     })
-    await db
+    const [updated] = await db
       .update(prompts)
       .set({ ...input, updatedAt: new Date() })
-      .where(eq(prompts.id, promptId))
+      .where(and(eq(prompts.id, promptId), eq(prompts.platformStatus, 'approved')))
+      .returning({ id: prompts.id })
+    if (!updated) throw new UserFacingError('提示词已不存在或已下架，请刷新后重试')
     refresh()
     return { ok: true, message: '已保存' }
   } catch (error) {

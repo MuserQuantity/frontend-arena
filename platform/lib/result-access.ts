@@ -1,26 +1,22 @@
 import { eq, sql } from 'drizzle-orm'
+import { privatePromptDraft } from '@/lib/data'
 import { db } from '@/lib/db'
 import { models, prompts, results, user } from '@/lib/db/schema'
 import type { PlatformStatus } from '@/lib/constants'
+import { PUBLIC_ID } from '@/lib/public-id'
 import { getViewer } from '@/lib/session'
-
-function validResultId(id: number) {
-  return Number.isInteger(id) && id > 0 && id <= 2147483647
-}
 
 async function canView(row: { userId: string; status: string; promptStatus: string }) {
   const isPublic = row.status === 'approved' && row.promptStatus === 'approved'
-  if (isPublic) return { allowed: true as const, isPublic: true }
+  if (isPublic) return { isPublic, viewer: null }
   const viewer = await getViewer()
-  if (!viewer || (viewer.id !== row.userId && viewer.role !== 'admin')) {
-    return { allowed: false as const, isPublic: false }
-  }
-  return { allowed: true as const, isPublic: false }
+  if (!viewer || (viewer.id !== row.userId && viewer.role !== 'admin')) return null
+  return { isPublic, viewer }
 }
 
 /** HTML and screenshots have identical visibility, but only read the requested payload. */
-export async function readResultWithAccess<K extends 'html' | 'thumbnail'>(id: number, field: K) {
-  if (!validResultId(id)) return null
+export async function readResultWithAccess<K extends 'html' | 'thumbnail'>(id: string, field: K) {
+  if (!PUBLIC_ID.test(id)) return null
   const [row] = await db
     .select({
       content: results[field],
@@ -30,27 +26,27 @@ export async function readResultWithAccess<K extends 'html' | 'thumbnail'>(id: n
     })
     .from(results)
     .innerJoin(prompts, eq(prompts.id, results.promptId))
-    .where(eq(results.id, id))
+    .where(eq(results.publicId, id))
     .limit(1)
   if (!row) return null
   const access = await canView(row)
-  if (!access.allowed) return null
+  if (!access) return null
   return { content: row.content, isPublic: access.isPublic }
 }
 
-export async function readResult(id: number, field: 'html' | 'thumbnail') {
+export async function readResult(id: string, field: 'html' | 'thumbnail') {
   const res = await readResultWithAccess(id, field)
   return res ? res.content : null
 }
 
 export type ResultView = {
-  id: number
+  id: string
   isPublic: boolean
   status: PlatformStatus
-  promptId: number
+  promptId: string
   promptTitle: string
   promptSummary: string
-  promptBody: string
+  promptBody: string | null
   promptCategory: string
   timeLimitSec: number
   model: {
@@ -71,17 +67,20 @@ export type ResultView = {
 }
 
 /** Fetches result metadata (without HTML/image blobs) with the same visibility rules as `/render/[id]`. */
-export async function getResultView(id: number): Promise<ResultView | null> {
-  if (!validResultId(id)) return null
+export async function getResultView(id: string): Promise<ResultView | null> {
+  if (!PUBLIC_ID.test(id)) return null
   const [row] = await db
     .select({
-      id: results.id,
+      id: results.publicId,
       userId: results.userId,
       status: results.platformStatus,
-      promptId: results.promptId,
+      promptId: prompts.publicId,
+      promptOwner: prompts.ownerId,
+      privatePromptDraft,
       promptTitle: prompts.title,
       promptSummary: prompts.summary,
-      promptBody: prompts.body,
+      promptBody: sql<string | null>`case when ${results.platformStatus} <> 'approved'
+        or ${prompts.platformStatus} <> 'approved' then ${prompts.body} end`,
       promptCategory: prompts.category,
       promptStatus: prompts.platformStatus,
       timeLimitSec: prompts.timeLimitSec,
@@ -103,21 +102,26 @@ export async function getResultView(id: number): Promise<ResultView | null> {
     .innerJoin(prompts, eq(prompts.id, results.promptId))
     .leftJoin(models, eq(models.id, results.modelId))
     .leftJoin(user, eq(user.id, results.userId))
-    .where(eq(results.id, id))
+    .where(eq(results.publicId, id))
     .limit(1)
   if (!row) return null
   const access = await canView(row)
-  if (!access.allowed) return null
+  if (!access) return null
+  // Neither a result nor a historical review grants access to a later personal draft.
+  const showPrompt =
+    row.promptStatus === 'approved' ||
+    access.viewer?.id === row.promptOwner ||
+    (access.viewer?.role === 'admin' && !row.privatePromptDraft)
   return {
     id: row.id,
     isPublic: access.isPublic,
     status: row.status as PlatformStatus,
-    promptId: row.promptId,
-    promptTitle: row.promptTitle,
-    promptSummary: row.promptSummary,
-    promptBody: row.promptBody,
-    promptCategory: row.promptCategory,
-    timeLimitSec: row.timeLimitSec,
+    promptId: showPrompt ? row.promptId : '',
+    promptTitle: showPrompt ? row.promptTitle : '未公开提示词',
+    promptSummary: showPrompt ? row.promptSummary : '',
+    promptBody: showPrompt ? row.promptBody : null,
+    promptCategory: showPrompt ? row.promptCategory : '',
+    timeLimitSec: showPrompt ? row.timeLimitSec : 0,
     model: {
       id: row.modelId,
       name: row.modelName ?? row.modelId,
@@ -137,11 +141,11 @@ export async function getResultView(id: number): Promise<ResultView | null> {
 }
 
 /** Reads HTML plus share metadata for `/render/[id]` in a single query. */
-export async function readRenderPayload(id: number) {
-  if (!validResultId(id)) return null
+export async function readRenderPayload(id: string) {
+  if (!PUBLIC_ID.test(id)) return null
   const [row] = await db
     .select({
-      id: results.id,
+      id: results.publicId,
       html: results.html,
       userId: results.userId,
       status: results.platformStatus,
@@ -162,11 +166,11 @@ export async function readRenderPayload(id: number) {
     .innerJoin(prompts, eq(prompts.id, results.promptId))
     .leftJoin(models, eq(models.id, results.modelId))
     .leftJoin(user, eq(user.id, results.userId))
-    .where(eq(results.id, id))
+    .where(eq(results.publicId, id))
     .limit(1)
   if (!row) return null
   const access = await canView(row)
-  if (!access.allowed) return null
+  if (!access) return null
   return {
     html: row.html,
     isPublic: access.isPublic,

@@ -1,19 +1,19 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { BoardPrompt } from '@/lib/data'
+import type { PreviewPrompt } from '@/lib/data'
 
-type Preview = { id: number; compare: boolean }
+type Preview = { id: string; compare: boolean }
 
 /**
  * State of a prompt's full-screen preview. A listed prompt's preview puts the result's
  * page in the address bar, and Back closes it. `apply` can animate the change.
  */
 export function usePreview(
-  prompt: BoardPrompt | undefined,
+  prompt: PreviewPrompt | undefined,
   isPublic: boolean,
-  apply: (id: number, opening: boolean, update: () => void) => void = (_id, _opening, update) => update(),
+  apply: (id: string, opening: boolean, update: () => void) => void = (_id, _opening, update) => update(),
 ) {
   const [preview, setPreview] = useState<Preview | null>(null)
-  const shown = useRef(0)
+  const shown = useRef('')
   const closing = useRef(false)
 
   function show(next: Preview | null) {
@@ -45,7 +45,7 @@ export function usePreview(
       if (isPublic) window.history.pushState({ preview: next }, '', `/r/${next.id}`)
     },
     /** Another result took the first pane. */
-    change(id: number) {
+    change(id: string) {
       shown.current = id
       if (isPublic) window.history.replaceState({ preview: { ...preview, id } }, '', `/r/${id}`)
     },
