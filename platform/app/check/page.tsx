@@ -9,7 +9,7 @@ import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/share'
 
 export const dynamic = 'force-dynamic'
 
-const description = '用一组动态题目快速测试模型的指令遵循、状态追踪、代码理解、空间布局和逻辑推理能力。免登录，本地判分，支持同卷复测和历史对比。'
+const description = '用一组动态题目快速测试模型的指令遵循、状态追踪、代码理解、空间布局和逻辑推理能力，也能检测 Claude 模型是否跳过思考。免登录，本地判分，支持同卷复测和历史对比。'
 
 export const metadata: Metadata = {
   title: '模型快测',

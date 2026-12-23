@@ -4,22 +4,28 @@ import type { Paper } from './questions'
 export type Setup = { model: string; effort: Effort; provider: string; agent: string }
 export type Attempt = Setup & { paperId: string; score: number; time: number }
 
+export const OUTCOMES = ['只给出正确数字', '写出了计算过程', '数字错误'] as const
+type Outcome = (typeof OUTCOMES)[number]
+
 export type Report = {
   score: number
-  marks: { correct: boolean; given?: string }[]
+  marks: { correct: boolean; given?: string; outcome?: Outcome }[]
   note: string
 }
+/** Input that cannot be graded, with the index of the question at fault when only one is. */
+type Rejection = { error: string; at?: number }
+
+const clip = (text: string) => (text.length > 160 ? `${text.slice(0, 160)}…` : text)
 
 function display(value: unknown) {
   if (value === undefined) return undefined
   if (typeof value === 'object' && value !== null && !(Array.isArray(value) && value.every(Number.isFinite))) {
     return '类型不符'
   }
-  const text = JSON.stringify(value)
-  return text.length > 160 ? `${text.slice(0, 160)}…` : text
+  return clip(JSON.stringify(value))
 }
 
-export function grade(paper: Paper, input: string): Report | { error: string } {
+export function grade(paper: Paper, input: string): Report | Rejection {
   const text = input.trim()
   if (!text) return { error: '请先粘贴模型的回答。' }
   if (text.length > 20000) return { error: '回答过长，请只粘贴包含答案的 JSON 对象。' }
@@ -59,6 +65,35 @@ export function grade(paper: Paper, input: string): Report | { error: string } {
   const missing = marks.filter((m) => m.given === undefined).length
   if (missing) notes.push(`${missing} 题未作答，按错误计。`)
   return { score: marks.filter((m) => m.correct).length, marks, note: notes.join('') }
+}
+
+/** Every number in a text, with thousands separators removed. */
+function numbers(text: string): string[] {
+  return text.replace(/(\d)(?:[,， \u202f]|\{,\})(?=\d{3}(?!\d))/g, '$1').match(/\d+/g) ?? []
+}
+
+/** Grades one reply per question. Only a bare correct number passes: working in the reply means it was not thought out before. */
+export function gradeSingles({ questions }: Paper, replies: string[]): Report | Rejection {
+  const found = questions.map(({ body }, i) => {
+    const asked = numbers(body)
+    return numbers(replies[i] ?? '').filter((n) => !asked.includes(n))
+  })
+  // A slip while copying the replies must not count against the model.
+  for (const [i, { answer }] of questions.entries()) {
+    if (!found[i].length) return { at: i, error: `第 ${i + 1} 题没有找到答案，请粘贴模型的完整回复。` }
+    if (found[i].includes(String(answer))) continue
+    const source = questions.findIndex((other, j) =>
+      j !== i && (found[i].includes(String(other.answer)) || (j < i && String(found[i]) === String(found[j]))))
+    if (source >= 0) return { at: i, error: `第 ${i + 1} 题的回复像是第 ${source + 1} 题的，请检查是否粘贴错了。` }
+  }
+  const marks = questions.map(({ answer }, i) => {
+    const right = found[i].includes(String(answer))
+    // Every intermediate result has at least five digits.
+    const working = found[i].some((n) => n.length > 4 && n !== String(answer))
+    const outcome: Outcome = !right ? '数字错误' : working ? '写出了计算过程' : '只给出正确数字'
+    return { correct: right && !working, given: clip(replies[i].trim()), outcome }
+  })
+  return { score: marks.filter((m) => m.correct).length, marks, note: '' }
 }
 
 /** History is newest first. Unlabelled runs may belong to completely different models. */

@@ -1,6 +1,7 @@
 export const MODES = {
   quick: { label: '极速测试', count: 5, time: '约 30–90 秒' },
   deep: { label: '深度测试', count: 10, time: '约 1–3 分钟' },
+  lazy: { label: '偷懒检测', count: 6, time: '约 2–4 分钟' },
 } as const
 
 export type Mode = keyof typeof MODES
@@ -8,15 +9,15 @@ export type Mode = keyof typeof MODES
 // The prefix identifies the mode and generator version. Bump it if an existing paper would change.
 export function newPaperId(mode: Mode) {
   const seed = Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0').toUpperCase()
-  return `${mode === 'quick' ? 'Q' : 'D'}2-${seed}`
+  return `${{ quick: 'Q2', deep: 'D2', lazy: 'L1' }[mode]}-${seed}`
 }
 
 export function isPaperId(value: unknown): value is string {
-  return typeof value === 'string' && /^[QD]2-[0-9A-F]{6}$/.test(value)
+  return typeof value === 'string' && /^(?:Q2|D2|L1)-[0-9A-F]{6}$/.test(value)
 }
 
 export function modeOf(id: string): Mode {
-  return id.startsWith('Q') ? 'quick' : 'deep'
+  return id.startsWith('Q') ? 'quick' : id.startsWith('D') ? 'deep' : 'lazy'
 }
 
 function sampler(seed: number) {
@@ -45,7 +46,7 @@ type Question = {
   title: string
   /** The first line asks the question; any further lines hold its data or code. */
   body: string
-  answer: string | number[]
+  answer: string | number | number[]
   explanation: string
 }
 
@@ -420,9 +421,75 @@ const templates = [
   { topic: '逻辑推理', make: budget },
 ]
 
+/** A number without zeros, so no step has a shortcut. */
+function term(r: Random, min: number, max: number): number {
+  const n = r.int(min, max)
+  return String(n).includes('0') ? term(r, min, max) : n
+}
+
+/** Each step continues from the previous result. */
+function work(start: number, ...steps: ['+' | '-' | '×', number][]) {
+  let value = start
+  const lines = steps.map(([op, n]) => {
+    const next = op === '+' ? value + n : op === '-' ? value - n : value * n
+    const line = `${value} ${op} ${n} = ${next}`
+    value = next
+    return line
+  })
+  return { answer: value, explanation: `${lines.join('，')}。` }
+}
+
+/** The models whose lower efforts were seen to skip thinking on the single questions. */
+export const LAZY_MODELS = 'Claude Opus 5.6、Sonnet 5.6 和 Sonnet 5.5'
+
+// One question per conversation. They look trivial, so a model on lower effort often skips thinking. It then gets the
+// number wrong, or works it out in the reply although only the number was asked for. The wording is calibrated: asking
+// for "no working" makes models think again. See the README before changing it.
+const single = (title: string, ask: string, result: ReturnType<typeof work>): Question => ({
+  title,
+  body: `${ask}不要用工具，只回答数字。`,
+  ...result,
+})
+const factors = (r: Random) => range(4).map(() => term(r, 211, 989))
+const singles = [
+  (r: Random) => {
+    const [a, b, c] = factors(r)
+    const d = term(r, 11111, 98999)
+    return single('先乘加再乘', `(${a} × ${b} + ${d}) × ${c} 等于多少？`, work(a, ['×', b], ['+', d], ['×', c]))
+  },
+  (r: Random) => {
+    const [a, b, c] = factors(r)
+    return single('装车总数', `每箱 ${a} 个，每车 ${b} 箱，${c} 车一共多少个？`, work(a, ['×', b], ['×', c]))
+  },
+  (r: Random) => {
+    const [a, b, c] = factors(r)
+    const d = term(r, 11111, 39999)
+    return single('先乘减再乘', `(${a} × ${b} - ${d}) × ${c} 等于多少？`, work(a, ['×', b], ['-', d], ['×', c]))
+  },
+  (r: Random) => {
+    const [a, b, c] = factors(r)
+    const d = term(r, 211111, 989999)
+    return single('应付尾款', `每件 ${a} 元，每店订 ${b} 件，共 ${c} 家店，已付 ${d} 元，还差多少元？`, work(a, ['×', b], ['×', c], ['-', d]))
+  },
+  (r: Random) => {
+    const [a, b, c] = factors(r)
+    const d = term(r, 11111, 39999)
+    return single('括号在后', `${a} × (${b} × ${c} - ${d}) 等于多少？`, work(b, ['×', c], ['-', d], ['×', a]))
+  },
+  (r: Random) => {
+    const [a, b, c, d] = factors(r)
+    return single('先加再连乘', `(${a} + ${b}) × ${c} × ${d} 等于多少？`, work(a, ['+', b], ['×', c], ['×', d]))
+  },
+]
+
 export function makePaper(id: string) {
   const mode = modeOf(id)
   const r = sampler(parseInt(id.slice(3), 16))
+  if (mode === 'lazy') {
+    // Every question is sent on its own, so there is no topic to group by and no combined prompt.
+    const questions = singles.map((make, i) => ({ topic: '', ...make(r), key: `Q${i + 1}` }))
+    return { id, mode, questions, instructions: '', prompt: '' }
+  }
   const questions = templates
     .slice(0, MODES[mode].count)
     .map(({ topic, make }, i) => ({ topic, ...make(r), key: `Q${i + 1}` }))

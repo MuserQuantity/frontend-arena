@@ -1,24 +1,26 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, ClipboardPaste, Clock3, Layers, Link2, LockKeyhole, Shuffle, Zap } from 'lucide-react'
+import { ArrowRight, Brain, ChevronDown, ClipboardPaste, Clock3, Layers, Link2, LockKeyhole, Shuffle, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { CopyButton } from '@/components/copy-button'
 import { ErrorNote, Field, LedgerButton, Segmented } from '@/components/form-bits'
 import { PageIntro } from '@/components/ledger'
 import { SuggestInput } from '@/components/searchable-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import { EFFORT_LABEL, EFFORTS, HARNESS_SUGGESTIONS, PROVIDER_SUGGESTIONS } from '@/lib/constants'
-import { MODES, makePaper, newPaperId, type Mode, type Paper } from '@/lib/quick-check/questions'
-import { baseline, grade, type Setup } from '@/lib/quick-check/score'
+import { LAZY_MODELS, MODES, makePaper, newPaperId, type Mode, type Paper } from '@/lib/quick-check/questions'
+import { baseline, grade, gradeSingles, type Setup } from '@/lib/quick-check/score'
 import { cn } from '@/lib/utils'
 import { CheckHistory, useCheckHistory } from './history'
 import { CheckReport, type TestResult } from './report'
 
-const MODE_OPTIONS = (['quick', 'deep'] as const).map((value) => ({
+const DRAFT_KEY = 'arena:quick-check:draft'
+const MODE_OPTIONS = (['quick', 'deep', 'lazy'] as const).map((value) => ({
   value,
   label: `${MODES[value].label} · ${MODES[value].count} 题`,
-  icon: value === 'quick' ? Zap : Layers,
+  icon: { quick: Zap, deep: Layers, lazy: Brain }[value],
 }))
 const EFFORT_OPTIONS = EFFORTS.map((value) => ({ value, label: EFFORT_LABEL[value] }))
 
@@ -74,6 +76,72 @@ function PromptPanel({ paper }: { paper: Paper }) {
   )
 }
 
+type ReplyError = { text: string; at: number }
+
+/** One row per question. Each goes into its own conversation, because a model thinks more once it sees several. */
+function SingleQuestions({
+  paper,
+  replies,
+  error,
+  onChange,
+  onPaste,
+}: {
+  paper: Paper
+  replies: string[]
+  error: ReplyError | null
+  onChange: (text: string, at: number) => void
+  onPaste: (at: number) => void
+}) {
+  const waiting = paper.questions.flatMap((_, i) => (replies[i]?.trim() ? [] : [i]))
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2 py-4">
+        <h2 className="text-base font-semibold">逐题提问</h2>
+        <span className="text-xs text-text-dim" role="status">
+          已粘贴 <span className="font-mono">{paper.questions.length - waiting.length}/{paper.questions.length}</span>
+        </span>
+      </div>
+      <div className="space-y-1 rounded-xl bg-surface px-4 py-3 text-[13.5px] leading-[1.75] text-text-muted">
+        <p><strong className="font-medium text-text">每题都新开一个对话，只发这一题</strong>，再粘贴模型的完整回复，包括它写出的计算过程。</p>
+        <p>仅适用于 {LAZY_MODELS}。其他模型低强度时也可能全部通过，高强度时也可能写出过程。</p>
+      </div>
+      <ol>
+        {paper.questions.map(({ key, body }, i) => {
+          const wrong = error?.at === i
+          return (
+            <li key={key} className="grid gap-x-8 gap-y-3 border-b border-border py-4 md:grid-cols-2">
+              <div className="flex items-start gap-3 text-[13.5px] leading-6">
+                <span aria-hidden="true" className="pt-1.5 font-mono text-[12.5px] text-brand">{i + 1}</span>
+                <p id={`check-question-${i}`} className="min-w-0 flex-1 pt-1.5 wrap-anywhere">{body}</p>
+                <CopyButton text={body} variant={i === waiting[0] ? 'solid' : 'outline'} aria-label={`复制第 ${i + 1} 题`} className="h-10 w-21 md:h-9" />
+              </div>
+              <div className="flex flex-wrap items-start gap-2">
+                <Textarea
+                  rows={1}
+                  aria-label={`第 ${i + 1} 题的回复`}
+                  className="max-h-28 min-h-10 flex-1 resize-none py-[7px] font-mono leading-6 md:min-h-9 md:py-1.5 md:text-[13px] md:leading-[22px]"
+                  placeholder="粘贴完整回复"
+                  value={replies[i] ?? ''}
+                  onChange={(e) => onChange(e.target.value, i)}
+                  aria-invalid={wrong}
+                  aria-describedby={wrong ? 'check-error' : `check-question-${i}`}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                />
+                <LedgerButton type="button" className="h-10 md:h-9" aria-label={`粘贴第 ${i + 1} 题的回复`} onClick={() => onPaste(i)}>
+                  <ClipboardPaste /> 粘贴
+                </LedgerButton>
+                {wrong && <ErrorNote id="check-error" role="alert" className="w-full">{error.text}</ErrorNote>}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}
+
 function SetupFields({
   modelNames,
   setup,
@@ -101,7 +169,7 @@ function SetupFields({
   }
 
   return (
-    <fieldset className="mt-3 min-w-0 md:mt-5">
+    <fieldset className="@container mt-3 min-w-0 md:mt-5">
       <legend className="mb-3 flex items-center gap-2 text-sm font-medium max-md:sr-only">
         测试配置 <span className="text-xs font-normal text-text-dim">选填，用于对比历史成绩</span>
       </legend>
@@ -116,7 +184,7 @@ function SetupFields({
         <span className="truncate text-xs font-normal text-text-dim">{setup.model || '选填，用于对比历史成绩'}</span>
         <ChevronDown className="ml-auto size-4 shrink-0 text-text-dim transition-transform group-aria-expanded:rotate-180" />
       </button>
-      <div id="check-config" className={cn('grid grid-cols-2 gap-3 max-md:mt-2 max-[360px]:grid-cols-1', !expanded && 'max-md:hidden')}>
+      <div id="check-config" className={cn('grid grid-cols-2 gap-3 max-md:mt-2 max-[360px]:grid-cols-1 @2xl:grid-cols-4', !expanded && 'max-md:hidden')}>
         {suggestion('model', '模型', '选择或输入名称', modelNames)}
         <Field htmlFor="check-effort" label="思考强度" className="gap-1.5">
           <Select
@@ -140,12 +208,15 @@ function SetupFields({
 export function QuickCheck({ initialId, modelNames }: { initialId: string; modelNames: string[] }) {
   const [id, setId] = useState(initialId)
   const paper = useMemo(() => makePaper(id), [id])
-  const [reply, setReply] = useState('')
-  const [error, setError] = useState('')
+  const lazy = paper.mode === 'lazy'
+  // One reply per question in the lazy mode, otherwise a single reply for the whole paper.
+  const [replies, setReplies] = useState<string[]>([])
+  const [error, setError] = useState<ReplyError | null>(null)
   const [setup, setSetup] = useState<Setup>({ model: '', provider: '', agent: '', effort: 'default' })
   const [result, setResult] = useState<TestResult | null>(null)
   const { attempts, temporary, save } = useCheckHistory()
-  const input = useRef<HTMLTextAreaElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const box = (at: number) => form.current?.querySelectorAll('textarea')[at]
 
   // Keep the same questions across a reload or a trip to another app, without putting answers in the URL.
   useEffect(() => {
@@ -155,30 +226,48 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
     window.history.replaceState(null, '', url)
   }, [id])
 
+  // Phones may drop this tab while the visitor is in another app, so ungraded replies survive a reload too.
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null')
+      if (draft?.id === initialId) setReplies(draft.replies)
+    } catch {}
+  }, [initialId])
+  useEffect(() => {
+    try {
+      if (replies.length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ id, replies }))
+      else sessionStorage.removeItem(DRAFT_KEY)
+    } catch {}
+  }, [id, replies])
+
   function start(next: string, config?: Setup) {
-    if (reply.trim() && !window.confirm('切换试卷会清空还未检测的回答，确定继续吗？')) return false
+    if (replies.some((text) => text?.trim()) && !window.confirm('切换试卷会清空还未检测的回答，确定继续吗？')) return false
     if (config) {
       const { model, agent, provider, effort } = config
       setSetup({ model, agent, provider, effort })
     }
     setId(next)
     setResult(null)
-    setReply('')
-    setError('')
+    setReplies([])
+    setError(null)
     if (result || config) window.scrollTo({ top: 0 })
     return true
   }
 
-  function updateReply(text: string) {
-    setReply(text)
-    setError('')
+  function updateReply(text: string, at = 0) {
+    setReplies((rows) => {
+      const next = [...rows]
+      next[at] = text
+      return next
+    })
+    setError(null)
   }
 
-  async function paste() {
-    const field = input.current
+  async function paste(at = 0) {
+    const field = box(at)
     try {
       const text = await navigator.clipboard.readText()
-      if (field === input.current && text) updateReply(text)
+      if (field === box(at) && text) updateReply(text, at)
     } catch {
       toast.error('无法读取剪贴板，请手动粘贴回答')
       field?.focus()
@@ -195,10 +284,11 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
   }
 
   function check() {
-    const report = grade(paper, reply)
+    const report = lazy ? gradeSingles(paper, replies) : grade(paper, replies[0] ?? '')
     if ('error' in report) {
-      setError(report.error)
-      input.current?.focus()
+      const { error: text, at = 0 } = report
+      setError({ text, at })
+      box(at)?.focus()
       return
     }
     const attempt = {
@@ -212,9 +302,11 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
     }
     setResult({ attempt, report, comparison: baseline(attempts, attempt) })
     save([attempt, ...attempts])
-    setReply('')
+    setReplies([])
     window.scrollTo({ top: 0 })
   }
+
+  const ready = lazy ? paper.questions.every((_, i) => replies[i]?.trim()) : replies[0]?.trim()
 
   return (
     <>
@@ -223,7 +315,9 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
           title="模型快测"
           description={result
             ? '单次成绩只反映本组题目的表现。建议保持模型、服务商、工具和思考强度不变，在新对话里复测。'
-            : '把整组提示词发到待测模型的新对话，粘贴回答即可评分。无需登录或 API Key。'}
+            : lazy
+              ? '让模型单独回答几道看似简单的题，看它有没有跳过思考直接作答。无需登录或 API Key。'
+              : '把整组提示词发到待测模型的新对话，粘贴回答即可评分。无需登录或 API Key。'}
         />
         <div className="absolute top-11 right-0 animate-rise sm:top-16 lg:top-auto lg:bottom-8">
           <CheckHistory
@@ -239,7 +333,7 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="max-sm:w-full max-sm:[&_.tab-strip]:w-full max-sm:[&_button]:flex-1 max-sm:[&_button]:justify-center">
+            <div className="max-sm:w-full max-sm:[&_.tab-strip]:w-full max-sm:[&_button]:flex-1 max-sm:[&_button]:justify-center max-sm:[&_button]:px-1.5 max-sm:[&_svg]:hidden">
               <Segmented<Mode>
                 label="测试模式"
                 options={MODE_OPTIONS}
@@ -255,30 +349,35 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
             </LedgerButton>
             <LedgerButton onClick={() => start(newPaperId(paper.mode))} className="max-sm:order-2 max-sm:ml-auto"><Shuffle /> 换一组</LedgerButton>
           </div>
-          <div className="grid animate-rise gap-4 [animation-delay:80ms] md:grid-cols-2 md:gap-5">
-            <PromptPanel key={id} paper={paper} />
-            <form className="panel min-w-0 px-5 pb-5 sm:px-6 sm:pb-6" autoComplete="off" onSubmit={(e) => { e.preventDefault(); check() }}>
-              <div className="flex items-center justify-between gap-2 py-4">
-                <label htmlFor="check-reply" className="flex items-center gap-2.5 text-base font-semibold">
-                  <span aria-hidden="true" className="font-mono text-sm text-brand">02</span> 模型回答
-                </label>
-                <LedgerButton type="button" variant="ghost" className="h-9" onClick={paste}><ClipboardPaste /> 粘贴</LedgerButton>
-              </div>
-              <textarea
-                key={id}
-                ref={input}
-                id="check-reply"
-                className="control scroll-slim block h-28 min-h-28 resize-y py-3 font-mono leading-relaxed md:h-36 md:text-[13px]"
-                placeholder={'在这里粘贴模型的完整回答\n支持 JSON 或 Markdown 代码块'}
-                value={reply}
-                onChange={(e) => updateReply(e.target.value)}
-                aria-invalid={!!error}
-                aria-describedby={error ? 'check-error' : undefined}
-                spellCheck={false}
-                autoCapitalize="off"
-                autoCorrect="off"
-              />
-              {error && <ErrorNote id="check-error" role="alert" className="mt-3">{error}</ErrorNote>}
+          <div className={cn('grid animate-rise gap-4 [animation-delay:80ms] md:gap-5', !lazy && 'md:grid-cols-2')}>
+            {!lazy && <PromptPanel key={id} paper={paper} />}
+            <form ref={form} className="panel min-w-0 px-5 pb-5 sm:px-6 sm:pb-6" autoComplete="off" onSubmit={(e) => { e.preventDefault(); check() }}>
+              {lazy ? (
+                <SingleQuestions key={id} paper={paper} replies={replies} error={error} onChange={updateReply} onPaste={paste} />
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-2 py-4">
+                    <label htmlFor="check-reply" className="flex items-center gap-2.5 text-base font-semibold">
+                      <span aria-hidden="true" className="font-mono text-sm text-brand">02</span> 模型回答
+                    </label>
+                    <LedgerButton type="button" variant="ghost" className="h-9" onClick={() => paste()}><ClipboardPaste /> 粘贴</LedgerButton>
+                  </div>
+                  <textarea
+                    key={id}
+                    id="check-reply"
+                    className="control scroll-slim block h-28 min-h-28 resize-y py-3 font-mono leading-relaxed md:h-36 md:text-[13px]"
+                    placeholder={'在这里粘贴模型的完整回答\n支持 JSON 或 Markdown 代码块'}
+                    value={replies[0] ?? ''}
+                    onChange={(e) => updateReply(e.target.value)}
+                    aria-invalid={!!error}
+                    aria-describedby={error ? 'check-error' : undefined}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                  />
+                  {error && <ErrorNote id="check-error" role="alert" className="mt-3">{error.text}</ErrorNote>}
+                </>
+              )}
               <SetupFields
                 modelNames={[...new Set([...attempts.map((row) => row.model).filter(Boolean), ...modelNames])]}
                 setup={setup}
@@ -286,7 +385,7 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 md:mt-6">
                 <p className="flex items-center gap-1.5 text-xs text-text-dim"><LockKeyhole className="size-3.5" /> 回答仅在本机判分</p>
-                <LedgerButton type="submit" variant="solid" className="h-10 px-5 max-sm:flex-1" disabled={!reply.trim()}>
+                <LedgerButton type="submit" variant="solid" className="h-10 px-5 max-sm:flex-1" disabled={!ready}>
                   开始检测 <ArrowRight />
                 </LedgerButton>
               </div>

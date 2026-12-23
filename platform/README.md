@@ -8,15 +8,18 @@ https://frontend-arena.org.
 
 ## Quick Check
 
-`/check` needs no sign-in or model API key. Copy the 5- or 10-question prompt
-into a fresh conversation and paste the JSON reply back for local grading.
+`/check` needs no sign-in or model API key. In 极速测试 and 深度测试, copy the 5-
+or 10-question prompt into a fresh conversation and paste the JSON reply back
+for local grading. In 偷懒检测, send 6 short questions in 6 fresh conversations
+and paste each whole reply back.
 The `paper` query parameter encodes the mode, generator version and seed, so
 sharing the URL reproduces the questions without including answers or scores.
 
 Only the last 30 scores, paper IDs, timestamps and optional configuration labels
-are stored in the browser. A named model is compared with up to five previous
-runs of the same mode, version, model, effort, provider and tool. This is a
-personal check, not an identity test or a calibrated benchmark.
+are stored in the browser. Ungraded replies stay in the tab's session storage, so
+a phone that reloads the page does not lose them. A named model is compared with
+up to five previous runs of the same mode, version, model, effort, provider and
+tool. This is a personal check, not an identity test or a calibrated benchmark.
 
 Low-effort models spread their thinking over the whole prompt, so a paper only
 separates models while it stays heavy. Version 1 had shorter questions and gave
@@ -36,8 +39,38 @@ through OpenRouter on 2026-12-24 with one to three deep papers per setup:
 | Claude Opus 5.6 | 10 | – |
 
 Sonnet 5.6 and Opus 5.6 already reach 9–10 at low effort, so a drop in effort
-barely shows on them. Longer questions did not change that. After changing the
-questions, try them on real models again.
+barely shows on them. Longer questions did not change that, so use 偷懒检测 for
+them. After changing any questions, try them on real models again.
+
+### 偷懒检测
+
+Recent Claude models seem to decide for each message whether to think. Below high
+effort they often skip it when a question looks trivial. They then get the number
+wrong, or write the working into the reply although the question asks for the
+number only. Either one is a miss. Two things hide the effect because they make
+the model think again: several questions in one message, and asking for no
+working.
+
+Whole papers were run through OpenRouter on 2026-12-24. The agent-like setup adds
+a coding agent's system prompt and tools. Scores are out of 6:
+
+| Model | Setup | Papers per effort | Low | Medium | High |
+| --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.6 | Plain | 12 | 0–1 | 0–2 | 6 |
+| Claude Opus 5.6 | Agent-like | 8 | 0–5 | 2–5 | 6 |
+| Claude Sonnet 5.6 | Plain | 12 | 0–3 | 2–5 | 6 |
+| Claude Sonnet 5.6 | Agent-like | 8 | 0–2 | 0–2 | 5–6 |
+| Claude Sonnet 5.5 | Plain | 4–7 | 0–1 | 0–1 | 6 |
+
+Calls without an effort behave like medium, the default for the 5.6 models. Of 59
+papers at high or above, 58 scored 6 and one scored 5. Of 97 papers below high,
+none scored 6 and five scored 5. So the report reads 6 as no sign of skipped
+thinking, 5 as unclear, and 4 or less as below high.
+
+The score says nothing about other models. GPT-6.2 Sol, GPT-6.1 Terra, GPT-6
+Luna, Gemini 4 Hydrogen, Kimi K3.1 Pro, Grok 4.7, DeepSeek V4.1 Flash and Claude
+Opus 5.5 scored 6 even at low effort. GLM-5.4 scored 2–4 at high, because it shows
+its working anyway. Web chats were not tried.
 
 Run `node --test lib/quick-check/check.test.mjs` with Node 24+ to check the
 versioned answer keys, grading and comparison rules.
