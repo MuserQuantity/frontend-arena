@@ -18,7 +18,7 @@ import type { AgentPrompt, BoardModel } from '@/lib/data'
 import { formatLimit } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
-import { Field, LedgerButton } from '@/components/form-bits'
+import { CheckboxRow, Field, LedgerButton } from '@/components/form-bits'
 import { ModelIcon } from '@/components/ledger'
 import { SearchableSelect, SuggestInput, type SearchGroup, type SearchOption } from '@/components/searchable-select'
 import {
@@ -51,6 +51,18 @@ type BuilderDraft = {
   agent: string
   provider: string
   submitToPlatform: boolean
+  returnPreviewUrl: boolean
+}
+
+const EMPTY_DRAFT: BuilderDraft = {
+  promptId: null,
+  modelId: null,
+  effort: '',
+  apiKey: '',
+  agent: '',
+  provider: '',
+  submitToPlatform: false,
+  returnPreviewUrl: false,
 }
 
 type StoredPrefs = {
@@ -59,6 +71,7 @@ type StoredPrefs = {
   agent?: string
   provider?: string
   submitToPlatform?: boolean
+  returnPreviewUrl?: boolean
 }
 
 const EFFORT_OPTIONS = EFFORTS.map((value) => ({
@@ -80,6 +93,7 @@ function readStoredPrefs(models: BoardModel[]): StoredPrefs | null {
       agent: typeof parsed.agent === 'string' ? parsed.agent : '',
       provider: typeof parsed.provider === 'string' ? parsed.provider : '',
       submitToPlatform: Boolean(parsed.submitToPlatform),
+      returnPreviewUrl: parsed.returnPreviewUrl === true,
     }
   } catch {
     return null
@@ -94,6 +108,7 @@ function writeStoredPrefs(draft: BuilderDraft) {
       agent: draft.agent,
       provider: draft.provider,
       submitToPlatform: draft.submitToPlatform,
+      returnPreviewUrl: draft.returnPreviewUrl,
     }
     window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(prefs))
   } catch {
@@ -362,7 +377,8 @@ function BuilderContent({
       draft.apiKey.trim() ||
       draft.agent.trim() ||
       draft.provider.trim() ||
-      draft.submitToPlatform,
+      draft.submitToPlatform ||
+      draft.returnPreviewUrl,
   )
   const cleanSummary = selectedPrompt?.summary.trim() ?? ''
   const showSummary = Boolean(cleanSummary && selectedPrompt && cleanSummary !== selectedPrompt.title.trim())
@@ -641,28 +657,27 @@ function BuilderContent({
         </div>
       </Field>
 
-      <label
-        className={cn(
-          'flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface/70 px-4 py-3 transition-colors duration-200 hover:border-border-strong has-checked:border-brand/40 has-checked:bg-brand/6',
-          !canSubmitToPlatform && 'cursor-not-allowed opacity-50',
-        )}
-      >
-        <input
-          type="checkbox"
+      <div className="grid gap-3 sm:grid-cols-2">
+        <CheckboxRow
+          name="returnPreviewUrl"
+          label="完成后返回公网预览链接"
+          description="AI 会在回复中附上完整网址。未公开时，仅提交者和管理员登录后可查看。"
+          checked={draft.returnPreviewUrl}
+          onChange={(e) => onChange({ returnPreviewUrl: e.target.checked })}
+        />
+        <CheckboxRow
+          name="submitToPlatform"
+          label="同时提交平台审核"
+          description={
+            canSubmitToPlatform
+              ? '审核通过后公开展示。不勾选则只保存到个人空间。'
+              : '个人提示词尚未上架，只能保存到个人空间，仍可返回预览链接。'
+          }
           checked={canSubmitToPlatform && draft.submitToPlatform}
           disabled={!canSubmitToPlatform}
           onChange={(e) => onChange({ submitToPlatform: e.target.checked })}
-          className="checkbox mt-px"
         />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-[13px] font-medium text-text">在提示词中要求同时提交平台审核</span>
-          <span className="text-[12px] leading-relaxed text-text-dim">
-            {canSubmitToPlatform
-              ? '勾选后附加 submitToPlatform=true 指示；不勾选则默认只保存到你的个人空间。'
-              : '未上架的个人提示词只能保存到个人空间，暂不可申请上架结果。'}
-          </span>
-        </span>
-      </label>
+      </div>
     </div>
   )
 
@@ -774,13 +789,10 @@ export function AgentPromptBuilder({
   const validInitialModel = initialModelId && models.some((m) => m.id === initialModelId) ? initialModelId : null
 
   const [draft, setDraft] = useState<BuilderDraft>(() => ({
+    ...EMPTY_DRAFT,
     promptId: validInitialPrompt,
     modelId: validInitialModel,
-    effort: '',
     apiKey: sessionApiKey ?? '',
-    agent: '',
-    provider: '',
-    submitToPlatform: false,
   }))
   const [showKey, setShowKey] = useState(false)
   const hydratedPrefs = useRef(false)
@@ -798,6 +810,7 @@ export function AgentPromptBuilder({
       agent: prev.agent || stored.agent || '',
       provider: prev.provider || stored.provider || '',
       submitToPlatform: prev.submitToPlatform || Boolean(stored.submitToPlatform),
+      returnPreviewUrl: prev.returnPreviewUrl || Boolean(stored.returnPreviewUrl),
     }))
   }, [models])
 
@@ -832,17 +845,8 @@ export function AgentPromptBuilder({
 
   const handleReset = useCallback(() => {
     keyTouched.current = true
-    const empty: BuilderDraft = {
-      promptId: null,
-      modelId: null,
-      effort: '',
-      apiKey: '',
-      agent: '',
-      provider: '',
-      submitToPlatform: false,
-    }
-    setDraft(empty)
-    writeStoredPrefs(empty)
+    setDraft(EMPTY_DRAFT)
+    writeStoredPrefs(EMPTY_DRAFT)
   }, [])
 
   const handleFillOwnKey = useCallback(() => {
@@ -862,16 +866,8 @@ export function AgentPromptBuilder({
   )
 
   const promptInput = useMemo(
-    () => ({
-      prompt: selectedPrompt,
-      model: selectedModel,
-      effort: draft.effort,
-      apiKey: draft.apiKey,
-      agent: draft.agent,
-      provider: draft.provider,
-      submitToPlatform: draft.submitToPlatform,
-    }),
-    [selectedPrompt, selectedModel, draft.effort, draft.apiKey, draft.agent, draft.provider, draft.submitToPlatform],
+    () => ({ ...draft, prompt: selectedPrompt, model: selectedModel }),
+    [draft, selectedPrompt, selectedModel],
   )
 
   const copyText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: false }), [promptInput])
@@ -936,15 +932,7 @@ export function AgentPromptProvider({
   const [showKey, setShowKey] = useState(false)
   const hydratedPrefs = useRef(false)
   const keyTouched = useRef(false)
-  const [draft, setDraft] = useState<BuilderDraft>({
-    promptId: null,
-    modelId: null,
-    effort: '',
-    apiKey: '',
-    agent: '',
-    provider: '',
-    submitToPlatform: false,
-  })
+  const [draft, setDraft] = useState<BuilderDraft>(EMPTY_DRAFT)
 
   useEffect(() => {
     if (hydratedPrefs.current) return
@@ -958,6 +946,7 @@ export function AgentPromptProvider({
       agent: prev.agent || stored.agent || '',
       provider: prev.provider || stored.provider || '',
       submitToPlatform: prev.submitToPlatform || Boolean(stored.submitToPlatform),
+      returnPreviewUrl: prev.returnPreviewUrl || Boolean(stored.returnPreviewUrl),
     }))
   }, [models])
 
@@ -991,17 +980,8 @@ export function AgentPromptProvider({
 
   const handleReset = useCallback(() => {
     keyTouched.current = true
-    const empty: BuilderDraft = {
-      promptId: null,
-      modelId: null,
-      effort: '',
-      apiKey: '',
-      agent: '',
-      provider: '',
-      submitToPlatform: false,
-    }
-    setDraft(empty)
-    writeStoredPrefs(empty)
+    setDraft(EMPTY_DRAFT)
+    writeStoredPrefs(EMPTY_DRAFT)
   }, [])
 
   const handleFillOwnKey = useCallback(() => {
@@ -1036,16 +1016,8 @@ export function AgentPromptProvider({
   )
 
   const promptInput = useMemo(
-    () => ({
-      prompt: selectedPrompt,
-      model: selectedModel,
-      effort: draft.effort,
-      apiKey: draft.apiKey,
-      agent: draft.agent,
-      provider: draft.provider,
-      submitToPlatform: draft.submitToPlatform,
-    }),
-    [selectedPrompt, selectedModel, draft.effort, draft.apiKey, draft.agent, draft.provider, draft.submitToPlatform],
+    () => ({ ...draft, prompt: selectedPrompt, model: selectedModel }),
+    [draft, selectedPrompt, selectedModel],
   )
 
   const copyText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: false }), [promptInput])

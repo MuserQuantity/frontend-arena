@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { SITE_NAME } from '@/lib/constants'
 import { getViewer } from '@/lib/session'
-import { NavLinks } from './nav-links'
+import { NavLinks, SignInLink } from './nav-links'
 import { ThemeToggle } from './theme-toggle'
 import { UserMenu } from './user-menu'
 
@@ -28,13 +28,7 @@ export async function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {viewer ? (
-            <UserMenu name={viewer.name} email={viewer.email} isAdmin={viewer.role === 'admin'} />
-          ) : (
-            <Link href="/sign-in" className="btn btn-solid px-4">
-              登录
-            </Link>
-          )}
+          {viewer ? <UserMenu name={viewer.name} email={viewer.email} isAdmin={viewer.role === 'admin'} /> : <SignInLink />}
         </div>
       </div>
       <NavLinks items={nav} className="container no-scrollbar h-11 overflow-x-auto pb-2 sm:hidden max-sm:px-3" />

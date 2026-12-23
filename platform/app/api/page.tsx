@@ -17,6 +17,7 @@ import {
   MODEL_FIELDS,
   PROMPT_FIELDS,
   RESULT_FIELDS,
+  RESULT_PREVIEW_NOTE,
   type FieldRow,
 } from '@/lib/api-docs'
 import { API_BASE_URL, MAX_RESULT_REQUEST_BYTES, SITE_NAME } from '@/lib/constants'
@@ -258,9 +259,11 @@ export default async function ApiDocsPage({
             </p>
             <CodeSample label="201 Created · JSON" code={EXAMPLES.results.response} />
             <p>
-              <code>ok</code> 为 <code>true</code> 表示创建成功。预览地址使用 <code>/r/&#123;publicId&#125;</code>，
-              不能使用整数 <code>id</code>。<code>status</code>{' '}
-              为 <code>none</code> 表示已保存到
+              创建成功后，直接打开 <code>previewUrl</code> 返回的完整网址，无需额外参数，也不要用数字 <code>id</code> 拼接。
+              {RESULT_PREVIEW_NOTE}
+            </p>
+            <p>
+              <code>status</code> 为 <code>none</code> 表示已保存到
               <a className={linkStyle} href="/me?tab=results">
                 我的结果
               </a>

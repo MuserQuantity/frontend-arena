@@ -6,6 +6,10 @@ export const SITE_URL = (
   (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : 'https://frontend-arena.org')
 ).replace(/\/+$/, '')
 
+export function resultPageUrl(publicId: string) {
+  return `${SITE_URL}/r/${publicId}`
+}
+
 export const SITE_TITLE = `${SITE_NAME} — 大模型前端与微缩场景实测`
 export const SITE_DESCRIPTION =
   '用同一条提示词实测各大模型的前端与 3D 微缩场景生成能力。点开即可互动预览、分屏横向对比，支持个人空间、提交结果与 AI 自动审核。'
@@ -69,7 +73,7 @@ export function formatResultShareMeta(input: ResultShareInput): ResultShareMeta 
   ].filter(Boolean)
 
   const description = clip(`${lead}｜${metaParts.join(' · ')}`, 180)
-  const pageUrl = `${SITE_URL}/r/${input.id}`
+  const pageUrl = resultPageUrl(input.id)
 
   if (input.hasThumbnail) {
     return {

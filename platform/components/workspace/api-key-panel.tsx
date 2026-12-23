@@ -245,7 +245,7 @@ curl -H "$auth" "$api/results" \\
           />
           <p className="text-[12px] leading-relaxed text-text-dim">
             PROMPT_ID 使用提示词的 publicId，MODEL_ID 使用模型的 id。可附加 thumbnail 截图、notes 备注；仅对已上架的提示词传入
-            submitToPlatform=true 才会提交审核。
+            submitToPlatform=true 才会提交审核。成功后可用返回的 previewUrl 打开结果，未公开时需登录提交账号。
           </p>
         </div>
       </section>

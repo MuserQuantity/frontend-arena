@@ -2,7 +2,19 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { PUBLIC_ID } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
+
+export function SignInLink() {
+  const pathname = usePathname()
+  // A personal preview and a missing result show the same 404 to a signed-out visitor.
+  const preview = pathname.startsWith('/r/') && PUBLIC_ID.test(pathname.slice(3))
+  return (
+    <Link href={preview ? `/sign-in?next=${encodeURIComponent(pathname)}` : '/sign-in'} className="btn btn-solid px-4">
+      登录
+    </Link>
+  )
+}
 
 export function NavLinks({
   items,

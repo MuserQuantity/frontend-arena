@@ -13,7 +13,7 @@ export default function NotFound() {
       <SiteHeader />
       <main className="container pt-6 pb-16">
         <EmptyState icon={Unlink} title="页面不存在或暂未公开">
-          链接可能有误，或结果尚未公开、已下架。旧版数字链接已停用，请从首页重新打开并分享。
+          如果这是你的结果，请用提交账号登录后再试。旧版数字链接已停用，请从首页或个人空间重新打开。
         </EmptyState>
         <div className="mt-6 flex justify-center">
           <Link href="/" className="btn btn-solid">

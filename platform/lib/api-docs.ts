@@ -15,6 +15,8 @@ import type { BoardModel, SubmitPrompt } from '@/lib/data'
 
 const SITE_URL = new URL(API_BASE_URL).origin
 export const API_MARKDOWN_URL = `${SITE_URL}/api.md`
+export const RESULT_PREVIEW_NOTE =
+  '获取链接不会自动上架。提示词和结果都已上架时，任何人都能打开；否则仅提交者和管理员登录后可查看。不要在网址中附加 API Key。'
 
 export const mib = (bytes: number) => `${bytes / 1024 / 1024} MiB`
 
@@ -118,6 +120,8 @@ const examplePrompt: SubmitPrompt = {
   listed: true,
 }
 
+const exampleResultId = '15959cef-21fd-4151-bddc-639fde9efb20'
+
 export const EXAMPLES = {
   setKey: `printf 'Arena API Key: '
 read -rs ARENA_API_KEY
@@ -145,8 +149,18 @@ with open("result.html", "rb") as page:
         files={"file": page}, timeout=60,
     )
 response.raise_for_status()
-print(response.json())`,
-    response: '{ "ok": true, "id": 123, "publicId": "15959cef-21fd-4151-bddc-639fde9efb20", "status": "none" }',
+print(response.json()["previewUrl"])`,
+    response: JSON.stringify(
+      {
+        ok: true,
+        id: 123,
+        publicId: exampleResultId,
+        status: 'none',
+        previewUrl: `${SITE_URL}/r/${exampleResultId}`,
+      },
+      null,
+      2,
+    ),
   },
   unauthorized: '{ "error": "请提供有效的个人 API Key" }',
   invalid: '{ "ok": false, "error": "请填写执行用时" }',
@@ -174,6 +188,7 @@ export const API_MARKDOWN = `# ${SITE_NAME} API
 1. \`GET /models\` 取得 \`modelId\`，\`GET /prompts\` 按 \`publicId\` 匹配题目，将其作为 \`promptId\`，读取提示词正文 \`body\`。
 2. 用该模型按 \`body\` 生成一个单文件 HTML，并记录实际用时。
 3. \`POST /results\` 提交 HTML 和运行信息。默认只保存为个人结果，用户明确要求上架时才传 \`submitToPlatform=true\`。
+4. 如果用户要求返回预览链接，请将成功响应中的 \`previewUrl\` 原样返回。不需要为此申请上架。
 
 ## GET /models
 
@@ -218,7 +233,7 @@ ${code('python', EXAMPLES.results.python)}
 
 ${code('json', EXAMPLES.results.response)}
 
-结果预览使用 \`${SITE_URL}/r/{publicId}\`，不接受数字 \`id\`。未公开的结果仍需提交者或管理员登录查看。
+每次创建成功都会返回 \`previewUrl\`（完整的结果页地址 \`${SITE_URL}/r/{publicId}\`），无需额外参数，不能用数字 \`id\` 拼接。${RESULT_PREVIEW_NOTE}
 
 \`status\` 为 \`none\` 表示已保存到个人空间，\`pending\` 表示已送审、尚未公开。每次成功提交都会新增一份结果。请求超时后不要直接重试，请用户先在 ${SITE_URL}/me?tab=results 确认是否已保存。
 

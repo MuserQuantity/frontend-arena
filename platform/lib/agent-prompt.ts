@@ -15,6 +15,7 @@ export type AgentPromptInput = {
   agent?: string
   provider?: string
   submitToPlatform?: boolean
+  returnPreviewUrl?: boolean
 }
 
 /** Mask an API key for on-screen preview while still copying the real value. */
@@ -62,6 +63,13 @@ export function buildAgentPrompt(input: AgentPromptInput, options: { maskKey?: b
   if (provider) lines.push(`服务商（Provider）是：${provider}`)
   if (input.submitToPlatform && (!input.prompt || input.prompt.listed)) {
     lines.push('提交方式：完成后保存并同时提交平台审核（submitToPlatform=true）')
+  } else if (input.returnPreviewUrl) {
+    lines.push('提交方式：只保存到个人空间，不申请上架。')
+  }
+  if (input.returnPreviewUrl) {
+    lines.push(
+      '预览链接：POST /results 成功（201）后，请在最终回复中原样返回响应里的完整 previewUrl，方便我点击查看。未公开时提醒我用提交账号登录。不要自行拼接网址或回显 API Key。',
+    )
   }
 
   lines.push(

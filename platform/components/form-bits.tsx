@@ -61,16 +61,17 @@ export function SelectInput({
 }
 
 export function CheckboxRow({
-  name,
   label,
   description,
-  defaultChecked,
   disabled,
+  ...input
 }: {
   name: string
   label: string
   description?: string
   defaultChecked?: boolean
+  checked?: boolean
+  onChange?: React.ChangeEventHandler<HTMLInputElement>
   disabled?: boolean
 }) {
   return (
@@ -80,13 +81,7 @@ export function CheckboxRow({
         disabled && 'cursor-not-allowed opacity-50',
       )}
     >
-      <input
-        type="checkbox"
-        name={name}
-        defaultChecked={defaultChecked}
-        disabled={disabled}
-        className="checkbox mt-px"
-      />
+      <input type="checkbox" {...input} disabled={disabled} className="checkbox mt-px" />
       <span className="flex flex-col gap-1">
         <span className="text-[13px] font-medium text-text">{label}</span>
         {description && <span className="text-[12px] leading-relaxed text-text-dim">{description}</span>}
