@@ -6,6 +6,42 @@ AI review. Next.js 16, Better Auth, PostgreSQL (Drizzle). Built from the v0
 chat that merged frontend-arena with miniature-scene-arena. Live at
 https://frontend-arena.org.
 
+## Quick Check
+
+`/check` needs no sign-in or model API key. Copy the 5- or 10-question prompt
+into a fresh conversation and paste the JSON reply back for local grading.
+The `paper` query parameter encodes the mode, generator version and seed, so
+sharing the URL reproduces the questions without including answers or scores.
+
+Only the last 30 scores, paper IDs, timestamps and optional configuration labels
+are stored in the browser. A named model is compared with up to five previous
+runs of the same mode, version, model, effort, provider and tool. This is a
+personal check, not an identity test or a calibrated benchmark.
+
+Low-effort models spread their thinking over the whole prompt, so a paper only
+separates models while it stays heavy. Version 1 had shorter questions and gave
+almost every thinking model 8–10 of 10, even at low effort. Version 2 was tried
+through OpenRouter on 2026-12-24 with one to three deep papers per setup:
+
+| Model | Low effort | High effort |
+| --- | --- | --- |
+| GPT-6 Luna | 0 | – |
+| GLM-5.4 | 1 | – |
+| Claude Haiku 5.5 | 1–2 | – |
+| GPT-6.1 Terra | 1–2 | 9 |
+| Kimi K3.1 Pro | 3 | – |
+| GPT-6.2 Sol | 3–8 | 9–10 |
+| Gemini 4 Hydrogen | 8 | – |
+| Claude Sonnet 5.6 | 9 | 10 |
+| Claude Opus 5.6 | 10 | – |
+
+Sonnet 5.6 and Opus 5.6 already reach 9–10 at low effort, so a drop in effort
+barely shows on them. Longer questions did not change that. After changing the
+questions, try them on real models again.
+
+Run `node --test lib/quick-check/check.test.mjs` with Node 24+ to check the
+versioned answer keys, grading and comparison rules.
+
 ## Sign-in
 
 Email codes sent through Resend (6 digits, valid 5 minutes, 3 attempts, 60 s
