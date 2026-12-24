@@ -741,8 +741,8 @@ function BuilderContent({
       <div className="grid gap-3 sm:grid-cols-2">
         <CheckboxRow
           name="returnPreviewUrl"
-          label="完成后返回公网预览链接"
-          description="AI 会在回复中附上完整网址。未公开时，仅提交者和管理员登录后可查看。"
+          label="完成后返回预览链接和二维码"
+          description="可点击链接或用微信扫码打开作品。未公开时，仅提交者和管理员登录后可查看。"
           checked={draft.returnPreviewUrl}
           onChange={(e) => onChange({ returnPreviewUrl: e.target.checked })}
         />
@@ -752,7 +752,7 @@ function BuilderContent({
           description={
             canSubmitToPlatform
               ? '审核通过后公开展示。不勾选则只保存到个人空间。'
-              : '个人提示词尚未上架，只能保存到个人空间，仍可返回预览链接。'
+              : '个人提示词尚未上架，只能保存到个人空间，仍可返回链接和二维码。'
           }
           checked={canSubmitToPlatform && draft.submitToPlatform}
           disabled={!canSubmitToPlatform}

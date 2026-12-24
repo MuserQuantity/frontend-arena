@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 import { RenderFrame } from './render-frame'
 import { ResultThumb } from './result-thumb'
 import { ShareButton } from './share-button'
+import { usePreviewShare } from './use-preview'
 
 /** View transition name of the first result's stage. */
 export const PREVIEW_STAGE = 'result-stage'
@@ -153,6 +154,8 @@ type PaneProps = {
 
 function Pane({ prompt, run, other, label, details, showStatus, onChange }: PaneProps) {
   const { results, timeLimitSec } = prompt
+  // Only pane A of a public preview owns the address bar.
+  const share = usePreviewShare(prompt, run, label === 'A' && !showStatus)
   const duration = formatDuration(run.durationSec)
   const step = (dir: number) => onChange(nextResult(results, run.id, dir, other?.id).id)
   const title = `${run.model.name} ${shortId(run.id)} · ${prompt.title}`
@@ -239,10 +242,10 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
               </LedgerButton>
             </div>
           )}
-          {run.status === 'approved' && prompt.status === 'approved' && (
+          {share && (
             <ShareButton
               id={run.id}
-              title={`${run.model.name} · ${prompt.title}`}
+              title={share.title}
               variant="ghost"
               aria-label={`分享结果 ${label}`}
               className="size-9 px-0"

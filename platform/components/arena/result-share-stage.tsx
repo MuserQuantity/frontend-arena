@@ -32,6 +32,8 @@ export function ResultShareStage({
   const [thumbFailed, setThumbFailed] = useState(false)
   const prompt: PreviewPrompt | undefined = runs && {
     title: result.promptTitle,
+    summary: result.promptSummary,
+    category: result.promptCategory,
     timeLimitSec: result.timeLimitSec,
     status: 'approved',
     results: runs,

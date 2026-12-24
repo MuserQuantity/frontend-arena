@@ -188,7 +188,7 @@ export const API_MARKDOWN = `# ${SITE_NAME} API
 1. \`GET /models\` 取得 \`modelId\`，\`GET /prompts\` 按 \`publicId\` 匹配题目，将其作为 \`promptId\`，读取提示词正文 \`body\`。
 2. 用该模型按 \`body\` 生成一个单文件 HTML，并记录实际用时。
 3. \`POST /results\` 提交 HTML 和运行信息。默认只保存为个人结果，用户明确要求上架时才传 \`submitToPlatform=true\`。
-4. 如果用户要求返回预览链接，请将成功响应中的 \`previewUrl\` 原样返回。不需要为此申请上架。
+4. 如果用户要求预览链接，请原样返回成功响应中的 \`previewUrl\`，无需申请上架。如需二维码，请仅用该网址在本地生成，在回复中打印二维码或展示 PNG，不要调用在线制码服务。
 
 ## GET /models
 

@@ -2,6 +2,7 @@ import { SITE_NAME, effortBadge } from '@/lib/constants'
 import { formatDuration } from '@/lib/format'
 
 export const SITE_URL = (
+  (typeof window !== 'undefined' && window.location.origin) ||
   process.env.BETTER_AUTH_URL ||
   (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : 'https://frontend-arena.org')
 ).replace(/\/+$/, '')

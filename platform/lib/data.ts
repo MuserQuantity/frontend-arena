@@ -38,7 +38,7 @@ export type BoardPrompt = {
   results: BoardResult[]
 }
 
-export type PreviewPrompt = Pick<BoardPrompt, 'title' | 'timeLimitSec' | 'status' | 'results'>
+export type PreviewPrompt = Pick<BoardPrompt, 'title' | 'summary' | 'category' | 'timeLimitSec' | 'status' | 'results'>
 type PromptThumbnail = { id: string; modelId: string } | null
 export type ListedPrompt = Omit<BoardPrompt, 'body' | 'results'> & {
   thumbnail: PromptThumbnail

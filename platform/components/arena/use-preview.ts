@@ -1,7 +1,60 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { PreviewPrompt } from '@/lib/data'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import type { BoardResult, PreviewPrompt } from '@/lib/data'
+import { formatResultShareMeta } from '@/lib/share'
 
 type Preview = { id: string; compare: boolean }
+
+/** pushState changes the address but doesn't load the result page's share tags. */
+export function usePreviewShare(prompt: PreviewPrompt, run: BoardResult, syncPage: boolean) {
+  const meta = useMemo(() => {
+    if (prompt.status !== 'approved' || run.status !== 'approved') return null
+    return formatResultShareMeta({
+      ...run,
+      modelName: run.model.name,
+      promptTitle: prompt.title,
+      promptSummary: prompt.summary,
+      promptCategory: prompt.category,
+    })
+  }, [prompt, run])
+
+  useEffect(() => {
+    if (!syncPage || !meta) return
+    const fields: Record<string, string> = {
+      description: meta.description,
+      'og:title': meta.title,
+      'og:description': meta.description,
+      'og:url': meta.pageUrl,
+      'og:image': meta.imageUrl,
+      'og:image:width': String(meta.imageWidth),
+      'og:image:height': String(meta.imageHeight),
+      'og:image:type': meta.imageType,
+      'og:image:alt': meta.title,
+      'twitter:title': meta.title,
+      'twitter:description': meta.description,
+      'twitter:image': meta.imageUrl,
+    }
+    const original = new Map<HTMLMetaElement, string>()
+    for (const tag of document.head.querySelectorAll('meta')) {
+      const key = tag.getAttribute('property') ?? tag.name
+      if (!Object.hasOwn(fields, key)) continue
+      original.set(tag, tag.content)
+      tag.content = fields[key]
+    }
+    const title = document.title
+    document.title = meta.fullTitle
+    const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    const href = canonical?.href
+    if (canonical) canonical.href = meta.pageUrl
+
+    return () => {
+      for (const [tag, content] of original) tag.content = content
+      if (document.title === meta.fullTitle) document.title = title
+      if (canonical && href) canonical.href = href
+    }
+  }, [meta, syncPage])
+
+  return meta
+}
 
 /**
  * State of a prompt's full-screen preview. A listed prompt's preview puts the result's

@@ -153,9 +153,10 @@ max). Optional: `notes`, `thumbnail` (PNG/JPEG/WebP up to 2 MiB), and
 429 without saving anything when the review limit is reached.
 
 Every successful submission includes the absolute `previewUrl`, even for a
-personal result. The "return preview link" option asks the agent to include it
-in its reply; it does not request publication. Until both the prompt and result
-are listed, sign in as the submitter or an admin. Never append an API key.
+personal result. The "return preview link and QR code" option asks the agent to
+return the URL unchanged and generate a QR code locally from that URL alone.
+It does not request publication. Until both the prompt and result are listed,
+sign in as the submitter or an admin. Never append an API key.
 
 ## Local
 

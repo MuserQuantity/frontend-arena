@@ -68,7 +68,8 @@ export function buildAgentPrompt(input: AgentPromptInput, options: { maskKey?: b
   }
   if (input.returnPreviewUrl) {
     lines.push(
-      '预览链接：POST /results 成功（201）后，请在最终回复中原样返回响应里的完整 previewUrl，方便我点击查看。未公开时提醒我用提交账号登录。不要自行拼接网址或回显 API Key。',
+      '预览链接：POST /results 成功（201）后，请在最终回复中原样返回响应里的完整 previewUrl。未公开时提醒我用提交账号登录。不要自行拼接网址或回显 API Key。',
+      '微信扫码：仅用该 previewUrl 在本地生成二维码，不要调用在线制码服务。请在最终回复中用等宽代码块原样打印二维码（如 qrencode -t UTF8 的输出），或直接展示生成的二维码 PNG。生成失败时保留链接并说明原因，不要重复提交。',
     )
   }
 
