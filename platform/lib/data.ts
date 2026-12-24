@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
 import { resultDisplayStatus, type PlatformStatus } from '@/lib/constants'
@@ -39,7 +39,9 @@ export type BoardPrompt = {
 }
 
 export type PreviewPrompt = Pick<BoardPrompt, 'title' | 'timeLimitSec' | 'status' | 'results'>
+type PromptThumbnail = { id: string; modelId: string } | null
 export type ListedPrompt = Omit<BoardPrompt, 'body' | 'results'> & {
+  thumbnail: PromptThumbnail
   resultCount: number
   repeatedModels: boolean
   listed: true
@@ -115,7 +117,27 @@ export async function getActiveModels(): Promise<BoardModel[]> {
     .orderBy(...modelOrder)
 }
 
-/** Navigation, filters and totals share one lightweight catalog, without prompt bodies or result URLs. */
+const activeResultModel = and(eq(models.id, results.modelId), eq(models.status, 'active'))
+const newestResultsFirst = [desc(results.createdAt), desc(results.id)]
+
+// The anonymous homepage reuses the catalog for the picker. Both queries need
+// one public result reference per prompt, never the image bytes or full history.
+const latestThumbnail = db
+  .selectDistinctOn([results.promptId], {
+    promptId: results.promptId,
+    id: results.publicId,
+    modelId: results.modelId,
+  })
+  .from(results)
+  .innerJoin(models, activeResultModel)
+  .where(and(eq(results.platformStatus, 'approved'), isNotNull(results.thumbnail)))
+  .orderBy(results.promptId, ...newestResultsFirst)
+  .as('latest_thumbnail')
+
+const thumbnail = { id: latestThumbnail.id, modelId: latestThumbnail.modelId }
+const listedThumbnail = and(eq(latestThumbnail.promptId, prompts.id), eq(prompts.platformStatus, 'approved'))
+
+/** Navigation, filters and totals share one lightweight catalog, without prompt bodies. */
 export async function getPlatformIndex(): Promise<ListedPrompt[]> {
   const rows = await db
     .select({
@@ -125,15 +147,17 @@ export async function getPlatformIndex(): Promise<ListedPrompt[]> {
       category: prompts.category,
       timeLimitSec: prompts.timeLimitSec,
       ownerName: user.name,
+      thumbnail,
       resultCount: sql<number>`count(${models.id})::int`,
       repeatedModels: sql<boolean>`count(distinct ${models.id}) < count(${models.id})`,
     })
     .from(prompts)
     .leftJoin(user, eq(user.id, prompts.ownerId))
     .leftJoin(results, and(eq(results.promptId, prompts.id), eq(results.platformStatus, 'approved')))
-    .leftJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
+    .leftJoin(models, activeResultModel)
+    .leftJoin(latestThumbnail, listedThumbnail)
     .where(eq(prompts.platformStatus, 'approved'))
-    .groupBy(prompts.id, user.name)
+    .groupBy(prompts.id, user.name, thumbnail.id, thumbnail.modelId)
     .orderBy(asc(prompts.sortOrder), asc(prompts.id))
   return rows.map((p) => ({ ...p, status: 'approved', listed: true, ownerName: p.ownerName ?? '平台' }))
 }
@@ -144,10 +168,10 @@ export async function getPlatformResults(promptIds: string[]): Promise<BoardResu
     .select(resultColumns)
     .from(results)
     .innerJoin(prompts, and(eq(prompts.id, results.promptId), eq(prompts.platformStatus, 'approved')))
-    .innerJoin(models, and(eq(models.id, results.modelId), eq(models.status, 'active')))
+    .innerJoin(models, activeResultModel)
     .leftJoin(user, eq(user.id, results.userId))
     .where(and(eq(results.platformStatus, 'approved'), inArray(prompts.publicId, promptIds)))
-    .orderBy(desc(results.createdAt), desc(results.id))
+    .orderBy(...newestResultsFirst)
   return resultsByPrompt(rows)
 }
 
@@ -175,7 +199,7 @@ export async function getPersonalBoard(userId: string) {
     .innerJoin(models, eq(models.id, results.modelId))
     .leftJoin(user, eq(user.id, results.userId))
     .where(and(eq(results.userId, userId), eq(prompts.ownerId, userId)))
-    .orderBy(desc(results.createdAt), desc(results.id))
+    .orderBy(...newestResultsFirst)
   const byPrompt = resultsByPrompt(resultRows)
   return promptRows.map((p) => ({
     ...p,
@@ -221,6 +245,7 @@ export type AgentPrompt = {
   category: string
   timeLimitSec: number
   listed: boolean
+  thumbnail: PromptThumbnail
 }
 
 /** Prompts available in the agent quick-run picker: listed platform prompts plus the signed-in user's own. */
@@ -233,8 +258,10 @@ export async function getAgentPrompts(userId?: string | null): Promise<AgentProm
       category: prompts.category,
       timeLimitSec: prompts.timeLimitSec,
       status: prompts.platformStatus,
+      thumbnail,
     })
     .from(prompts)
+    .leftJoin(latestThumbnail, listedThumbnail)
     .where(
       userId
         ? or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, userId))

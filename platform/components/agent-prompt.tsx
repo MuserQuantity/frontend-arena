@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Check, Copy, Eye, EyeOff, KeyRound, LoaderCircle, RotateCcw, Terminal, X } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Eye, EyeOff, KeyRound, LoaderCircle, RotateCcw, Terminal, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { changeApiKey, revealApiKey } from '@/app/actions/api-key'
 import { buildAgentPrompt } from '@/lib/agent-prompt'
@@ -277,6 +277,99 @@ type BuilderContentProps = {
   onToggleShowKey: () => void
 }
 
+function PromptPreview({
+  prompt,
+  models,
+  selected = false,
+}: {
+  prompt: AgentPrompt
+  models: BoardModel[]
+  selected?: boolean
+}) {
+  const [failedId, setFailedId] = useState<string>()
+  const [previewId, setPreviewId] = useState<string>()
+  const thumbnail = prompt.thumbnail?.id === failedId ? null : prompt.thumbnail
+
+  // Skip rows the pointer or arrow keys only pass through.
+  useEffect(() => {
+    if (selected || !thumbnail) return
+    const timer = setTimeout(() => setPreviewId(thumbnail.id), 100)
+    return () => clearTimeout(timer)
+  }, [thumbnail, selected])
+
+  const model = thumbnail && models.find((m) => m.id === thumbnail.modelId)
+  const image = thumbnail && (
+    <img
+      key={thumbnail.id}
+      src={selected || previewId === thumbnail.id ? `/thumbnail/${thumbnail.id}` : undefined}
+      alt=""
+      width={640}
+      height={400}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailedId(thumbnail.id)}
+      className="aspect-[16/10] min-h-0 w-full rounded-lg bg-surface-strong object-contain"
+    />
+  )
+  const credit = thumbnail && (
+    <span className="flex items-center gap-1.5 text-[11.5px] text-text-dim">
+      <span className="shrink-0">最新截图</span>
+      {model && (
+        <>
+          <span>·</span>
+          <ModelIcon model={model} size={13} />
+          <span className="truncate">{model.name}</span>
+        </>
+      )}
+    </span>
+  )
+
+  if (!selected) {
+    if (!thumbnail) return null
+    return (
+      <div className="flex max-h-(--available-height) flex-col rounded-xl border border-border bg-panel p-1.5 text-text shadow-pop">
+        {image}
+        <div className="flex shrink-0 flex-col gap-1 px-1.5 pt-2 pb-1">
+          <p className="line-clamp-2 text-[13px] leading-snug font-medium text-balance wrap-anywhere">{prompt.title}</p>
+          {credit}
+        </div>
+      </div>
+    )
+  }
+
+  const label = `查看提交结果${model ? ` · ${model.name}` : ''}（新标签页）`
+  const summary = prompt.summary.trim()
+  return (
+    <span className="flex items-center gap-2.5">
+      {thumbnail && (
+        <a
+          href={`/r/${thumbnail.id}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={label}
+          title={label}
+          className="group/thumb relative w-1/3 max-w-24 shrink-0 rounded-lg ring-1 ring-border transition-shadow hover:ring-brand"
+        >
+          {image}
+          <ArrowUpRight className="absolute right-1 bottom-1 size-4 rounded bg-black/60 p-0.5 text-white transition-opacity pointer-fine:opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100" />
+        </a>
+      )}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <code title={prompt.id} className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
+            {shortId(prompt.id)}
+          </code>
+          <span>
+            {prompt.category} · <span className="whitespace-nowrap">限时 {formatLimit(prompt.timeLimitSec)}</span>
+          </span>
+        </span>
+        {summary && summary !== prompt.title.trim() && <span className="line-clamp-1 text-text-muted">简介：{summary}</span>}
+        {credit && <span className="sm:pointer-fine:hidden">{credit}</span>}
+      </span>
+    </span>
+  )
+}
+
 function BuilderContent({
   prompts,
   models,
@@ -380,8 +473,6 @@ function BuilderContent({
       draft.submitToPlatform ||
       draft.returnPreviewUrl,
   )
-  const cleanSummary = selectedPrompt?.summary.trim() ?? ''
-  const showSummary = Boolean(cleanSummary && selectedPrompt && cleanSummary !== selectedPrompt.title.trim())
   const usingOwnKey = Boolean(ownKey && draft.apiKey === ownKey)
   const linkClass = 'text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand'
 
@@ -393,18 +484,7 @@ function BuilderContent({
           htmlFor={`${ids}-prompt`}
           hint={
             selectedPrompt ? (
-              <span className="flex flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <code title={selectedPrompt.id} className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
-                    {shortId(selectedPrompt.id)}
-                  </code>
-                  <span>·</span>
-                  <span className="whitespace-nowrap">{selectedPrompt.category}</span>
-                  <span>·</span>
-                  <span className="whitespace-nowrap">限时 {formatLimit(selectedPrompt.timeLimitSec)}</span>
-                </span>
-                {showSummary && <span className="line-clamp-1 text-text-muted">简介：{cleanSummary}</span>}
-              </span>
+              <PromptPreview prompt={selectedPrompt} models={models} selected />
             ) : (
               '搜索编号、标题、简介或分类，选中后自动带入编号与简介'
             )
@@ -424,6 +504,7 @@ function BuilderContent({
             emptyText="没有匹配的提示词"
             required={false}
             clearable
+            renderPreview={(o) => <PromptPreview prompt={o.prompt} models={models} />}
             renderItem={(o) => {
               const summary = o.prompt.summary.trim()
               const distinctSummary = summary && summary !== o.prompt.title.trim()

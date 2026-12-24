@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Combobox } from '@base-ui/react/combobox'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
@@ -36,6 +37,7 @@ export function SearchableSelect<T extends SearchOption>({
   emptyText = '没有匹配的选项',
   icon,
   renderItem,
+  renderPreview,
   required = true,
   clearable = false,
 }: {
@@ -49,16 +51,20 @@ export function SearchableSelect<T extends SearchOption>({
   /** Shown in the field instead of the search icon, such as the selected option's logo. */
   icon?: React.ReactNode
   renderItem?: (item: T) => React.ReactNode
+  /** Non-interactive preview beside the list, following pointer and keyboard navigation. */
+  renderPreview?: (item: T) => React.ReactNode
   required?: boolean
   clearable?: boolean
 }) {
+  const [highlighted, setHighlighted] = useState<T>()
   const visible = groups.filter((g) => g.items.length)
   return (
-    <Combobox.Root
+    <Combobox.Root<T>
       items={visible}
       value={value}
-      onValueChange={(next) => onValueChange(next as T | null)}
-      isItemEqualToValue={(a: T, b: T) => a.value === b.value}
+      onValueChange={onValueChange}
+      onItemHighlighted={renderPreview ? setHighlighted : undefined}
+      isItemEqualToValue={(a, b) => a.value === b.value}
       filter={matches}
       name={name}
       required={required}
@@ -91,7 +97,7 @@ export function SearchableSelect<T extends SearchOption>({
       </Combobox.InputGroup>
 
       <Combobox.Portal>
-        <Combobox.Positioner sideOffset={6} align="start" className="z-50">
+        <Combobox.Positioner sideOffset={6} align="start" className="group/picker z-50">
           <Combobox.Popup className="popup max-h-[min(20rem,var(--available-height))] w-(--anchor-width) max-w-(--available-width) overscroll-contain">
             <Combobox.Empty className="px-3 py-6 text-center text-[12.5px] text-text-dim empty:hidden">
               {emptyText}
@@ -116,6 +122,14 @@ export function SearchableSelect<T extends SearchOption>({
               )}
             </Combobox.List>
           </Combobox.Popup>
+          {renderPreview && highlighted && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-full hidden box-content w-full max-w-84 rounded-r-xl pl-4 backdrop-blur-xs sm:group-data-open/picker:block group-data-[side=bottom]/picker:top-0 group-data-[side=top]/picker:bottom-0"
+            >
+              {renderPreview(highlighted)}
+            </div>
+          )}
         </Combobox.Positioner>
       </Combobox.Portal>
     </Combobox.Root>
