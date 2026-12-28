@@ -131,7 +131,7 @@ export default async function ReviewQueuePage({
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="text-[14px] font-semibold tracking-[-0.01em] text-text">{tv(r.title)}</span>
+                    <span className="text-[14px] font-semibold tracking-[-0.01em] text-text">{r.titleKey ? t(r.titleKey) : r.title}</span>
                     <StatusPill tone={reviewTone(r.status)}>
                       {tv(REVIEW_STATUS_LABEL[r.status as ReviewStatus] ?? r.status)}
                     </StatusPill>
@@ -140,8 +140,8 @@ export default async function ReviewQueuePage({
                   <span className="tnum text-[12px] text-text-dim">
                     {[
                       tv(REVIEW_KIND_LABEL[r.kind as ReviewKind]),
-                      tv(r.subtitle),
-                      tv(r.submitter),
+                      r.kind === 'prompt' ? tv(r.subtitle) : r.subtitle,
+                      r.submitterKey ? t(r.submitterKey) : r.submitter,
                       `#${r.id}`,
                       formatDate(r.createdAt, locale),
                     ]

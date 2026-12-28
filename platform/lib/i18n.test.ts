@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgentPrompt } from '@/lib/agent-prompt'
 import { apiMarkdown, promptFields } from '@/lib/api-docs'
+import { formatResultShareMeta } from '@/lib/share'
 
 describe('site language content', () => {
   it('renders the API reference in both languages without translating stored category values', () => {
@@ -34,4 +35,54 @@ describe('site language content', () => {
     expect(text).toContain('api.md?lang=en')
     expect(text).not.toContain('执行任务：')
   })
+
+  it('keeps submitted share text unchanged when it matches interface phrases', () => {
+    const meta = formatResultShareMeta(
+      {
+        id: 'result-1',
+        promptTitle: '物理与仿真',
+        promptHidden: false,
+        promptSummary: '',
+        promptCategory: '物理与仿真',
+        modelName: 'Opus-5.6',
+        effort: 'high',
+        durationSec: 90,
+        agent: '',
+        provider: '',
+        authorName: '平台',
+        authorNameKey: null,
+        hasThumbnail: false,
+      },
+      'en',
+    )
+
+    expect(meta.title).toBe('Opus-5.6 (High) · 物理与仿真')
+    expect(meta.description).toContain('[Physics & simulation] 物理与仿真')
+    expect(meta.description).toContain('Submitted by 平台')
+  })
+
+  it('translates only explicit system placeholder metadata', () => {
+    const meta = formatResultShareMeta(
+      {
+        id: 'result-1',
+        promptTitle: '未公开提示词',
+        promptHidden: true,
+        promptSummary: '',
+        promptCategory: '',
+        modelName: 'Opus-5.6',
+        effort: 'default',
+        durationSec: 0,
+        agent: '',
+        provider: '',
+        authorName: '平台',
+        authorNameKey: '平台',
+        hasThumbnail: false,
+      },
+      'en',
+    )
+
+    expect(meta.title).toBe('Opus-5.6 · Private prompt')
+    expect(meta.description).not.toContain('Submitted by')
+  })
+
 })

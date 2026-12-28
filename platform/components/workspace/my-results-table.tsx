@@ -10,6 +10,7 @@ type Row = {
   id: number
   publicId: string
   promptTitle: string
+  promptHidden: boolean
   promptStatus: string
   modelId: string
   modelName: string | null
@@ -53,7 +54,7 @@ export async function MyResultsTable({ rows }: { rows: Row[] }) {
             return (
               <tr key={r.id}>
                 <td className="max-w-[280px]">
-                  <span className="block truncate text-[13.5px] font-medium text-text">{tv(r.promptTitle)}</span>
+                  <span className="block truncate text-[13.5px] font-medium text-text">{r.promptHidden ? t('未公开提示词') : r.promptTitle}</span>
                   {(r.agent || r.provider) && (
                     <span className="text-[12px] text-text-dim">
                       {[r.agent, r.provider].filter(Boolean).join(' · ')}

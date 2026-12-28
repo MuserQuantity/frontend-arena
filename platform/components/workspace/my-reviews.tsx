@@ -22,7 +22,7 @@ export async function MyReviews({ items }: { items: ReviewListItem[] }) {
         <li key={r.id} className="flex flex-col gap-4 p-5 md:flex-row md:items-start md:gap-6">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-text">{tv(r.title)}</span>
+              <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-text">{r.titleKey ? t(r.titleKey) : r.title}</span>
               <StatusPill tone={reviewTone(r.status)}>
                 {tv(REVIEW_STATUS_LABEL[r.status as ReviewStatus] ?? r.status)}
               </StatusPill>
@@ -30,7 +30,7 @@ export async function MyReviews({ items }: { items: ReviewListItem[] }) {
             <span className="tnum text-[12px] text-text-dim">
               {[
                 tv(REVIEW_KIND_LABEL[r.kind as ReviewKind] ?? r.kind),
-                tv(r.subtitle),
+                r.kind === 'prompt' ? tv(r.subtitle) : r.subtitle,
                 `#${r.id}`,
                 t('提交于 {date}', { date: formatDate(r.createdAt, locale) }),
                 t('更新于 {date}', { date: formatDate(r.updatedAt, locale) }),

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { asc, eq, inArray, sql } from 'drizzle-orm'
 import { ArrowLeft, ArrowUpRight, Bot, Check, ChevronRight, Minus, X } from 'lucide-react'
-import { privatePromptDraft, reviewPromptTitle } from '@/lib/data'
+import { privatePromptDraft } from '@/lib/data'
 import { db } from '@/lib/db'
 import {
   modelRequests,
@@ -98,7 +98,8 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
         hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
         modelName: models.name,
         modelId: results.modelId,
-        promptTitle: reviewPromptTitle,
+        promptTitle: prompts.title,
+        privatePromptDraft,
         promptBody: sql<string | null>`case when not ${privatePromptDraft} then ${prompts.body} end`,
       })
       .from(results)
@@ -107,6 +108,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
       .where(eq(results.id, review.targetId))
       .limit(1)
     if (r) {
+      const promptTitle = r.privatePromptDraft ? t('未公开提示词') : r.promptTitle
       target = (
         <div className="flex flex-col gap-5">
           <div className="panel overflow-hidden shadow-lift">
@@ -118,7 +120,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
             </div>
             <div className="aspect-[16/10] w-full bg-white">
               <iframe
-                title={`${r.modelName ?? r.modelId} — ${r.promptTitle}`}
+                title={`${r.modelName ?? r.modelId} — ${promptTitle}`}
                 src={`/render/${r.id}`}
                 sandbox="allow-scripts allow-pointer-lock allow-modals allow-popups"
                 referrerPolicy="no-referrer"
@@ -162,7 +164,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
           <details className="group panel overflow-hidden">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-[13px] font-medium text-text [&::-webkit-details-marker]:hidden">
               <ChevronRight className="size-4 shrink-0 text-text-dim transition-transform duration-300 ease-glide group-open:rotate-90" />
-              {t('提示词')} · {r.promptTitle}
+              {t('提示词')} · {promptTitle}
             </summary>
             <pre className="whitespace-pre-wrap border-t border-border bg-surface/70 px-5 py-4 font-mono text-[12.5px] leading-[1.75] text-text-muted">
               {r.promptBody ?? t('提示词已转为个人草稿，当前内容不属于这次审核。')}

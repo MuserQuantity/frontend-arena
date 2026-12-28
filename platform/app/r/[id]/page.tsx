@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const meta = formatResultShareMeta({
     id: result.id,
     promptTitle: result.promptTitle,
+    promptHidden: result.promptHidden,
     promptSummary: result.promptSummary,
     promptCategory: result.promptCategory,
     modelName: result.model.name,
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     agent: result.agent,
     provider: result.provider,
     authorName: result.authorName,
+    authorNameKey: result.authorNameKey,
     hasThumbnail: result.hasThumbnail,
   }, locale)
 
@@ -81,6 +83,7 @@ export default async function ResultPage({ params }: Props) {
   const meta = formatResultShareMeta({
     id: result.id,
     promptTitle: result.promptTitle,
+    promptHidden: result.promptHidden,
     promptSummary: result.promptSummary,
     promptCategory: result.promptCategory,
     modelName: result.model.name,
@@ -89,6 +92,7 @@ export default async function ResultPage({ params }: Props) {
     agent: result.agent,
     provider: result.provider,
     authorName: result.authorName,
+    authorNameKey: result.authorNameKey,
     hasThumbnail: result.hasThumbnail,
   }, locale)
 

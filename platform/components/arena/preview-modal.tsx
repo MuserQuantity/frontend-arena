@@ -162,6 +162,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
   const duration = formatDuration(run.durationSec)
   const step = (dir: number) => onChange(nextResult(results, run.id, dir, other?.id).id)
   const title = `${run.model.name} ${shortId(run.id)} · ${prompt.title}`
+  const authorName = run.authorNameKey ? t(run.authorNameKey) : run.authorName
 
   return (
     <section
@@ -192,7 +193,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
                     {duration} ·{' '}
                   </span>
                 )}
-                {[run.agent, run.provider, tv(run.authorName), shortId(run.id)].filter(Boolean).join(' · ')}
+                {[run.agent, run.provider, authorName, shortId(run.id)].filter(Boolean).join(' · ')}
               </span>
             </span>
           </SelectTrigger>
@@ -211,7 +212,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
                       <EffortBadge effort={r.effort} />
                     </span>
                     <span className="truncate text-[11.5px] text-text-dim">
-                      {tv(r.authorName)} · {shortId(r.id)}
+                      {r.authorNameKey ? t(r.authorNameKey) : r.authorName} · {shortId(r.id)}
                     </span>
                   </span>
                 </span>
@@ -273,7 +274,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
             [t('思考强度'), tv(EFFORT_LABEL[run.effort as Effort] || run.effort)],
             ['Harness', run.agent],
             ['Provider', run.provider],
-            [t('提交者'), tv(run.authorName)],
+            [t('提交者'), authorName],
             [t('提交时间'), formatDate(run.createdAt, locale)],
             [t('备注'), run.notes],
           ].map(([key, value]) => (

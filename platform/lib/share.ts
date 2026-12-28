@@ -27,6 +27,7 @@ export const DEFAULT_OG_IMAGE = {
 export type ResultShareInput = {
   id: string
   promptTitle: string
+  promptHidden: boolean
   promptSummary: string
   promptCategory: string
   modelName: string
@@ -35,6 +36,7 @@ export type ResultShareInput = {
   agent: string
   provider: string
   authorName: string
+  authorNameKey: '平台' | null
   hasThumbnail: boolean
 }
 
@@ -57,7 +59,7 @@ function clip(text: string, max: number) {
 export function formatResultShareMeta(input: ResultShareInput, locale: 'zh' | 'en' = 'zh'): ResultShareMeta {
   const effort = effortBadge(input.effort)
   const modelLabel = effort ? `${input.modelName} (${effort})` : input.modelName
-  const promptTitle = input.promptTitle === '未公开提示词' ? translateValue(locale, input.promptTitle) : input.promptTitle
+  const promptTitle = input.promptHidden ? translateValue(locale, '未公开提示词') : input.promptTitle
   const title = `${modelLabel} · ${promptTitle}`
   const fullTitle = `${title} · ${SITE_NAME}`
 
@@ -72,7 +74,7 @@ export function formatResultShareMeta(input: ResultShareInput, locale: 'zh' | 'e
     input.durationSec > 0 ? (locale === 'en' ? `Run time ${formatDuration(input.durationSec)}` : `用时 ${formatDuration(input.durationSec)}`) : '',
     input.agent.trim(),
     input.provider.trim(),
-    input.authorName && input.authorName !== '平台'
+    input.authorName && input.authorNameKey !== '平台'
       ? locale === 'en'
         ? `Submitted by ${input.authorName}`
         : `提交：${input.authorName}`

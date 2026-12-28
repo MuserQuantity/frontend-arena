@@ -183,7 +183,7 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
                 {(body) => (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
                     <span className="text-[12px] text-text-dim">
-                      {t('提供者 · {name}', { name: tv(prompt.ownerName) })}
+                      {t('提供者 · {name}', { name: prompt.ownerNameKey ? t(prompt.ownerNameKey) : prompt.ownerName })}
                       <span className="mx-2 text-border-strong">·</span>
                       <code className="font-mono text-[11.5px] break-all">promptId: {prompt.id}</code>
                     </span>

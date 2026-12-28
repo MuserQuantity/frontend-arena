@@ -32,8 +32,10 @@ export function ResultShareStage({
   const [showText, setShowText] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
+  const promptTitle = result.promptHidden ? t('未公开提示词') : result.promptTitle
+  const authorName = result.authorNameKey ? t(result.authorNameKey) : result.authorName
   const prompt: PreviewPrompt | undefined = runs && {
-    title: tv(result.promptTitle),
+    title: promptTitle,
     summary: result.promptSummary,
     category: result.promptCategory,
     status: 'approved',
@@ -68,8 +70,8 @@ export function ResultShareStage({
                 </StatusPill>
               )}
             </div>
-            <span title={tv(result.promptTitle)} className="truncate text-[11.5px] leading-tight text-text-dim">
-              {tv(result.promptTitle)}
+            <span title={promptTitle} className="truncate text-[11.5px] leading-tight text-text-dim">
+              {promptTitle}
             </span>
           </div>
         </div>
@@ -126,7 +128,7 @@ export function ResultShareStage({
               [t('思考强度'), tv(EFFORT_LABEL[result.effort as Effort] || result.effort || '—')],
               ['Harness', result.agent || '—'],
               ['Provider', result.provider || '—'],
-              [t('提交者'), `${tv(result.authorName)} · ${shortId(result.id)}`],
+              [t('提交者'), `${authorName} · ${shortId(result.id)}`],
               [t('提交时间'), formatDate(result.createdAt, locale)],
             ].map(([label, value]) => (
               <div key={String(label)} className="min-w-0">
@@ -149,7 +151,7 @@ export function ResultShareStage({
             >
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-medium text-text [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="size-3.5 text-text-dim transition-transform duration-200 group-open:rotate-90" />
-                {t('提示词 · {title}', { title: result.promptTitle })}
+                {t('提示词 · {title}', { title: promptTitle })}
                 {result.promptCategory && (
                   <span className="ml-1 font-normal text-text-dim">({tv(result.promptCategory)})</span>
                 )}
