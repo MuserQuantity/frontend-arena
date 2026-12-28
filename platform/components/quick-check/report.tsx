@@ -113,7 +113,7 @@ export function CheckReport({
         </div>
         {report.note && <p className="mb-4 rounded-lg bg-warning/8 px-3 py-2 text-[13px] leading-relaxed text-warning">{translateQuickCheckMessage(locale, report.note)}</p>}
         {paper.questions.map((q, i) => {
-          const { correct, given, outcome } = report.marks[i]
+          const { correct, given, outcome, typeMismatch } = report.marks[i]
           const Icon = correct ? Check : X
           return (
             <details key={q.key} open={!correct} className="group border-t border-border">
@@ -130,7 +130,7 @@ export function CheckReport({
               <div className="pb-5 text-[13px] leading-relaxed text-text-muted sm:pl-8.5">
                 <dl className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-surface px-3.5 py-3">
                   <dt>{t('模型回答')}</dt>
-                  <dd className={cn('font-mono whitespace-pre-wrap wrap-anywhere', !correct && 'text-warning')}>{given === undefined ? t('未作答') : tv(given)}</dd>
+                  <dd className={cn('font-mono whitespace-pre-wrap wrap-anywhere', !correct && 'text-warning')}>{given === undefined ? t('未作答') : typeMismatch ? tv(given) : given}</dd>
                   <dt>{t('正确答案')}</dt>
                   <dd className="font-mono wrap-anywhere text-success">{JSON.stringify(q.answer)}</dd>
                 </dl>
