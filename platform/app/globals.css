@@ -637,6 +637,7 @@
     height: 16%;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, color-mix(in oklab, currentColor 55%, white), currentColor 70%);
+    box-shadow: 0 0 10px 1px color-mix(in oklab, currentColor 50%, transparent);
     animation: orbit-core 1.6s ease-in-out infinite;
   }
   /* Forced colors drop gradients and shadows, so keep the spinner's own paint in the system text color. */
@@ -715,10 +716,12 @@
 @keyframes orbit-core {
   0%,
   100% {
-    box-shadow: 0 0 6px 0 color-mix(in oklab, currentColor 45%, transparent);
+    scale: 0.82;
+    opacity: 0.8;
   }
   50% {
-    box-shadow: 0 0 14px 3px color-mix(in oklab, currentColor 55%, transparent);
+    scale: 1.18;
+    opacity: 1;
   }
 }
 @keyframes status-ping {

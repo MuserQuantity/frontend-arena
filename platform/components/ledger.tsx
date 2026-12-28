@@ -174,7 +174,7 @@ export function PageIntro({
 }) {
   return (
     <section className="relative isolate flex flex-col gap-6 pb-8 pt-12 sm:pt-16 lg:flex-row lg:items-end lg:justify-between">
-      <OrbitLines className="absolute top-0 right-0 -z-10 w-56" />
+      <OrbitLines className="absolute top-0 right-0 -z-10 w-56 max-sm:w-28" />
       <div className="flex animate-rise flex-col gap-3">
         <h1 className="text-balance text-[clamp(28px,4vw,42px)] font-semibold leading-[1.12] tracking-[-0.025em] text-text">
           {title}
