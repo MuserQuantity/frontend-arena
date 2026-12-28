@@ -1,5 +1,6 @@
 import { PageIntro } from '@/components/ledger'
 import type { LegalBlock, LegalDoc, LegalSectionText } from '@/lib/legal'
+import type { Locale } from '@/lib/i18n/messages'
 
 const linkClass = 'text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand'
 
@@ -64,37 +65,57 @@ function LanguageHalf({ id, label, intro, sections }: { id: string; label: strin
   )
 }
 
-export function LegalDocView({ doc }: { doc: LegalDoc }) {
+export function LegalDocView({ doc, locale = 'zh' }: { doc: LegalDoc; locale?: Locale }) {
+  const englishFirst = locale === 'en'
+  const title = englishFirst ? doc.titleEn : doc.title
+  const otherTitle = englishFirst ? doc.title : doc.titleEn
+  const updated = `${otherTitle} · ${englishFirst ? 'Last updated' : '最近更新'} ${doc.updatedAt}`
+  const zhHalf = <LanguageHalf id="zh" label="中文" intro={doc.intro.zh} sections={doc.sections.map((s) => s.zh)} />
+  const enHalf = <LanguageHalf id="en" label="English" intro={doc.intro.en} sections={doc.sections.map((s) => s.en)} />
+
   return (
     <>
-      <PageIntro title={doc.title} description={`${doc.titleEn} · 最近更新 / Last updated ${doc.updatedAt}`}>
+      <PageIntro title={title} description={updated}>
         <nav className="flex items-center gap-3 text-[13px] text-text-muted">
-          <a href="#zh" className={linkClass}>
-            中文
-          </a>
-          <span aria-hidden className="text-border-strong">
-            ·
-          </span>
-          <a href="#en" className={linkClass}>
-            English
-          </a>
+          {englishFirst ? (
+            <>
+              <a href="#en" className={linkClass}>
+                English
+              </a>
+              <span aria-hidden className="text-border-strong">
+                ·
+              </span>
+              <a href="#zh" className={linkClass}>
+                中文
+              </a>
+            </>
+          ) : (
+            <>
+              <a href="#zh" className={linkClass}>
+                中文
+              </a>
+              <span aria-hidden className="text-border-strong">
+                ·
+              </span>
+              <a href="#en" className={linkClass}>
+                English
+              </a>
+            </>
+          )}
         </nav>
       </PageIntro>
       <div className="mb-16 flex flex-col gap-4">
-        <LanguageHalf
-          id="zh"
-          label="中文"
-          intro={doc.intro.zh}
-          sections={doc.sections.map((s) => s.zh)}
-        />
-        <div lang="en">
-          <LanguageHalf
-            id="en"
-            label="English"
-            intro={doc.intro.en}
-            sections={doc.sections.map((s) => s.en)}
-          />
-        </div>
+        {englishFirst ? (
+          <>
+            {enHalf}
+            {zhHalf}
+          </>
+        ) : (
+          <>
+            {zhHalf}
+            {enHalf}
+          </>
+        )}
       </div>
     </>
   )

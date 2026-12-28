@@ -29,12 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { locale } = await getServerI18n()
   return (
     <>
       <SiteHeader />
       <main className="container">
-        <LegalDocView doc={PRIVACY} />
+        <LegalDocView doc={PRIVACY} locale={locale} />
       </main>
       <SiteFooter />
     </>

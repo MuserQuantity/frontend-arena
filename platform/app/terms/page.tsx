@@ -29,12 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { locale } = await getServerI18n()
   return (
     <>
       <SiteHeader />
       <main className="container">
-        <LegalDocView doc={TERMS} />
+        <LegalDocView doc={TERMS} locale={locale} />
       </main>
       <SiteFooter />
     </>
