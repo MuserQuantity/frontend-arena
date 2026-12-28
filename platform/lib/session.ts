@@ -10,6 +10,7 @@ export type Viewer = {
   id: string
   name: string
   email: string
+  image: string | null
   role: 'admin' | 'user'
 }
 
@@ -22,7 +23,13 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) return null
   const [row] = await db
-    .select({ id: user.id, name: user.name, email: user.email, role: user.role })
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      image: user.image,
+      role: user.role,
+    })
     .from(user)
     .where(eq(user.id, session.user.id))
     .limit(1)

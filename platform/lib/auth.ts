@@ -21,7 +21,11 @@ const adminEmails = new Set(
 
 const google =
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-    ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+    ? {
+        clientId: env.GOOGLE_CLIENT_ID,
+        clientSecret: env.GOOGLE_CLIENT_SECRET,
+        overrideUserInfoOnSignIn: true,
+      }
     : undefined
 
 const resend = env.RESEND_API_KEY && env.RESEND_FROM ? new Resend(env.RESEND_API_KEY) : undefined
