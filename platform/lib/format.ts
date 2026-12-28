@@ -12,9 +12,9 @@ export function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-export function formatDate(d: Date | string): string {
+export function formatDate(d: Date | string, locale: 'zh' | 'en' = 'zh'): string {
   const date = typeof d === 'string' ? new Date(d) : d
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',

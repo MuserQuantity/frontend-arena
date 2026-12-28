@@ -152,14 +152,14 @@ export const PRIVACY: LegalDoc = {
       zh: {
         heading: 'Cookie 与本地存储',
         blocks: [
-          p('本站自身只使用登录所必需的会话 Cookie（有效期 7 天）。主题（浅色/深色）偏好保存在你浏览器的 localStorage 中，不会上传到服务器。本站不使用任何第三方追踪 Cookie。第三方服务（如 Google 登录流程、Cloudflare Turnstile）在其自身环节可能使用 Cookie，受其各自政策约束。',
+          p('本站自身只使用登录所必需的会话 Cookie（有效期 7 天），并在你选择界面语言后使用一个语言偏好 Cookie（有效期 1 年，只保存 zh 或 en）。主题（浅色/深色）偏好保存在你浏览器的 localStorage 中，不会上传到服务器。本站不使用任何第三方追踪 Cookie。第三方服务（如 Google 登录流程、Cloudflare Turnstile）在其自身环节可能使用 Cookie，受其各自政策约束。',
           ),
         ],
       },
       en: {
         heading: 'Cookies and local storage',
         blocks: [
-          p('The site itself uses only the session cookies essential for sign-in (valid for 7 days). Your theme preference (light/dark) is stored in your browser’s localStorage and is never uploaded to the server. We do not use any third-party tracking cookies. Third-party services (such as the Google sign-in flow or Cloudflare Turnstile) may use cookies within their own flows, governed by their own policies.'),
+          p('The site itself uses only the session cookies essential for sign-in (valid for 7 days) and, after you choose an interface language, one language-preference cookie (valid for 1 year and storing only zh or en). Your theme preference (light/dark) is stored in your browser’s localStorage and is never uploaded to the server. We do not use any third-party tracking cookies. Third-party services (such as the Google sign-in flow or Cloudflare Turnstile) may use cookies within their own flows, governed by their own policies.'),
         ],
       },
     },

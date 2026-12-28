@@ -18,8 +18,12 @@ import { getKeyInfo } from '@/lib/api-key'
 import { OPEN_REVIEW_STATUSES } from '@/lib/constants'
 import { getActiveModels, getAgentPrompts, getMyResults, getMyReviews, getPersonalBoard } from '@/lib/data'
 import { requireViewerPage } from '@/lib/session'
+import { getServerI18n } from '@/lib/i18n/server'
 
-export const metadata: Metadata = { title: '个人空间' }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerI18n()
+  return { title: t('个人空间') }
+}
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
 
@@ -27,6 +31,7 @@ const TABS = ['prompts', 'results', 'reviews', 'api'] as const
 type Tab = (typeof TABS)[number]
 
 export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { t } = await getServerI18n()
   const requested = (await searchParams).tab
   const tab: Tab = (TABS as readonly string[]).includes(requested ?? '') ? (requested as Tab) : 'prompts'
   const viewer = await requireViewerPage(tab === 'prompts' ? '/me' : `/me?tab=${tab}`)
@@ -52,8 +57,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
       >
         <main className="container overflow-x-clip pb-16">
           <PageIntro
-            title={`${viewer.name} 的工作台`}
-            description="个人提示词与结果仅自己可见。申请上架后由 AI 自动审核，拿不准时转交管理员人工审核。"
+            title={t('{name} 的工作台', { name: viewer.name })}
+            description={t('个人提示词与结果仅自己可见。申请上架后由 AI 自动审核，拿不准时转交管理员人工审核。')}
           >
             <ModelRequestDialog variant="outline" />
             <PromptDialog action={savePrompt} />
@@ -61,12 +66,12 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
           </PageIntro>
 
         <TabNav
-          label="个人空间分区"
+          label={t('个人空间分区')}
           active={tab}
           items={[
-            { key: 'prompts', href: '/me', label: '我的提示词', count: personal.length },
-            { key: 'results', href: '/me?tab=results', label: '我的结果', count: myResults.length },
-            { key: 'reviews', href: '/me?tab=reviews', label: '审核记录', count: openReviews, alert: false },
+            { key: 'prompts', href: '/me', label: t('我的提示词'), count: personal.length },
+            { key: 'results', href: '/me?tab=results', label: t('我的结果'), count: myResults.length },
+            { key: 'reviews', href: '/me?tab=reviews', label: t('审核记录'), count: openReviews, alert: false },
             { key: 'api', href: '/me?tab=api', label: 'API Key' },
           ]}
         />
@@ -94,8 +99,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
               )}
             />
           ) : (
-            <EmptyState icon={SquarePen} title="还没有提示词">
-              新建一条个人提示词，再通过「提交结果」上传各模型的生成结果并记录运行信息。满意后可以申请加入平台。
+            <EmptyState icon={SquarePen} title={t('还没有提示词')}>
+              {t('新建一条个人提示词，再通过「提交结果」上传各模型的生成结果并记录运行信息。满意后可以申请加入平台。')}
             </EmptyState>
           ))}
 

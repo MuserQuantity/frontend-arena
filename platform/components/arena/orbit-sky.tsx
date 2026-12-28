@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { useTheme } from 'next-themes'
+import { useI18n } from '@/components/i18n/provider'
 
 const TAU = Math.PI * 2
 const stars = Array.from({ length: 270 }, () => ({
@@ -142,6 +143,7 @@ function createSky(ctx: CanvasRenderingContext2D, dark: boolean, width: number, 
 export function OrbitSky() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [paused, setPaused] = useState(false)
   const motion = useRef({ time: 0, x: 0, y: 0 })
 
@@ -210,7 +212,7 @@ export function OrbitSky() {
     }
   }, [paused, resolvedTheme])
 
-  const label = paused ? '播放背景动效' : '暂停背景动效'
+  const label = paused ? t('播放背景动效') : t('暂停背景动效')
   return (
     <>
       <canvas

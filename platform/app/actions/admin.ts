@@ -8,6 +8,7 @@ import { unlistedPromptFilter } from '@/lib/data'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
 import { AuthError, requireAdmin } from '@/lib/session'
+import { localizeUserMessage } from '@/lib/i18n/server'
 import { promptBodySchema, promptCategorySchema } from '@/lib/prompt-input'
 import { harnessSettingsSchema, saveHarnessSettings } from '@/lib/harness/settings'
 import { applyTargetStatus, lockCurrentPrompt, logEvent, reviewTargetColumns, runReview } from '@/lib/harness/run'
@@ -15,13 +16,19 @@ import type { ActionResult } from './workspace'
 
 class UserFacingError extends Error {}
 
-function fail(error: unknown): ActionResult {
+async function fail(error: unknown): Promise<ActionResult> {
   if (error instanceof AuthError || error instanceof UserFacingError) {
-    return { ok: false, error: error.message }
+    return { ok: false, error: await localizeUserMessage(error.message) }
   }
-  if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? '输入有误' }
+  if (error instanceof z.ZodError) {
+    return { ok: false, error: await localizeUserMessage(error.issues[0]?.message ?? '输入有误') }
+  }
   console.error('[admin]', error)
-  return { ok: false, error: '操作失败，请稍后再试' }
+  return { ok: false, error: await localizeUserMessage('操作失败，请稍后再试') }
+}
+
+async function success(message: string): Promise<ActionResult> {
+  return { ok: true, message: await localizeUserMessage(message) }
 }
 
 function refresh() {
@@ -77,7 +84,7 @@ export async function decideReview(
     const input = decisionSchema.parse({ reviewId, decision, note })
     await changeReview(input.reviewId, admin.id, input.decision, input.note)
     refresh()
-    return { ok: true, message: input.decision === 'approved' ? '已通过' : '已拒绝' }
+    return success(input.decision === 'approved' ? '已通过' : '已拒绝')
   } catch (error) {
     return fail(error)
   }
@@ -89,7 +96,7 @@ export async function rerunReview(reviewId: number): Promise<ActionResult> {
     await changeReview(z.int().positive().parse(reviewId), admin.id, 'queued')
     after(() => runReview(reviewId))
     refresh()
-    return { ok: true, message: '已重新提交 AI 审核' }
+    return success('已重新提交 AI 审核')
   } catch (error) {
     return fail(error)
   }
@@ -141,7 +148,7 @@ export async function saveModel(formData: FormData): Promise<ActionResult> {
       await db.update(models).set(rest).where(eq(models.id, id))
     }
     refresh()
-    return { ok: true, message: isNew ? '模型已添加' : '模型已更新' }
+    return success(isNew ? '模型已添加' : '模型已更新')
   } catch (error) {
     return fail(error)
   }
@@ -183,7 +190,7 @@ export async function approveModelRequest(reviewId: number, formData: FormData):
     })
     await logEvent(reviewId, admin.id, 'approved', linkedExisting ? `关联已有模型 ${input.id}` : `新增模型 ${input.id}`)
     refresh()
-    return { ok: true, message: '模型已上线' }
+    return success('模型已上线')
   } catch (error) {
     return fail(error)
   }
@@ -209,7 +216,7 @@ export async function setPromptListing(promptId: number, listed: boolean): Promi
       .returning({ id: prompts.id })
     if (!updated) throw new UserFacingError('提示词已不存在或状态已变化，请刷新后重试')
     refresh()
-    return { ok: true, message: listed ? '提示词已重新上架' : '提示词已移至「已下架」' }
+    return success(listed ? '提示词已重新上架' : '提示词已移至「已下架」')
   } catch (error) {
     return fail(error)
   }
@@ -248,7 +255,7 @@ export async function movePlatformPrompt(previousIds: number[], from: number, to
       `)
     })
     refresh()
-    return { ok: true, message: '提示词顺序已保存' }
+    return success('提示词顺序已保存')
   } catch (error) {
     return fail(error)
   }
@@ -273,7 +280,7 @@ export async function updatePromptMeta(promptId: number, formData: FormData): Pr
       .returning({ id: prompts.id })
     if (!updated) throw new UserFacingError('提示词已不存在或已下架，请刷新后重试')
     refresh()
-    return { ok: true, message: '已保存' }
+    return success('已保存')
   } catch (error) {
     return fail(error)
   }
@@ -303,7 +310,7 @@ export async function createPlatformPrompt(formData: FormData): Promise<ActionRe
       sortOrder: sql`(select coalesce(max("sortOrder"), 0) + 10 from prompts where "platformStatus" = 'approved')`,
     })
     refresh()
-    return { ok: true, message: '平台提示词已发布' }
+    return success('平台提示词已发布')
   } catch (error) {
     return fail(error)
   }
@@ -317,7 +324,7 @@ export async function unlistResult(resultId: number): Promise<ActionResult> {
       .set({ platformStatus: 'rejected', updatedAt: new Date() })
       .where(eq(results.id, resultId))
     refresh()
-    return { ok: true, message: '结果已下架' }
+    return success('结果已下架')
   } catch (error) {
     return fail(error)
   }
@@ -335,7 +342,7 @@ export async function setUserRole(userId: string, role: 'admin' | 'user'): Promi
       .returning({ id: user.id })
     if (!updated) throw new UserFacingError('用户不存在')
     refresh()
-    return { ok: true, message: role === 'admin' ? '已设为管理员' : '已取消管理员' }
+    return success(role === 'admin' ? '已设为管理员' : '已取消管理员')
   } catch (error) {
     return fail(error)
   }
@@ -353,7 +360,7 @@ export async function updateHarnessSettings(formData: FormData): Promise<ActionR
     })
     await saveHarnessSettings(input)
     refresh()
-    return { ok: true, message: 'AI 审核设置已保存' }
+    return success('AI 审核设置已保存')
   } catch (error) {
     return fail(error)
   }

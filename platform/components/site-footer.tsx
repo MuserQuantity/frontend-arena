@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { SITE_NAME } from '@/lib/constants'
+import { T } from '@/components/i18n/provider'
 
 export function SiteFooter() {
   return (
@@ -12,15 +13,15 @@ export function SiteFooter() {
           </span>
           <nav className="flex items-center gap-4 text-[12.5px] text-text-dim">
             <Link href="/privacy" className="transition-colors hover:text-text">
-              隐私政策
+              <T id="隐私政策" />
             </Link>
             <Link href="/terms" className="transition-colors hover:text-text">
-              服务条款
+              <T id="服务条款" />
             </Link>
           </nav>
         </div>
         <p className="max-w-[62ch] text-pretty text-[12px] leading-relaxed text-text-dim">
-          平台结果均由各模型基于同一提示词单次生成，经 AI 自动审核与管理员复核后上架。预览在隔离沙箱中运行，内容为模型原始输出，可能包含错误。
+          <T id="平台结果均由各模型基于同一提示词单次生成，经 AI 自动审核与管理员复核后上架。预览在隔离沙箱中运行，内容为模型原始输出，可能包含错误。" />
         </p>
       </div>
     </footer>

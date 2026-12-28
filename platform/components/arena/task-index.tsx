@@ -1,14 +1,18 @@
+'use client'
+
 import { ArrowDown } from 'lucide-react'
 import { pad2 } from '@/lib/format'
+import { useI18n } from '@/components/i18n/provider'
 
 export function taskAnchorId(index: number) {
   return `task-${pad2(index + 1)}`
 }
 
 export function TaskIndex({ items }: { items: { id: string; title: string }[] }) {
+  const { t } = useI18n()
   if (items.length < 2) return null
   return (
-    <nav aria-label="提示词目录" className="mt-3">
+    <nav aria-label={t('提示词目录')} className="mt-3">
       <ol className="-mx-3 grid sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
         {items.map((item, i) => (
           <li key={item.id} className="min-w-0">

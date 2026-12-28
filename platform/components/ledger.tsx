@@ -90,7 +90,7 @@ export function PlaceholderThumb({ color, className }: { color?: string; classNa
 }
 
 /** The hero's globe in miniature: a pulsing core with comets on two tilted orbits. */
-export function OrbitSpinner({ label = '加载中' }: { label?: string }) {
+export function OrbitSpinner({ label }: { label: string }) {
   return (
     <span role="status" aria-label={label} className="orbit-spinner">
       <i />

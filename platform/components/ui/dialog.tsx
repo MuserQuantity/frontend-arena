@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { XIcon, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { OrbitLines } from "@/components/orbit-lines"
+import { useI18n } from "@/components/i18n/provider"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -18,6 +19,7 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  const { t } = useI18n()
   return (
     <DialogPrimitive.Portal data-slot="dialog-portal">
       <DialogPrimitive.Backdrop data-slot="dialog-overlay" className="dialog-backdrop" />
@@ -29,7 +31,7 @@ function DialogContent({
             className="absolute top-4 right-4 grid size-8 place-items-center rounded-full bg-panel/60 text-text-dim transition-[background-color,color,rotate] duration-300 ease-glide hover:rotate-90 hover:bg-surface-hover hover:text-text"
           >
             <XIcon className="size-4" />
-            <span className="sr-only">关闭</span>
+            <span className="sr-only">{t('关闭')}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

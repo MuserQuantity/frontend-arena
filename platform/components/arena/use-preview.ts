@@ -1,21 +1,24 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { BoardResult, PreviewPrompt } from '@/lib/data'
 import { formatResultShareMeta } from '@/lib/share'
+import { useI18n } from '@/components/i18n/provider'
 
 type Preview = { id: string; compare: boolean }
 
 /** pushState changes the address but doesn't load the result page's share tags. */
 export function usePreviewShare(prompt: PreviewPrompt, run: BoardResult, syncPage: boolean) {
+  const { locale } = useI18n()
   const meta = useMemo(() => {
     if (prompt.status !== 'approved' || run.status !== 'approved') return null
     return formatResultShareMeta({
       ...run,
       modelName: run.model.name,
       promptTitle: prompt.title,
+      promptHidden: false,
       promptSummary: prompt.summary,
       promptCategory: prompt.category,
-    })
-  }, [prompt, run])
+    }, locale)
+  }, [prompt, run, locale])
 
   useEffect(() => {
     if (!syncPage || !meta) return

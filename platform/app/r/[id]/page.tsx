@@ -6,6 +6,7 @@ import { getPlatformResults } from '@/lib/data'
 import { getResultView } from '@/lib/result-access'
 import { formatResultShareMeta } from '@/lib/share'
 import { ResultShareStage } from '@/components/arena/result-share-stage'
+import { getServerI18n } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,16 +15,17 @@ const loadResult = cache(getResultView)
 type Props = { params: Promise<{ id: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const result = await loadResult((await params).id)
+  const [result, { locale, t }] = await Promise.all([loadResult((await params).id), getServerI18n()])
   if (!result) {
     return {
-      title: '结果不存在',
+      title: t('结果不存在'),
       robots: { index: false, follow: false },
     }
   }
   const meta = formatResultShareMeta({
     id: result.id,
     promptTitle: result.promptTitle,
+    promptHidden: result.promptHidden,
     promptSummary: result.promptSummary,
     promptCategory: result.promptCategory,
     modelName: result.model.name,
@@ -32,8 +34,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     agent: result.agent,
     provider: result.provider,
     authorName: result.authorName,
+    authorNameKey: result.authorNameKey,
     hasThumbnail: result.hasThumbnail,
-  })
+  }, locale)
 
   if (!result.isPublic) {
     return {
@@ -49,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: meta.pageUrl },
     openGraph: {
       type: 'website',
-      locale: 'zh_CN',
+      locale: locale === 'en' ? 'en_US' : 'zh_CN',
       siteName: SITE_NAME,
       url: meta.pageUrl,
       title: meta.title,
@@ -74,12 +77,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ResultPage({ params }: Props) {
-  const result = await loadResult((await params).id)
+  const [result, { locale }] = await Promise.all([loadResult((await params).id), getServerI18n()])
   if (!result) notFound()
 
   const meta = formatResultShareMeta({
     id: result.id,
     promptTitle: result.promptTitle,
+    promptHidden: result.promptHidden,
     promptSummary: result.promptSummary,
     promptCategory: result.promptCategory,
     modelName: result.model.name,
@@ -88,8 +92,9 @@ export default async function ResultPage({ params }: Props) {
     agent: result.agent,
     provider: result.provider,
     authorName: result.authorName,
+    authorNameKey: result.authorNameKey,
     hasThumbnail: result.hasThumbnail,
-  })
+  }, locale)
 
   const runs = result.isPublic ? (await getPlatformResults([result.promptId]))[result.promptId] ?? [] : []
   // The board leaves out results of hidden models, whose own pages still work.

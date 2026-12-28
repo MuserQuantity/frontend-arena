@@ -10,6 +10,7 @@ import {
   type Category,
 } from '@/lib/constants'
 import { Field } from '@/components/form-bits'
+import { useI18n } from '@/components/i18n/provider'
 import {
   Select,
   SelectContent,
@@ -20,8 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-const CATEGORY_SELECT_ITEMS = CATEGORIES.map((value) => ({ value, label: value }))
 
 function CategorySelectField({
   id,
@@ -35,11 +34,13 @@ function CategorySelectField({
   className?: string
 }) {
   const [selected, setSelected] = useState<Category>(initial)
+  const { t, tv } = useI18n()
+  const items = CATEGORIES.map((value) => ({ value, label: tv(value) }))
   return (
-    <Field label="分类" htmlFor={id} hint={CATEGORY_META[selected].description} className={className}>
+    <Field label={t('分类')} htmlFor={id} hint={tv(CATEGORY_META[selected].description)} className={className}>
       <Select
         name={name}
-        items={CATEGORY_SELECT_ITEMS}
+        items={items}
         value={selected}
         onValueChange={(next) => {
           if (next) setSelected(next as Category)
@@ -54,13 +55,13 @@ function CategorySelectField({
             <Fragment key={group.label}>
               {idx > 0 && <SelectSeparator />}
               <SelectGroup className="p-0">
-                <SelectLabel className="eyebrow px-2.5 pt-2 pb-1">{group.label}</SelectLabel>
+                <SelectLabel className="eyebrow px-2.5 pt-2 pb-1">{tv(group.label)}</SelectLabel>
                 {group.items.map((category) => (
                   <SelectItem key={category} value={category} className="items-start py-2">
                     <span className="flex flex-col gap-0.5 whitespace-normal">
-                      <span className="font-medium leading-snug text-text">{category}</span>
+                      <span className="font-medium leading-snug text-text">{tv(category)}</span>
                       <span className="text-[11.5px] leading-snug text-text-dim">
-                        {CATEGORY_META[category].description}
+                        {tv(CATEGORY_META[category].description)}
                       </span>
                     </span>
                   </SelectItem>

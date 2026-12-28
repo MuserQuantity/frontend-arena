@@ -12,9 +12,10 @@ import { PlatformPromptTable } from '@/components/admin/platform-prompt-table'
 import { CopyButton } from '@/components/copy-button'
 import { TabNav } from '@/components/tab-nav'
 import { PromptDialog } from '@/components/workspace/prompt-dialog'
+import { getServerI18n } from '@/lib/i18n/server'
 
 export default async function AdminPromptsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  await requireAdminPage()
+  const [, { t, tv, locale }] = await Promise.all([requireAdminPage(), getServerI18n()])
   const unlisted = (await searchParams).status === 'unlisted'
   const listedFilter = eq(prompts.platformStatus, 'approved')
   const [records, otherCount, runs] = await Promise.all([
@@ -49,7 +50,7 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
   const runsByPrompt = Map.groupBy(runs, (run) => run.promptId)
   const rows = records.map(({ ownerId, ownerName, ...row }) => ({
     ...row,
-    ownerName: ownerId === 'system' ? '平台预置' : ownerName ?? '未关联账号',
+    ownerName: ownerId === 'system' ? t('平台预置') : ownerName ?? t('未关联账号'),
     hasPersonalSpace: ownerId !== 'system' && ownerName !== null,
     resultCount: row.resultCount ?? runsByPrompt.get(row.id)?.length ?? 0,
   }))
@@ -58,11 +59,11 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
     <div className="flex flex-col gap-5 pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabNav
-          label="提示词状态"
+          label={t('提示词状态')}
           active={unlisted ? 'unlisted' : 'listed'}
           items={[
-            { key: 'listed', href: '/admin/prompts', label: '已上架', count: unlisted ? otherCount : rows.length },
-            { key: 'unlisted', href: '/admin/prompts?status=unlisted', label: '已下架', count: unlisted ? rows.length : otherCount },
+            { key: 'listed', href: '/admin/prompts', label: t('已上架'), count: unlisted ? otherCount : rows.length },
+            { key: 'unlisted', href: '/admin/prompts?status=unlisted', label: t('已下架'), count: unlisted ? rows.length : otherCount },
           ]}
         />
         {!unlisted && (
@@ -71,15 +72,15 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
       </div>
       <p className="text-[13px] leading-relaxed text-text-muted">
         {unlisted
-          ? '平台预置提示词没有个人提交者，下架后保留在这里。用户提交的提示词也会留在其个人空间，编辑或重新送审后会从本列表移除。'
-          : '拖动左侧手柄调整首页顺序，松开后自动保存。下架不会删除提示词或结果，可在「已下架」中找回。'}
+          ? t('平台预置提示词没有个人提交者，下架后保留在这里。用户提交的提示词也会留在其个人空间，编辑或重新送审后会从本列表移除。')
+          : t('拖动左侧手柄调整首页顺序，松开后自动保存。下架不会删除提示词或结果，可在「已下架」中找回。')}
       </p>
       {!unlisted ? (
         <PlatformPromptTable rows={rows} />
       ) : !rows.length ? (
-        <p className="panel px-5 py-6 text-[13px] text-text-dim">暂无已下架的提示词</p>
+        <p className="panel px-5 py-6 text-[13px] text-text-dim">{t('暂无已下架的提示词')}</p>
       ) : (
-        <ul aria-label="已下架的提示词" className="panel divide-y divide-border">
+        <ul aria-label={t('已下架的提示词')} className="panel divide-y divide-border">
           {rows.map((row) => (
             <li key={row.id} className="flex flex-col gap-2 px-4 py-4 sm:px-5">
               <div className="flex items-center justify-between gap-3">
@@ -87,34 +88,34 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
                   <h3 className="text-[14px] font-medium break-words text-text">{row.title}</h3>
                   <p className="flex flex-wrap gap-x-3 text-[12px] text-text-dim">
                     <span className="truncate">{row.ownerName}</span>
-                    <span>{row.category}</span>
-                    <span>{row.resultCount} 份结果</span>
-                    {row.updatedAt && <span>下架于 {formatDate(row.updatedAt)}</span>}
+                    <span>{tv(row.category)}</span>
+                    <span>{t('{count} 份结果', { count: row.resultCount })}</span>
+                    {row.updatedAt && <span>{t('下架于 {date}', { date: formatDate(row.updatedAt, locale) })}</span>}
                   </p>
                 </div>
                 <ConfirmAction
                   action={setPromptListing.bind(null, row.id, true)}
-                  title={`重新上架「${row.title}」？`}
-                  description="提示词将排在首页末尾，已通过审核的结果也会恢复公开展示。"
-                  confirmLabel="重新上架"
+                  title={t('重新上架「{title}」？', { title: row.title })}
+                  description={t('提示词将排在首页末尾，已通过审核的结果也会恢复公开展示。')}
+                  confirmLabel={t('重新上架')}
                   variant="outline"
                   destructive={false}
                 >
                   <RotateCcw />
-                  重新上架
+                  {t('重新上架')}
                 </ConfirmAction>
               </div>
               {row.body && (
                 <details className="group">
                   <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-[13px] text-text-muted hover:text-brand [&::-webkit-details-marker]:hidden">
-                    查看提示词和结果
+                    {t('查看提示词和结果')}
                     <ChevronDown className="size-4 group-open:rotate-180" />
                   </summary>
                   <div className="mt-2 rounded-xl bg-surface p-4">
                     <pre className="scroll-slim max-h-80 overflow-auto font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-text-muted">
                       {row.body}
                     </pre>
-                    <CopyButton variant="ghost" className="mt-2" text={row.body}>复制正文</CopyButton>
+                    <CopyButton variant="ghost" className="mt-2" text={row.body}>{t('复制正文')}</CopyButton>
                     {row.resultCount > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
                         {runsByPrompt.get(row.id)?.map((run) => (

@@ -1,6 +1,7 @@
 import { API_MARKDOWN_URL } from '@/lib/api-docs'
 import { API_BASE_URL, type Effort } from '@/lib/constants'
 import type { AgentPrompt, BoardModel } from '@/lib/data'
+import type { Locale } from '@/lib/i18n/messages'
 
 const SITE_URL = new URL(API_BASE_URL).origin
 export const AGENT_DOCS_URL = `${SITE_URL}/api`
@@ -26,29 +27,81 @@ export function maskApiKey(raw: string): string {
 }
 
 /** Format a selected prompt as one line with ID, title, optional summary and category. */
-export function formatAgentTask(prompt: AgentPrompt): string {
+export function formatAgentTask(prompt: AgentPrompt, locale: Locale = 'zh'): string {
   const title = prompt.title.trim()
   const summary = prompt.summary.trim()
   const withSummary = summary && summary !== title ? `${title} — ${summary}` : title
-  return `${withSummary}（promptId: ${prompt.id}，分类：${prompt.category}）`
+  return locale === 'en'
+    ? `${withSummary} (promptId: ${prompt.id}, category: ${prompt.category})`
+    : `${withSummary}（promptId: ${prompt.id}，分类：${prompt.category}）`
 }
 
 /** Build the ready-to-paste prompt for coding agents (Claude Code, Codex CLI, Cursor, etc.). */
-export function buildAgentPrompt(input: AgentPromptInput, options: { maskKey?: boolean } = {}): string {
-  const taskLine = input.prompt ? formatAgentTask(input.prompt) : '<请填写 promptId 与题目标题>'
+export function buildAgentPrompt(
+  input: AgentPromptInput,
+  options: { maskKey?: boolean; locale?: Locale } = {},
+): string {
+  const locale = options.locale ?? 'zh'
+  const taskLine = input.prompt
+    ? formatAgentTask(input.prompt, locale)
+    : locale === 'en'
+      ? '<fill in the promptId and task title>'
+      : '<请填写 promptId 与题目标题>'
   const rawKey = input.apiKey.trim()
-  const keyLine = rawKey ? (options.maskKey ? maskApiKey(rawKey) : rawKey) : '<你的 API Key>'
+  const keyLine = rawKey ? (options.maskKey ? maskApiKey(rawKey) : rawKey) : locale === 'en' ? '<your API key>' : '<你的 API Key>'
   const modelLine = input.model
-    ? `${input.model.name}（modelId: ${input.model.id}）`
-    : '<请填写模型名称与 modelId>'
+    ? `${input.model.name}${locale === 'en' ? ' (modelId: ' : '（modelId: '}${input.model.id}${locale === 'en' ? ')' : '）'}`
+    : locale === 'en'
+      ? '<fill in the model name and modelId>'
+      : '<请填写模型名称与 modelId>'
   const effortLine = input.effort
     ? input.effort === 'default'
-      ? 'default（模型默认）'
+      ? locale === 'en'
+        ? 'default (model default)'
+        : 'default（模型默认）'
       : input.effort
-    : '<如 high / xhigh / max / default>'
+    : locale === 'en'
+      ? '<such as high / xhigh / max / default>'
+      : '<如 high / xhigh / max / default>'
+
+  if (locale === 'en') {
+    const markdownUrl = `${API_MARKDOWN_URL}?lang=en`
+    const lines = [
+      `Refer to the documentation: ${AGENT_DOCS_URL} (Markdown: ${markdownUrl}).`,
+      `Task: ${taskLine}`,
+      ...(input.prompt ? [`Read only this task: GET ${API_BASE_URL}/prompts?publicId=${input.prompt.id}`] : []),
+      `The API key is: ${keyLine}`,
+      `The model to use is: ${modelLine}`,
+      `Reasoning effort: ${effortLine}`,
+      'Record the actual generation time and fill minutes/seconds accurately when submitting.',
+    ]
+
+    const agent = input.agent?.trim()
+    if (agent) lines.push(`Harness: ${agent}`)
+    const provider = input.provider?.trim()
+    if (provider) lines.push(`Provider: ${provider}`)
+    if (input.submitToPlatform && (!input.prompt || input.prompt.listed)) {
+      lines.push('Submission: when finished, save it and submit it for platform review (submitToPlatform=true).')
+    } else if (input.returnPreviewUrl) {
+      lines.push('Submission: save only to the personal workspace; do not request publication.')
+    }
+    if (input.returnPreviewUrl) {
+      lines.push(
+        'Preview link: after POST /results succeeds (201), return the complete previewUrl from the response unchanged in the final reply. If it is not public, remind me to sign in with the submitting account. Do not construct a URL yourself or reveal the API key.',
+        'WeChat QR code: generate the QR code locally only from that previewUrl; do not call an online QR-code service. In the final reply, print the QR code unchanged in a monospace code block (such as qrencode -t UTF8 output), or directly display the generated PNG. If generation fails, keep the link and explain why; do not resubmit.',
+      )
+    }
+
+    lines.push(
+      '',
+      'Important: do not refer to any existing project or existing code. In the local repository you may only access relevant skills or view and submit the remote task through the API above; do not inspect other models\' task outputs.',
+    )
+
+    return lines.join('\n')
+  }
 
   const lines = [
-    `请参考文档：${AGENT_DOCS_URL}（Markdown：${AGENT_DOCS_MD_URL}），`,
+    `请参考文档：${AGENT_DOCS_URL}（Markdown：${API_MARKDOWN_URL}），`,
     `执行任务：${taskLine}`,
     ...(input.prompt ? [`仅读取本题：GET ${API_BASE_URL}/prompts?publicId=${input.prompt.id}`] : []),
     `API Key是：${keyLine}`,

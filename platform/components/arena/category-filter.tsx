@@ -1,15 +1,17 @@
 import { CATEGORIES } from '@/lib/constants'
+import { getServerI18n } from '@/lib/i18n/server'
 import { TabNav } from '@/components/tab-nav'
 
 const CATEGORY_ORDER = new Map<string, number>(CATEGORIES.map((c, i) => [c, i]))
 
-export function CategoryFilter({
+export async function CategoryFilter({
   counts,
   active,
 }: {
   counts: Record<string, number>
   active?: string
 }) {
+  const { t, tv } = await getServerI18n()
   const entries = Object.entries(counts).sort(([a], [b]) => {
     const ai = CATEGORY_ORDER.get(a) ?? Number.MAX_SAFE_INTEGER
     const bi = CATEGORY_ORDER.get(b) ?? Number.MAX_SAFE_INTEGER
@@ -18,14 +20,14 @@ export function CategoryFilter({
   const total = entries.reduce((sum, [, count]) => sum + count, 0)
   return (
     <TabNav
-      label="分类筛选"
+      label={t('分类筛选')}
       active={active ?? ''}
       items={[
-        { key: '', href: '/', label: '全部', count: total },
+        { key: '', href: '/', label: t('全部'), count: total },
         ...entries.map(([key, count]) => ({
           key,
           href: `/?category=${encodeURIComponent(key)}`,
-          label: key,
+          label: tv(key),
           count,
         })),
       ]}

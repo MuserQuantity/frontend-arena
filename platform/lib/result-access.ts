@@ -45,6 +45,7 @@ export type ResultView = {
   status: PlatformStatus
   promptId: string
   promptTitle: string
+  promptHidden: boolean
   promptSummary: string
   promptBody: string | null
   promptCategory: string
@@ -62,6 +63,7 @@ export type ResultView = {
   provider: string
   notes: string
   authorName: string
+  authorNameKey: '平台' | null
   createdAt: string
 }
 
@@ -116,6 +118,7 @@ export async function getResultView(id: string): Promise<ResultView | null> {
     status: row.status as PlatformStatus,
     promptId: showPrompt ? row.promptId : '',
     promptTitle: showPrompt ? row.promptTitle : '未公开提示词',
+    promptHidden: !showPrompt,
     promptSummary: showPrompt ? row.promptSummary : '',
     promptBody: showPrompt ? row.promptBody : null,
     promptCategory: showPrompt ? row.promptCategory : '',
@@ -133,6 +136,7 @@ export async function getResultView(id: string): Promise<ResultView | null> {
     provider: row.provider,
     notes: row.notes,
     authorName: row.authorName ?? '平台',
+    authorNameKey: row.authorName == null ? ('平台' as const) : null,
     createdAt: row.createdAt.toISOString(),
   }
 }
@@ -150,6 +154,8 @@ export async function readRenderPayload(id: string) {
       promptSummary: prompts.summary,
       promptCategory: prompts.category,
       promptStatus: prompts.platformStatus,
+      promptOwner: prompts.ownerId,
+      privatePromptDraft,
       modelId: results.modelId,
       modelName: models.name,
       hasThumbnail: sql<boolean>`${results.thumbnail} is not null`,
@@ -168,20 +174,26 @@ export async function readRenderPayload(id: string) {
   if (!row) return null
   const access = await canView(row)
   if (!access) return null
+  const showPrompt =
+    row.promptStatus === 'approved' ||
+    access.viewer?.id === row.promptOwner ||
+    (access.viewer?.role === 'admin' && !row.privatePromptDraft)
   return {
     html: row.html,
     isPublic: access.isPublic,
     shareInput: {
       id: row.id,
       promptTitle: row.promptTitle,
-      promptSummary: row.promptSummary,
-      promptCategory: row.promptCategory,
+      promptHidden: !showPrompt,
+      promptSummary: showPrompt ? row.promptSummary : '',
+      promptCategory: showPrompt ? row.promptCategory : '',
       modelName: row.modelName ?? row.modelId,
       effort: row.effort,
       durationSec: row.durationSec,
       agent: row.agent,
       provider: row.provider,
       authorName: row.authorName ?? '平台',
+      authorNameKey: row.authorName == null ? ('平台' as const) : null,
       hasThumbnail: row.hasThumbnail,
     },
   }

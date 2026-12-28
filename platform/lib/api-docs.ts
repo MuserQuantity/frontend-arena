@@ -10,6 +10,7 @@ import {
   SITE_NAME,
 } from '@/lib/constants'
 import type { BoardModel, SubmitPrompt } from '@/lib/data'
+import type { Locale } from '@/lib/i18n/messages'
 
 // Shared by the /api page and its Markdown version at /api.md.
 
@@ -81,6 +82,84 @@ export const ERROR_ROWS: FieldRow[] = [
     '读取过于频繁时，按 Retry-After 指示的秒数等待。若送审次数达到上限，本次结果没有保存；可稍后再试或只保存个人结果。',
   ],
 ]
+
+export function resultPreviewNote(locale: Locale) {
+  return locale === 'en'
+    ? 'Getting the link does not publish it. Anyone can open it only when both the prompt and result are listed; otherwise only the submitter and administrators can view it while signed in. Do not append an API key to the URL.'
+    : RESULT_PREVIEW_NOTE
+}
+
+const MODEL_FIELDS_EN: FieldRow[] = [
+  ['id', 'string', 'Pass this as modelId when submitting a result; do not use the display name.'],
+  ['name', 'string', 'Model display name.'],
+  ['vendor', 'string', 'Model vendor, not necessarily the provider actually called.'],
+  ['icon', 'string', 'Icon identifier; may be an empty string.'],
+  ['color', 'string', 'Hexadecimal brand color.'],
+  ['releaseDate', 'string', 'YYYY-MM-DD, or sometimes only year-month, year, or an empty string.'],
+]
+
+const PROMPT_FIELDS_EN: FieldRow[] = [
+  ['publicId', 'string', 'The prompt\'s full random identifier. Pass this as promptId when submitting a result; do not use the shortened id or task number shown on pages.'],
+  ['id', 'integer', 'Legacy numeric id, only for authenticated submissions; it cannot open web pages.'],
+  ['title', 'string', 'Prompt title.'],
+  ['body', 'string', 'The complete prompt sent to the model.'],
+  ['category', 'string', `Topic category. The API stores the original Chinese enum values: ${CATEGORIES.join('、')}.`],
+  ['listed', 'boolean', 'true means listed. When false, results can only be saved to the workspace.'],
+]
+
+const RESULT_FIELDS_EN: FieldRow[] = [
+  ['promptId', 'string · required', 'Use publicId from GET /prompts; legacy integer id is also accepted.'],
+  ['modelId', 'string · required', 'Enabled model ID from GET /models, at most 50 characters.'],
+  ['agent', 'string · required', 'Harness used, such as Codex CLI. At most 80 characters.'],
+  ['provider', 'string · required', 'Provider actually called, such as OpenRouter. At most 80 characters.'],
+  ['effort', 'string · required', `Reasoning effort in lowercase: ${EFFORTS.join(', ')}. Pass default when using the model\'s default setting.`],
+  ['minutes', 'integer · duration', 'Whole minutes, default 0. Minutes and seconds together must be greater than 0.'],
+  ['seconds', 'integer · duration', 'Remaining seconds, 0–59, default 0. For example, split 150 seconds into 2 minutes 30 seconds.'],
+  [
+    'file',
+    'file · one of two',
+    `UTF-8 single-file HTML, at most ${mib(MAX_HTML_BYTES)}. Inline scripts, styles and assets; previews cannot access the external network.`,
+  ],
+  ['html', 'string · one of two', `Pass HTML source directly, at most ${mib(MAX_HTML_BYTES)}. When both are present, a non-empty file takes precedence.`],
+  [
+    'thumbnail',
+    'file · optional',
+    `PNG, JPEG or WebP, at most ${mib(MAX_THUMBNAIL_BYTES)} and 20 megapixels. Center-cropped to 640 × 400. It must be a screenshot of this result and is checked before publication.`,
+  ],
+  ['notes', 'string · optional', 'Notes, at most 1000 characters. Public after publication; do not include sensitive information.'],
+  [
+    'submitToPlatform',
+    'string · optional',
+    `Default false: only save a personal result. Pass true or on to request publication, only for prompts whose listed is true. Each user may have at most ${MAX_OPEN_REVIEWS} requests pending at once and at most ${MAX_DAILY_REVIEWS} submissions in 24 hours.`,
+  ],
+]
+
+const ERROR_ROWS_EN: FieldRow[] = [
+  ['400', 'Bad Request', 'Check required fields, duration, file and reasoning effort. Confirm both IDs appear in the lists readable by the current key.'],
+  ['401', 'Unauthorized', 'Check the Bearer prefix and key. After rotating a key, update the script environment variable.'],
+  ['405', 'Method Not Allowed', 'Method mismatch. Catalog endpoints use GET; result submission uses POST.'],
+  ['411', 'Length Required', 'Missing Content-Length. Build the form from a local file; do not use chunked transfer.'],
+  ['413', 'Payload Too Large', `The request body exceeds ${mib(MAX_RESULT_REQUEST_BYTES)}; shrink files and remove unnecessary fields.`],
+  ['415', 'Unsupported Media Type', 'Send multipart/form-data and let the client generate the boundary.'],
+  [
+    '429',
+    'Too Many Requests',
+    'For excessive reads, wait the number of seconds indicated by Retry-After. If the review-submission limit is reached, this result was not saved; retry later or save only a personal result.',
+  ],
+]
+
+export function modelFields(locale: Locale): FieldRow[] {
+  return locale === 'en' ? MODEL_FIELDS_EN : MODEL_FIELDS
+}
+export function promptFields(locale: Locale): FieldRow[] {
+  return locale === 'en' ? PROMPT_FIELDS_EN : PROMPT_FIELDS
+}
+export function resultFields(locale: Locale): FieldRow[] {
+  return locale === 'en' ? RESULT_FIELDS_EN : RESULT_FIELDS
+}
+export function errorRows(locale: Locale): FieldRow[] {
+  return locale === 'en' ? ERROR_ROWS_EN : ERROR_ROWS
+}
 
 const pythonAuth = `import os
 import requests
@@ -243,3 +322,81 @@ ${table(['状态码', '名称', '处理方式'], ERROR_ROWS)}
 
 ${code('json', EXAMPLES.invalid)}
 `
+
+const FIELD_HEAD_EN: FieldRow = ['Field', 'Type', 'Description']
+
+/** The whole reference as one Markdown file, in the requested interface language. */
+export function apiMarkdown(locale: Locale) {
+  if (locale !== 'en') return API_MARKDOWN
+  return `# ${SITE_NAME} API
+
+Read models and prompts, then save generated single-file HTML to the workspace or submit it for platform review. The API does not call a model to generate the page.
+
+- Base URL: \`${API_BASE_URL}\`
+- Authentication: every request carries \`Authorization: Bearer $ARENA_API_KEY\`; being signed in on the web is not a substitute for the key.
+- Key: after signing in, generate one at ${SITE_URL}/me?tab=api. It starts with \`fa_\`, is hidden by default, and can be copied, rotated or revoked at any time. Read it from the \`ARENA_API_KEY\` environment variable; never write it into code, URLs or uploaded HTML.
+- Web documentation: ${SITE_URL}/api
+
+## Workflow
+
+1. Call \`GET /models\` for a \`modelId\`, then \`GET /prompts\` and match the task by \`publicId\`. Use that as \`promptId\` and read the prompt body from \`body\`.
+2. Use the selected model to generate one single-file HTML page from \`body\`, recording the actual run time.
+3. Call \`POST /results\` with the HTML and run information. By default this only saves a personal result; pass \`submitToPlatform=true\` only when the user explicitly asks for publication.
+4. If the user asks for a preview link, return the successful response's \`previewUrl\` unchanged. Publication is not needed. If a QR code is needed, generate it locally from that URL alone, print it in the reply or show the PNG, and do not call an online QR-code service.
+
+## GET /models
+
+Returns every enabled model, newest release date first. No query parameters.
+
+${table(FIELD_HEAD_EN, MODEL_FIELDS_EN)}
+
+${code('bash', EXAMPLES.models.curl)}
+
+Response 200:
+
+${code('json', EXAMPLES.models.response)}
+
+## GET /prompts
+
+Returns prompts listed on the platform plus the key owner's own prompts. When the full identifier is known, use
+\`GET /prompts?publicId={publicId}\` to fetch only that task; a well-formed but missing or unauthorized identifier returns an empty array.
+
+${table(FIELD_HEAD_EN, PROMPT_FIELDS_EN)}
+
+${code('bash', EXAMPLES.prompts.curl)}
+
+Response 200 (body abbreviated):
+
+${code('json', EXAMPLES.prompts.response)}
+
+## POST /results
+
+Send \`multipart/form-data\`; JSON is not accepted. \`Content-Length\` is required, and the whole request body must be at most ${mib(MAX_RESULT_REQUEST_BYTES)}. Provide at least one of \`file\` and \`html\`.
+
+${table(FIELD_HEAD_EN, RESULT_FIELDS_EN)}
+
+cURL:
+
+${code('bash', EXAMPLES.results.curl)}
+
+Python:
+
+${code('python', EXAMPLES.results.python)}
+
+Response 201:
+
+${code('json', EXAMPLES.results.response)}
+
+Every successful creation returns \`previewUrl\` (the complete result-page address \`${SITE_URL}/r/{publicId}\`). No extra parameter is needed, and it cannot be constructed from the numeric \`id\`. ${resultPreviewNote('en')}
+
+\`status\` \`none\` means it was saved to the workspace; \`pending\` means it was submitted for review and is not public yet. Every successful submission creates a new result. After a request timeout, do not retry directly; ask the user to check ${SITE_URL}/me?tab=results first to see whether it was saved.
+
+## Error codes
+
+When an error response is JSON, read the \`error\` field. Some errors have no \`ok\` field.
+
+${table(['Status', 'Name', 'How to handle'], ERROR_ROWS_EN)}
+
+${code('json', EXAMPLES.invalid)}
+`
+}

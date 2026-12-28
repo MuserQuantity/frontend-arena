@@ -23,6 +23,7 @@ export type BoardResult = {
   notes: string
   status: PlatformStatus
   authorName: string
+  authorNameKey: '平台' | null
   createdAt: string
 }
 
@@ -34,6 +35,7 @@ export type BoardPrompt = {
   category: string
   status: PlatformStatus
   ownerName: string
+  ownerNameKey: '平台' | '我' | null
   results: BoardResult[]
 }
 
@@ -62,7 +64,7 @@ const resultColumns = {
   authorName: user.name,
 }
 
-type ResultRow = Omit<BoardResult, 'status' | 'createdAt' | 'authorName'> & {
+type ResultRow = Omit<BoardResult, 'status' | 'createdAt' | 'authorName' | 'authorNameKey'> & {
   promptId: string
   status: string
   createdAt: Date
@@ -77,6 +79,7 @@ function resultsByPrompt(rows: ResultRow[]): BoardResults {
       ...r,
       status: r.status as PlatformStatus,
       authorName: r.authorName ?? '平台',
+      authorNameKey: r.authorName == null ? ('平台' as const) : null,
       createdAt: r.createdAt.toISOString(),
     })
   }
@@ -99,7 +102,6 @@ export const unlistedPromptFilter = or(
 
 // Reviews reference a live prompt, not a snapshot. Do not show later personal edits in history.
 export const privatePromptDraft = sql<boolean>`(${prompts.platformStatus} = 'none' and ${prompts.ownerId} <> 'system')`
-export const reviewPromptTitle = sql<string>`case when ${privatePromptDraft} then '未公开提示词' else ${prompts.title} end`
 
 export async function getActiveModels(): Promise<BoardModel[]> {
   return db
@@ -157,7 +159,13 @@ export async function getPlatformIndex(): Promise<ListedPrompt[]> {
     .where(eq(prompts.platformStatus, 'approved'))
     .groupBy(prompts.id, user.name, thumbnail.id, thumbnail.modelId)
     .orderBy(asc(prompts.sortOrder), asc(prompts.id))
-  return rows.map((p) => ({ ...p, status: 'approved', listed: true, ownerName: p.ownerName ?? '平台' }))
+  return rows.map((p) => ({
+    ...p,
+    status: 'approved',
+    listed: true,
+    ownerName: p.ownerName ?? '平台',
+    ownerNameKey: p.ownerName == null ? ('平台' as const) : null,
+  }))
 }
 
 export async function getPlatformResults(promptIds: string[]): Promise<BoardResults> {
@@ -202,6 +210,7 @@ export async function getPersonalBoard(userId: string) {
     ...p,
     status: p.status as PlatformStatus,
     ownerName: '我',
+    ownerNameKey: '我' as const,
     results: (byPrompt[p.id] ?? []).map((r) => ({ ...r, status: resultDisplayStatus(r.status, p.status) })),
   }))
 }
@@ -291,17 +300,15 @@ export async function getModelsWithMeta() {
     .orderBy(...modelOrder)
 }
 
-// A result can outlive the listed version of someone else's prompt.
-const canReadSource = or(eq(prompts.platformStatus, 'approved'), eq(prompts.ownerId, results.userId))
-const sourceTitle = sql<string>`case when ${canReadSource} then ${prompts.title} else '未公开提示词' end`
 
 export async function getMyResults(userId: string) {
   const rows = await db
     .select({
       id: results.id,
       publicId: results.publicId,
-      promptTitle: sourceTitle,
+      promptTitle: prompts.title,
       promptStatus: prompts.platformStatus,
+      promptOwner: prompts.ownerId,
       modelId: results.modelId,
       modelName: models.name,
       durationSec: results.durationSec,
@@ -317,7 +324,11 @@ export async function getMyResults(userId: string) {
     .where(eq(results.userId, userId))
     .orderBy(desc(results.createdAt))
     .limit(200)
-  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
+  return rows.map(({ promptOwner, ...r }) => ({
+    ...r,
+    promptHidden: !(r.promptStatus === 'approved' || promptOwner === userId),
+    createdAt: r.createdAt.toISOString(),
+  }))
 }
 
 export async function getMyReviews(userId: string) {
@@ -344,7 +355,9 @@ export type ReviewListItem = {
   createdAt: string
   updatedAt: string
   submitter: string
+  submitterKey: '未知用户' | null
   title: string
+  titleKey: '（已删除）' | '（提示词已删除）' | '未公开提示词' | null
   subtitle: string
 }
 
@@ -365,8 +378,9 @@ export async function describeReviews(
       ? db
           .select({
             id: prompts.id,
-            title: personal ? prompts.title : reviewPromptTitle,
-            category: personal ? prompts.category : sql<string>`case when ${privatePromptDraft} then '' else ${prompts.category} end`,
+            title: prompts.title,
+            category: prompts.category,
+            privateDraft: privatePromptDraft,
           })
           .from(prompts)
           .where(inArray(prompts.id, promptIds))
@@ -375,7 +389,10 @@ export async function describeReviews(
       ? db
           .select({
             id: results.id,
-            promptTitle: personal ? sourceTitle : reviewPromptTitle,
+            promptTitle: prompts.title,
+            promptStatus: prompts.platformStatus,
+            promptOwner: prompts.ownerId,
+            resultUserId: results.userId,
             modelName: models.name,
             modelId: results.modelId,
             durationSec: results.durationSec,
@@ -400,27 +417,48 @@ export async function describeReviews(
   const uMap = new Map(userRows.map((u) => [u.id, u.name]))
 
   return rows.map((r) => {
-    let title = '（已删除）'
+    let title = ''
+    let titleKey: ReviewListItem['titleKey'] = '（已删除）'
     let subtitle = ''
     if (r.kind === 'prompt') {
       const p = pMap.get(r.targetId)
       if (p) {
-        title = p.title
-        subtitle = p.category
+        const hidden = !personal && p.privateDraft
+        if (hidden) {
+          titleKey = '未公开提示词'
+        } else {
+          title = p.title
+          titleKey = null
+        }
+        subtitle = hidden ? '' : p.category
       }
     } else if (r.kind === 'result') {
       const res = rMap.get(r.targetId)
       if (res) {
-        title = res.promptTitle ?? '（提示词已删除）'
+        if (!res.promptTitle) {
+          titleKey = '（提示词已删除）'
+        } else {
+          const hidden = personal
+            ? !(res.promptStatus === 'approved' || res.promptOwner === res.resultUserId)
+            : res.promptStatus === 'none' && res.promptOwner !== 'system'
+          if (hidden) {
+            titleKey = '未公开提示词'
+          } else {
+            title = res.promptTitle
+            titleKey = null
+          }
+        }
         subtitle = res.modelName ?? res.modelId
       }
     } else if (r.kind === 'model') {
       const m = mMap.get(r.targetId)
       if (m) {
         title = m.name
+        titleKey = null
         subtitle = m.vendor
       }
     }
+    const submitterName = uMap.get(r.userId)
     return {
       id: r.id,
       kind: r.kind,
@@ -436,8 +474,10 @@ export async function describeReviews(
       reviewNote: r.reviewNote ?? '',
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
-      submitter: uMap.get(r.userId) ?? '未知用户',
+      submitter: submitterName ?? '未知用户',
+      submitterKey: submitterName == null ? '未知用户' : null,
       title,
+      titleKey,
       subtitle,
     }
   })

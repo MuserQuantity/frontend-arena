@@ -9,6 +9,7 @@ import { EFFORTS } from '@/lib/constants'
 import { formatDate } from '@/lib/format'
 import { isPaperId, MODES, modeOf } from '@/lib/quick-check/questions'
 import type { Attempt, Setup } from '@/lib/quick-check/score'
+import { useI18n } from '@/components/i18n/provider'
 
 const STORAGE_KEY = 'arena:quick-check:v1'
 const LIMIT = 30
@@ -54,10 +55,11 @@ export function useCheckHistory() {
 }
 
 export function SetupLabel({ setup }: { setup: Setup }) {
+  const { t } = useI18n()
   return (
     <div className="min-w-0">
       <p className="flex items-center gap-2 text-sm font-medium">
-        <span className="truncate" title={setup.model}>{setup.model || '未填写模型'}</span>
+        <span className="truncate" title={setup.model}>{setup.model || t('未填写模型')}</span>
         <EffortBadge effort={setup.effort} />
       </p>
       {(setup.provider || setup.agent) && (
@@ -78,24 +80,25 @@ export function CheckHistory({
   onReplay: (attempt: Attempt) => boolean
   onClear: () => void
 }) {
+  const { t, tv, locale } = useI18n()
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   return (
     <>
       <LedgerButton onClick={() => setOpen(true)} className="h-9 px-4">
-        <History /> 测试记录
+        <History /> {t('测试记录')}
         {attempts.length > 0 && <span className="font-mono text-xs text-text-dim">{attempts.length}</span>}
       </LedgerButton>
       <Dialog open={open} onOpenChange={(next) => { setOpen(next); setConfirming(false) }}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader icon={History}>
-            <DialogTitle>测试记录</DialogTitle>
+            <DialogTitle>{t('测试记录')}</DialogTitle>
             <DialogDescription>
-              {temporary ? '本地存储不可用，本次记录仅在当前页面保留。' : `当前浏览器保留最近 ${LIMIT} 次成绩和配置，不保存回答原文。`}
+              {temporary ? t('本地存储不可用，本次记录仅在当前页面保留。') : t('当前浏览器保留最近 {limit} 次成绩和配置，不保存回答原文。', { limit: LIMIT })}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="gap-0 py-1">
-            {!attempts.length && <p className="py-10 text-center text-sm text-text-dim">还没有记录，完成一次测试后会显示在这里。</p>}
+            {!attempts.length && <p className="py-10 text-center text-sm text-text-dim">{t('还没有记录，完成一次测试后会显示在这里。')}</p>}
             {attempts.map((row) => {
               const mode = MODES[modeOf(row.paperId)]
               return (
@@ -103,14 +106,14 @@ export function CheckHistory({
                   <div className="min-w-0 flex-1">
                     <SetupLabel setup={row} />
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-text-dim">
-                      <span>{formatDate(new Date(row.time))}</span>
-                      {mode.label}
+                      <span>{formatDate(new Date(row.time), locale)}</span>
+                      {tv(mode.label)}
                       <span className="font-mono">{row.paperId}</span>
                     </p>
                   </div>
                   <span className="font-mono text-base font-medium">{row.score}<span className="text-xs text-text-dim">/{mode.count}</span></span>
-                  <LedgerButton onClick={() => { if (onReplay(row)) setOpen(false) }} title="载入同一份试卷和配置">
-                    <RotateCcw /> 复测
+                  <LedgerButton onClick={() => { if (onReplay(row)) setOpen(false) }} title={t('载入同一份试卷和配置')}>
+                    <RotateCcw /> {t('复测')}
                   </LedgerButton>
                 </div>
               )
@@ -120,11 +123,11 @@ export function CheckHistory({
             <DialogFooter>
               {confirming ? (
                 <>
-                  <LedgerButton onClick={() => setConfirming(false)}>取消</LedgerButton>
-                  <LedgerButton variant="danger" onClick={() => { onClear(); setConfirming(false) }}>确认清空全部记录</LedgerButton>
+                  <LedgerButton onClick={() => setConfirming(false)}>{t('取消')}</LedgerButton>
+                  <LedgerButton variant="danger" onClick={() => { onClear(); setConfirming(false) }}>{t('确认清空全部记录')}</LedgerButton>
                 </>
               ) : (
-                <LedgerButton variant="ghost" onClick={() => setConfirming(true)}><Trash2 /> 清空记录</LedgerButton>
+                <LedgerButton variant="ghost" onClick={() => setConfirming(true)}><Trash2 /> {t('清空记录')}</LedgerButton>
               )}
             </DialogFooter>
           )}

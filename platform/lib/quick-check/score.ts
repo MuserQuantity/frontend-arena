@@ -9,7 +9,7 @@ type Outcome = (typeof OUTCOMES)[number]
 
 export type Report = {
   score: number
-  marks: { correct: boolean; given?: string; outcome?: Outcome }[]
+  marks: { correct: boolean; given?: string; outcome?: Outcome; typeMismatch?: boolean }[]
   note: string
 }
 /** Input that cannot be graded, with the index of the question at fault when only one is. */
@@ -17,12 +17,12 @@ type Rejection = { error: string; at?: number }
 
 const clip = (text: string) => (text.length > 160 ? `${text.slice(0, 160)}…` : text)
 
-function display(value: unknown) {
-  if (value === undefined) return undefined
+function display(value: unknown): { given?: string; typeMismatch?: boolean } {
+  if (value === undefined) return {}
   if (typeof value === 'object' && value !== null && !(Array.isArray(value) && value.every(Number.isFinite))) {
-    return '类型不符'
+    return { given: '类型不符', typeMismatch: true }
   }
-  return clip(JSON.stringify(value))
+  return { given: clip(JSON.stringify(value)) }
 }
 
 export function grade(paper: Paper, input: string): Report | Rejection {
@@ -57,14 +57,14 @@ export function grade(paper: Paper, input: string): Report | Rejection {
     const correct = Array.isArray(answer)
       ? Array.isArray(value) && answer.length === value.length && answer.every((n, i) => n === value[i])
       : answer === value
-    return { correct, given: display(value) }
+    return { correct, ...display(value) }
   })
   const notes = []
   if (!answers.paper) notes.push('回答未标注试卷编号，请核对题目。')
   if (json !== text || extra.length) notes.push('已忽略额外内容，格式偏差不扣分。')
   const missing = marks.filter((m) => m.given === undefined).length
   if (missing) notes.push(`${missing} 题未作答，按错误计。`)
-  return { score: marks.filter((m) => m.correct).length, marks, note: notes.join('') }
+  return { score: marks.filter((m) => m.correct).length, marks, note: notes.join(' ') }
 }
 
 /** Every number in a text, with thousands separators removed. */
