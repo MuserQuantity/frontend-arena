@@ -143,7 +143,7 @@ export function ApiKeyPanel({
     <div className="flex flex-col gap-10 pt-6">
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
         <div className="panel isolate flex flex-col gap-5 overflow-hidden p-6">
-          <OrbitLines fade className="absolute -top-10 -right-28 -z-10 w-96 max-sm:-right-52" />
+          <OrbitLines className="absolute top-0 right-0 -z-10 w-28 max-sm:w-20" />
           <div>
             <h2 className="text-[17px] font-semibold tracking-[-0.01em]">个人 API Key</h2>
             <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-text-muted">

@@ -62,7 +62,7 @@ function DialogHeader({
           color
         )}
       />
-      <OrbitLines fade className={cn("absolute -top-12 -right-28 -z-10 w-72", color)} />
+      <OrbitLines className={cn("absolute top-0 right-0 -z-10 w-28 max-sm:w-20", color)} />
       <span className={cn("tile size-11 rounded-xl", tone === "danger" && color)}>
         <Icon className="size-5" strokeWidth={1.7} />
       </span>
