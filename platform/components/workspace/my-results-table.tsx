@@ -53,7 +53,7 @@ export async function MyResultsTable({ rows }: { rows: Row[] }) {
             return (
               <tr key={r.id}>
                 <td className="max-w-[280px]">
-                  <span className="block truncate text-[13.5px] font-medium text-text">{r.promptTitle}</span>
+                  <span className="block truncate text-[13.5px] font-medium text-text">{tv(r.promptTitle)}</span>
                   {(r.agent || r.provider) && (
                     <span className="text-[12px] text-text-dim">
                       {[r.agent, r.provider].filter(Boolean).join(' · ')}

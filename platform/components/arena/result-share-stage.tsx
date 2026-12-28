@@ -33,7 +33,7 @@ export function ResultShareStage({
   const [loaded, setLoaded] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
   const prompt: PreviewPrompt | undefined = runs && {
-    title: result.promptTitle,
+    title: tv(result.promptTitle),
     summary: result.promptSummary,
     category: result.promptCategory,
     status: 'approved',
@@ -68,8 +68,8 @@ export function ResultShareStage({
                 </StatusPill>
               )}
             </div>
-            <span title={result.promptTitle} className="truncate text-[11.5px] leading-tight text-text-dim">
-              {result.promptTitle}
+            <span title={tv(result.promptTitle)} className="truncate text-[11.5px] leading-tight text-text-dim">
+              {tv(result.promptTitle)}
             </span>
           </div>
         </div>
@@ -126,7 +126,7 @@ export function ResultShareStage({
               [t('思考强度'), tv(EFFORT_LABEL[result.effort as Effort] || result.effort || '—')],
               ['Harness', result.agent || '—'],
               ['Provider', result.provider || '—'],
-              [t('提交者'), `${result.authorName} · ${shortId(result.id)}`],
+              [t('提交者'), `${tv(result.authorName)} · ${shortId(result.id)}`],
               [t('提交时间'), formatDate(result.createdAt, locale)],
             ].map(([label, value]) => (
               <div key={String(label)} className="min-w-0">

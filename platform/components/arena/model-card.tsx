@@ -32,7 +32,7 @@ export function ModelCard({ result, showStatus, showSubmitter, onOpen }: Props) 
       type="button"
       onClick={onOpen}
       onPointerMove={trackPointer}
-      aria-label={t('查看 {model} 的结果 {id} · {author}', { model: model.name, id: shortId(result.id), author: result.authorName })}
+      aria-label={t('查看 {model} 的结果 {id} · {author}', { model: model.name, id: shortId(result.id), author: tv(result.authorName) })}
       style={{ '--tint': model.color } as React.CSSProperties}
       className="result-card panel group flex w-full flex-col p-1.5 text-left"
     >
@@ -75,7 +75,7 @@ export function ModelCard({ result, showStatus, showSubmitter, onOpen }: Props) 
       </span>
       {showSubmitter && (
         <span className="flex w-full items-center justify-between gap-2 px-2 pb-1.5 text-[11.5px] text-text-dim">
-          <span className="truncate">{result.authorName}</span>
+          <span className="truncate">{tv(result.authorName)}</span>
           <span className="tnum font-mono">{shortId(result.id)}</span>
         </span>
       )}

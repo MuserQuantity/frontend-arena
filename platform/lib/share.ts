@@ -1,5 +1,6 @@
 import { SITE_NAME, effortBadge } from '@/lib/constants'
 import { formatDuration } from '@/lib/format'
+import { translateValue } from '@/lib/i18n/messages'
 
 export const SITE_URL = (
   (typeof window !== 'undefined' && window.location.origin) ||
@@ -56,14 +57,15 @@ function clip(text: string, max: number) {
 export function formatResultShareMeta(input: ResultShareInput, locale: 'zh' | 'en' = 'zh'): ResultShareMeta {
   const effort = effortBadge(input.effort)
   const modelLabel = effort ? `${input.modelName} (${effort})` : input.modelName
-  const title = `${modelLabel} · ${input.promptTitle}`
+  const promptTitle = input.promptTitle === '未公开提示词' ? translateValue(locale, input.promptTitle) : input.promptTitle
+  const title = `${modelLabel} · ${promptTitle}`
   const fullTitle = `${title} · ${SITE_NAME}`
 
   const summary = input.promptSummary.trim()
   const lead =
     summary && summary !== input.promptTitle.trim()
       ? summary
-      : `${input.promptCategory ? `[${input.promptCategory}] ` : ''}${input.promptTitle}`
+      : `${input.promptCategory ? `[${translateValue(locale, input.promptCategory)}] ` : ''}${promptTitle}`
 
   const metaParts = [
     locale === 'en' ? `Model: ${modelLabel}` : `模型：${modelLabel}`,

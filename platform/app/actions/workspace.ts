@@ -8,6 +8,7 @@ import { EDITABLE_PROMPT_STATUSES, OPEN_REVIEW_STATUSES } from '@/lib/constants'
 import { db } from '@/lib/db'
 import { modelRequests, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
+import { localizeUserMessage } from '@/lib/i18n/server'
 import { saveResult } from '@/lib/result-submission'
 import { promptBodySchema, promptCategorySchema } from '@/lib/prompt-input'
 import {
@@ -22,12 +23,20 @@ import {
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
 
-function fail(error: unknown): ActionResult {
-  if (error instanceof AuthError || error instanceof ReviewLimitError) return { ok: false, error: error.message }
-  if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? '输入有误' }
-  if (error instanceof UserFacingError) return { ok: false, error: error.message }
+async function fail(error: unknown): Promise<ActionResult> {
+  if (error instanceof AuthError || error instanceof ReviewLimitError) {
+    return { ok: false, error: await localizeUserMessage(error.message) }
+  }
+  if (error instanceof z.ZodError) {
+    return { ok: false, error: await localizeUserMessage(error.issues[0]?.message ?? '输入有误') }
+  }
+  if (error instanceof UserFacingError) return { ok: false, error: await localizeUserMessage(error.message) }
   console.error('[workspace]', error)
-  return { ok: false, error: '操作失败，请稍后再试' }
+  return { ok: false, error: await localizeUserMessage('操作失败，请稍后再试') }
+}
+
+async function success(message: string): Promise<ActionResult> {
+  return { ok: true, message: await localizeUserMessage(message) }
 }
 
 class UserFacingError extends Error {}
@@ -108,10 +117,7 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
     })
     if (reviewId) scheduleReview(reviewId)
     refresh()
-    return {
-      ok: true,
-      message: input.submitToPlatform ? '已保存并提交平台审核' : '已保存到个人提示词',
-    }
+    return success(input.submitToPlatform ? '已保存并提交平台审核' : '已保存到个人提示词')
   } catch (error) {
     return fail(error)
   }
@@ -137,7 +143,7 @@ export async function requestPromptListing(promptId: number): Promise<ActionResu
     })
     scheduleReview(reviewId)
     refresh()
-    return { ok: true, message: '已提交平台审核' }
+    return success('已提交平台审核')
   } catch (error) {
     return fail(error)
   }
@@ -170,7 +176,7 @@ export async function deletePrompt(promptId: number): Promise<ActionResult> {
       await tx.delete(prompts).where(and(eq(prompts.id, promptId), eq(prompts.ownerId, viewer.id)))
     })
     refresh()
-    return { ok: true, message: '提示词已删除' }
+    return success('提示词已删除')
   } catch (error) {
     return fail(error)
   }
@@ -180,12 +186,9 @@ export async function submitResult(formData: FormData): Promise<ActionResult> {
   try {
     const viewer = await requireViewer()
     const result = await saveResult(viewer.id, formData)
-    if (!result.ok) return result
+    if (!result.ok) return { ok: false, error: await localizeUserMessage(result.error) }
     refresh()
-    return {
-      ok: true,
-      message: result.status === 'pending' ? '结果已提交，正在审核' : '结果已保存到个人空间',
-    }
+    return success(result.status === 'pending' ? '结果已提交，正在审核' : '结果已保存到个人空间')
   } catch (error) {
     return fail(error)
   }
@@ -216,7 +219,7 @@ export async function requestResultListing(resultId: number): Promise<ActionResu
     })
     scheduleReview(reviewId)
     refresh()
-    return { ok: true, message: '已提交平台审核' }
+    return success('已提交平台审核')
   } catch (error) {
     return fail(error)
   }
@@ -244,7 +247,7 @@ export async function deleteResult(resultId: number): Promise<ActionResult> {
       )
     await db.delete(results).where(and(eq(results.id, resultId), eq(results.userId, viewer.id)))
     refresh()
-    return { ok: true, message: '结果已删除' }
+    return success('结果已删除')
   } catch (error) {
     return fail(error)
   }
@@ -269,7 +272,7 @@ export async function withdrawReview(reviewId: number): Promise<ActionResult> {
       await logEvent(reviewId, viewer.id, 'withdrawn', '', tx)
     })
     refresh()
-    return { ok: true, message: '已撤回' }
+    return success('已撤回')
   } catch (error) {
     return fail(error)
   }
@@ -304,7 +307,7 @@ export async function requestModel(formData: FormData): Promise<ActionResult> {
     })
     scheduleReview(reviewId)
     refresh()
-    return { ok: true, message: '申请已提交，AI 预审后由管理员确认' }
+    return success('申请已提交，AI 预审后由管理员确认')
   } catch (error) {
     return fail(error)
   }

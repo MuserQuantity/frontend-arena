@@ -3,6 +3,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { captcha, emailOTP } from 'better-auth/plugins'
 import { Resend } from 'resend'
 import { pool } from '@/lib/db'
+import { getLocale } from '@/lib/i18n/server'
 
 const env = process.env
 
@@ -49,11 +50,20 @@ async function sendOTP(email: string, otp: string) {
     console.info(`[auth] sign-in code for ${email}: ${otp}`)
     return
   }
+  let locale = 'zh'
+  try {
+    locale = await getLocale()
+  } catch {
+    // Outside a Next request context (for example in local scripts), use the default language.
+  }
+  const english = locale === 'en'
   const { error } = await resend.emails.send({
     from: env.RESEND_FROM!,
     to: email,
-    subject: `Arena 登录验证码 ${otp}`,
-    text: `你的 Arena 登录验证码为 ${otp}，5 分钟内有效。请勿转发。如非本人操作，请忽略本邮件。`,
+    subject: english ? `Arena sign-in code ${otp}` : `Arena 登录验证码 ${otp}`,
+    text: english
+      ? `Your Arena sign-in code is ${otp}. It is valid for 5 minutes. Do not forward it. If this was not you, ignore this email.`
+      : `你的 Arena 登录验证码为 ${otp}，5 分钟内有效。请勿转发。如非本人操作，请忽略本邮件。`,
   })
   if (error) {
     console.error('[auth] email delivery failed', error)

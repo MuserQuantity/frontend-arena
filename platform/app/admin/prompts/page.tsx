@@ -115,7 +115,7 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
                     <pre className="scroll-slim max-h-80 overflow-auto font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-text-muted">
                       {row.body}
                     </pre>
-                    <CopyButton variant="ghost" className="mt-2" text={row.body}>复制正文</CopyButton>
+                    <CopyButton variant="ghost" className="mt-2" text={row.body}>{t('复制正文')}</CopyButton>
                     {row.resultCount > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
                         {runsByPrompt.get(row.id)?.map((run) => (

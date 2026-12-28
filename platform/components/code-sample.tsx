@@ -2,10 +2,12 @@
 
 import { useState } from 'react'
 import { CopyButton } from '@/components/copy-button'
+import { useI18n } from '@/components/i18n/provider'
 import { Segmented } from '@/components/form-bits'
 
 export function CodeSample({ label, code, python }: { label: string; code: string; python?: string }) {
   const [language, setLanguage] = useState<'curl' | 'python'>('curl')
+  const { t } = useI18n()
   const text = language === 'python' && python ? python : code
 
   return (
@@ -15,7 +17,7 @@ export function CodeSample({ label, code, python }: { label: string; code: strin
         <div className="flex shrink-0 items-center gap-1">
           {python && (
             <Segmented
-              label={`${label}示例语言`}
+              label={t('{label}示例语言', { label })}
               value={language}
               onChange={setLanguage}
               options={[
@@ -24,7 +26,7 @@ export function CodeSample({ label, code, python }: { label: string; code: strin
               ]}
             />
           )}
-          <CopyButton variant="ghost" className="px-2" aria-label={`复制${label}`} text={text} />
+          <CopyButton variant="ghost" className="px-2" aria-label={t('复制{label}', { label })} text={text} />
         </div>
       </div>
       <pre

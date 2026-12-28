@@ -882,6 +882,7 @@ export function AgentPromptBuilder({
   const [showKey, setShowKey] = useState(false)
   const hydratedPrefs = useRef(false)
   const keyTouched = useRef(false)
+  const { locale } = useI18n()
 
   useEffect(() => {
     if (hydratedPrefs.current) return
@@ -955,8 +956,8 @@ export function AgentPromptBuilder({
     [draft, selectedPrompt, selectedModel],
   )
 
-  const copyText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: false }), [promptInput])
-  const previewText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: !showKey }), [promptInput, showKey])
+  const copyText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: false, locale }), [promptInput, locale])
+  const previewText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: !showKey, locale }), [promptInput, showKey, locale])
 
   const { copied, copy } = usePromptCopy(copyText, {
     hasPrompt: Boolean(selectedPrompt),
@@ -1013,7 +1014,7 @@ export function AgentPromptProvider({
   keyInfo?: AgentKeyInfo
   children: React.ReactNode
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [open, setOpen] = useState(false)
   const [showKey, setShowKey] = useState(false)
   const hydratedPrefs = useRef(false)
@@ -1106,8 +1107,8 @@ export function AgentPromptProvider({
     [draft, selectedPrompt, selectedModel],
   )
 
-  const copyText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: false }), [promptInput])
-  const previewText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: !showKey }), [promptInput, showKey])
+  const copyText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: false, locale }), [promptInput, locale])
+  const previewText = useMemo(() => buildAgentPrompt(promptInput, { maskKey: !showKey, locale }), [promptInput, showKey, locale])
 
   const { copied, copy } = usePromptCopy(copyText, {
     hasPrompt: Boolean(selectedPrompt),
