@@ -24,14 +24,12 @@ import { toast } from 'sonner'
 import { movePlatformPrompt, setPromptListing } from '@/app/actions/admin'
 import { ConfirmAction } from '@/components/action-button'
 import { PromptMetaDialog } from '@/components/admin/prompt-meta-dialog'
-import { formatLimit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 type PromptRow = {
   id: number
   title: string
   category: string
-  timeLimitSec: number
   sortOrder: number
   ownerName: string
   hasPersonalSpace: boolean
@@ -40,7 +38,7 @@ type PromptRow = {
 
 const instructions = '按空格键开始排序，用上下方向键移动，再按空格键保存，按 Esc 取消。'
 
-export function PlatformPromptTable({ rows, maxTimeLimitSec }: { rows: PromptRow[]; maxTimeLimitSec: number }) {
+export function PlatformPromptTable({ rows }: { rows: PromptRow[] }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [items, setItems] = useOptimistic(rows)
@@ -102,9 +100,6 @@ export function PlatformPromptTable({ rows, maxTimeLimitSec }: { rows: PromptRow
               <th scope="col" className="hidden w-34 lg:table-cell">
                 分类
               </th>
-              <th scope="col" className="hidden w-24 lg:table-cell">
-                时限
-              </th>
               <th scope="col" className="hidden w-28 lg:table-cell">
                 提交者
               </th>
@@ -119,7 +114,7 @@ export function PlatformPromptTable({ rows, maxTimeLimitSec }: { rows: PromptRow
           <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={pending || items.length < 2}>
             <tbody>
               {items.map((row) => (
-                <SortablePrompt key={row.id} prompt={row} pending={pending} maxTimeLimitSec={maxTimeLimitSec} />
+                <SortablePrompt key={row.id} prompt={row} pending={pending} />
               ))}
             </tbody>
           </SortableContext>
@@ -129,20 +124,11 @@ export function PlatformPromptTable({ rows, maxTimeLimitSec }: { rows: PromptRow
   )
 }
 
-function SortablePrompt({
-  prompt,
-  pending,
-  maxTimeLimitSec,
-}: {
-  prompt: PromptRow
-  pending: boolean
-  maxTimeLimitSec: number
-}) {
+function SortablePrompt({ prompt, pending }: { prompt: PromptRow; pending: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: prompt.id,
     attributes: { roleDescription: '排序手柄' },
   })
-  const limit = formatLimit(prompt.timeLimitSec)
   return (
     <tr
       ref={setNodeRef}
@@ -176,18 +162,16 @@ function SortablePrompt({
         </span>
         <span className="mt-1 flex flex-wrap gap-x-2 text-[12px] text-text-dim lg:hidden">
           <span>{prompt.category}</span>
-          <span>{limit}</span>
           <span className="truncate">{prompt.ownerName}</span>
           <span>{prompt.resultCount} 份结果</span>
         </span>
       </td>
       <td className="hidden whitespace-nowrap lg:table-cell">{prompt.category}</td>
-      <td className="hidden lg:table-cell">{limit}</td>
       <td className="hidden truncate lg:table-cell" title={prompt.ownerName}>{prompt.ownerName}</td>
       <td className="tnum hidden font-mono text-text lg:table-cell">{prompt.resultCount}</td>
       <td className="max-sm:pr-2 max-sm:pl-0">
         <div inert={pending} className="flex justify-end sm:gap-1">
-          <PromptMetaDialog prompt={prompt} maxTimeLimitSec={maxTimeLimitSec} />
+          <PromptMetaDialog prompt={prompt} />
           <ConfirmAction
             action={setPromptListing.bind(null, prompt.id, false)}
             title={`下架「${prompt.title}」？`}

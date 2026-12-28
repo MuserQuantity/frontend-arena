@@ -12,10 +12,8 @@ import { CategorySelect } from '@/components/category-select'
 
 export function PromptMetaDialog({
   prompt,
-  maxTimeLimitSec,
 }: {
-  prompt: { id: number; title: string; sortOrder: number; timeLimitSec: number; category: string }
-  maxTimeLimitSec: number
+  prompt: { id: number; title: string; sortOrder: number; category: string }
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -37,10 +35,8 @@ export function PromptMetaDialog({
             onSubmit={(e) => {
               e.preventDefault()
               const fd = new FormData(e.currentTarget)
-              // Editing the time limit or category must not undo another admin's drag.
+              // Editing the category must not undo another admin's drag.
               if (Number(fd.get('sortOrder')) === prompt.sortOrder) fd.delete('sortOrder')
-              const minutes = Number(fd.get('timeLimitMin'))
-              fd.set('timeLimitSec', String(Math.round(minutes * 60)))
               startTransition(async () => {
                 const res = await updatePromptMeta(prompt.id, fd)
                 if (res.ok) {
@@ -65,18 +61,6 @@ export function PromptMetaDialog({
                   max={100000}
                   required
                   defaultValue={prompt.sortOrder}
-                  className="font-mono"
-                />
-              </Field>
-              <Field label="执行时限（分钟）" htmlFor="pm-limit">
-                <Input
-                  id="pm-limit"
-                  name="timeLimitMin"
-                  type="number"
-                  min={1}
-                  max={Math.floor(maxTimeLimitSec / 60)}
-                  step={1}
-                  defaultValue={Math.round(prompt.timeLimitSec / 60)}
                   className="font-mono"
                 />
               </Field>

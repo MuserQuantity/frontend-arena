@@ -15,7 +15,6 @@ import {
   type Effort,
 } from '@/lib/constants'
 import type { AgentPrompt, BoardModel } from '@/lib/data'
-import { formatLimit } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { CheckboxRow, Field, LedgerButton } from '@/components/form-bits'
@@ -359,9 +358,7 @@ function PromptPreview({
           <code title={prompt.id} className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
             {shortId(prompt.id)}
           </code>
-          <span>
-            {prompt.category} · <span className="whitespace-nowrap">限时 {formatLimit(prompt.timeLimitSec)}</span>
-          </span>
+          <span>{prompt.category}</span>
         </span>
         {summary && summary !== prompt.title.trim() && <span className="line-clamp-1 text-text-muted">简介：{summary}</span>}
         {credit && <span className="sm:pointer-fine:hidden">{credit}</span>}
@@ -516,7 +513,7 @@ function BuilderContent({
                   </span>
                   {distinctSummary && <span className="truncate text-[11.5px] text-text-muted">{summary}</span>}
                   <span className="text-[11px] text-text-dim">
-                    {o.prompt.category} · 限时 {formatLimit(o.prompt.timeLimitSec)}
+                    {o.prompt.category}
                   </span>
                 </span>
               )

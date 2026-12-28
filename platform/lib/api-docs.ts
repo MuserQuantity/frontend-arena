@@ -38,7 +38,6 @@ export const PROMPT_FIELDS: FieldRow[] = [
   ['title', 'string', '提示词标题。'],
   ['body', 'string', '发送给模型的完整提示词。'],
   ['category', 'string', `题目分类：${CATEGORIES.join('、')}。`],
-  ['timeLimitSec', 'integer', '生成时限，单位为秒。超时的结果不能通过上架审核。'],
   ['listed', 'boolean', 'true 表示已上架。false 时只能保存到个人空间。'],
 ]
 
@@ -48,7 +47,7 @@ export const RESULT_FIELDS: FieldRow[] = [
   ['agent', 'string · 必填', '使用的 Harness，例如 Codex CLI。最长 80 个字符。'],
   ['provider', 'string · 必填', '实际调用的服务商，例如 OpenRouter。最长 80 个字符。'],
   ['effort', 'string · 必填', `思考强度，使用小写：${EFFORTS.join('、')}。使用模型默认设置时传 default。`],
-  ['minutes', 'integer · 用时', '整分钟数，0–1440，默认 0。分钟和秒合计必须大于 0。'],
+  ['minutes', 'integer · 用时', '整分钟数，默认 0。分钟和秒合计必须大于 0。'],
   ['seconds', 'integer · 用时', '剩余秒数，0–59，默认 0。例如 150 秒拆为 2 分 30 秒。'],
   [
     'file',
@@ -116,7 +115,6 @@ const examplePrompt: SubmitPrompt = {
   title: 'Realistic lava lamp simulation',
   body: '用单文件 HTML 实现交互式熔岩灯。',
   category: '物理与仿真',
-  timeLimitSec: 3600,
   listed: true,
 }
 

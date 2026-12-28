@@ -9,7 +9,7 @@ import { db } from '@/lib/db'
 import { modelRequests, prompts, results, reviews } from '@/lib/db/schema'
 import { AuthError, requireViewer } from '@/lib/session'
 import { saveResult } from '@/lib/result-submission'
-import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
+import { promptBodySchema, promptCategorySchema } from '@/lib/prompt-input'
 import {
   applyTargetStatus,
   createReview,
@@ -50,7 +50,6 @@ const promptSchema = z.object({
   summary: z.string().trim().max(200, '简介最多 200 个字'),
   body: promptBodySchema,
   category: promptCategorySchema,
-  timeLimitSec: promptTimeLimitSchema,
   submitToPlatform: checkbox,
 })
 
@@ -63,7 +62,6 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
       summary: formData.get('summary') ?? '',
       body: formData.get('body'),
       category: formData.get('category'),
-      timeLimitSec: formData.get('timeLimitSec'),
       submitToPlatform: formData.get('submitToPlatform'),
     })
     const values = {
@@ -71,7 +69,6 @@ export async function savePrompt(formData: FormData): Promise<ActionResult> {
       summary: input.summary || input.title,
       body: input.body,
       category: input.category,
-      timeLimitSec: input.timeLimitSec,
       updatedAt: new Date(),
     }
 

@@ -32,13 +32,12 @@ export type BoardPrompt = {
   summary: string
   body?: string
   category: string
-  timeLimitSec: number
   status: PlatformStatus
   ownerName: string
   results: BoardResult[]
 }
 
-export type PreviewPrompt = Pick<BoardPrompt, 'title' | 'summary' | 'category' | 'timeLimitSec' | 'status' | 'results'>
+export type PreviewPrompt = Pick<BoardPrompt, 'title' | 'summary' | 'category' | 'status' | 'results'>
 type PromptThumbnail = { id: string; modelId: string } | null
 export type ListedPrompt = Omit<BoardPrompt, 'body' | 'results'> & {
   thumbnail: PromptThumbnail
@@ -145,7 +144,6 @@ export async function getPlatformIndex(): Promise<ListedPrompt[]> {
       title: prompts.title,
       summary: prompts.summary,
       category: prompts.category,
-      timeLimitSec: prompts.timeLimitSec,
       ownerName: user.name,
       thumbnail,
       resultCount: sql<number>`count(${models.id})::int`,
@@ -185,7 +183,6 @@ export async function getPersonalBoard(userId: string) {
       summary: prompts.summary,
       body: prompts.body,
       category: prompts.category,
-      timeLimitSec: prompts.timeLimitSec,
       status: prompts.platformStatus,
     })
     .from(prompts)
@@ -218,7 +215,6 @@ export async function getSubmitPrompts(userId: string, publicId?: string) {
       title: prompts.title,
       body: prompts.body,
       category: prompts.category,
-      timeLimitSec: prompts.timeLimitSec,
       status: prompts.platformStatus,
     })
     .from(prompts)
@@ -243,7 +239,6 @@ export type AgentPrompt = {
   title: string
   summary: string
   category: string
-  timeLimitSec: number
   listed: boolean
   thumbnail: PromptThumbnail
 }
@@ -256,7 +251,6 @@ export async function getAgentPrompts(userId?: string | null): Promise<AgentProm
       title: prompts.title,
       summary: prompts.summary,
       category: prompts.category,
-      timeLimitSec: prompts.timeLimitSec,
       status: prompts.platformStatus,
       thumbnail,
     })
@@ -308,7 +302,6 @@ export async function getMyResults(userId: string) {
       publicId: results.publicId,
       promptTitle: sourceTitle,
       promptStatus: prompts.platformStatus,
-      timeLimitSec: sql<number | null>`case when ${canReadSource} then ${prompts.timeLimitSec} end`,
       modelId: results.modelId,
       modelName: models.name,
       durationSec: results.durationSec,

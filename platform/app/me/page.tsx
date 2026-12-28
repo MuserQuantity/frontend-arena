@@ -17,7 +17,6 @@ import { ApiKeyPanel } from '@/components/workspace/api-key-panel'
 import { getKeyInfo } from '@/lib/api-key'
 import { OPEN_REVIEW_STATUSES } from '@/lib/constants'
 import { getActiveModels, getAgentPrompts, getMyResults, getMyReviews, getPersonalBoard } from '@/lib/data'
-import { getHarnessSettings } from '@/lib/harness/settings'
 import { requireViewerPage } from '@/lib/session'
 
 export const metadata: Metadata = { title: '个人空间' }
@@ -32,9 +31,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   const tab: Tab = (TABS as readonly string[]).includes(requested ?? '') ? (requested as Tab) : 'prompts'
   const viewer = await requireViewerPage(tab === 'prompts' ? '/me' : `/me?tab=${tab}`)
 
-  const [models, settings, personal, myResults, myReviews, agentPrompts, keyInfo] = await Promise.all([
+  const [models, personal, myResults, myReviews, agentPrompts, keyInfo] = await Promise.all([
     getActiveModels(),
-    getHarnessSettings(),
     getPersonalBoard(viewer.id),
     getMyResults(viewer.id),
     getMyReviews(viewer.id),
@@ -58,11 +56,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
             description="个人提示词与结果仅自己可见。申请上架后由 AI 自动审核，拿不准时转交管理员人工审核。"
           >
             <ModelRequestDialog variant="outline" />
-            <PromptDialog
-              action={savePrompt}
-              defaultTimeLimitSec={settings.defaultTimeLimitSec}
-              maxTimeLimitSec={settings.maxTimeLimitSec}
-            />
+            <PromptDialog action={savePrompt} />
             <SubmitResultDialog prompts={agentPrompts} models={models} />
           </PageIntro>
 
@@ -93,11 +87,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
                       summary: p.summary,
                       body: p.body,
                       category: p.category,
-                      timeLimitSec: p.timeLimitSec,
                     }}
                     status={p.status}
-                    defaultTimeLimitSec={settings.defaultTimeLimitSec}
-                    maxTimeLimitSec={settings.maxTimeLimitSec}
                   />,
                 ]),
               )}

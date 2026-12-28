@@ -8,6 +8,8 @@ import { models, prompts, results } from '@/lib/db/schema'
 import { createReview, runReview } from '@/lib/harness/run'
 import { PUBLIC_ID } from '@/lib/public-id'
 
+// durationSec is a postgres integer; this storage bound is not a product time limit.
+const MAX_STORED_DURATION_SEC = 2_147_483_647
 const durationPart = z.coerce.number().int().min(0)
 const resultSchema = z.object({
   // Older authenticated v1 scripts submit the integer returned by GET /prompts.
@@ -15,7 +17,7 @@ const resultSchema = z.object({
     error: '请选择有效的提示词',
   }),
   modelId: z.string().min(1, '请选择模型').max(50),
-  minutes: durationPart.max(24 * 60).default(0),
+  minutes: durationPart.max(Math.floor(MAX_STORED_DURATION_SEC / 60)).default(0),
   seconds: durationPart.max(59, '秒数需在 0-59 之间').default(0),
   effort: z.enum(EFFORTS, { message: '请选择思考强度' }),
   agent: z.string().trim().min(1, '请填写 Harness').max(80, 'Harness 最多 80 个字'),
@@ -47,6 +49,7 @@ export async function saveResult(userId: string, form: FormData) {
   const { promptId: reference, modelId, minutes, seconds, submitToPlatform, ...meta } = parsed.data
   const durationSec = minutes * 60 + seconds
   if (durationSec <= 0) return fail('请填写执行用时')
+  if (durationSec > MAX_STORED_DURATION_SEC) return fail('执行用时超出可记录范围')
 
   const file = form.get('file')
   if (file instanceof File && file.size > MAX_HTML_BYTES) return fail('HTML 文件不能超过 2 MB')

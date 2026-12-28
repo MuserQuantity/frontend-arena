@@ -27,7 +27,7 @@ export function Hero({
         同一条提示词，<span className="max-lg:block">实测各大模型的</span>前端与 3D 场景实力
       </h1>
       <p className="mt-6 max-w-[62ch] animate-rise text-pretty text-[15px] leading-[1.75] text-text-muted [animation-delay:70ms] md:max-w-[min(62ch,60%)]">
-        每个结果均由模型基于单条提示词一次性生成，并在限定执行时间内完成。社区提交的提示词与结果经 AI
+        每个结果均由模型基于单条提示词一次性生成，并记录实际生成用时。社区提交的提示词与结果经 AI
         自动审核、管理员复核后上架。每题按提交时间从新到旧展示，点开卡片即可体验交互，或选择两份结果分屏对比。
         也可免登录使用<Link href="/check" className="mx-1 whitespace-nowrap text-brand underline-offset-4 hover:underline">模型快测</Link>。
       </p>

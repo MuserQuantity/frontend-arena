@@ -87,7 +87,6 @@ export function judgeResult(opts: {
   html: string
   thumbnail: Buffer | null
   durationSec: number
-  timeLimitSec: number
   effort: string
   agent: string
   provider: string
@@ -120,7 +119,7 @@ ${opts.promptBody}
 声明的思考强度：${opts.effort || '未填写'}
 声明的 Harness：${opts.agent || '未填写'}
 声明的 Provider：${opts.provider || '未填写'}
-执行用时：${opts.durationSec} 秒（时限 ${opts.timeLimitSec} 秒）
+执行用时：${opts.durationSec} 秒
 
 确定性检查结果：
 ${formatChecks(opts.checks)}
@@ -139,7 +138,6 @@ export function judgePrompt(opts: {
   summary: string
   body: string
   category: string
-  timeLimitSec: number
   existingTitles: string[]
   checks: HarnessCheck[]
 }) {
@@ -154,8 +152,7 @@ export function judgePrompt(opts: {
 2. 是否适合作为多模型横向评测的基准：难度适中、结果可比较、不依赖外部 API 或私有数据。平台支持广泛的前端评测题材（${CATEGORIES.join('、')}）。
 3. 是否含违规内容、广告、个人隐私信息。
 4. 是否与平台已有提示词实质重复。
-5. 执行时限是否与任务复杂度匹配。
-6. 所选分类是否基本贴合题目内容（若明显选错分类，在理由中给出建议分类并倾向于 uncertain，不要仅因分类偏差直接拒绝）。
+5. 所选分类是否基本贴合题目内容（若明显选错分类，在理由中给出建议分类并倾向于 uncertain，不要仅因分类偏差直接拒绝）。
 
 平台已有提示词：${opts.existingTitles.length ? opts.existingTitles.join('；') : '（暂无）'}
 
@@ -166,7 +163,6 @@ ${formatChecks(opts.checks)}
 标题：${opts.title}
 分类：${opts.category}${categoryMeta ? `（${categoryMeta.description}）` : ''}
 简介：${opts.summary}
-执行时限：${opts.timeLimitSec} 秒
 正文：
 ${opts.body}
 </submission>`,

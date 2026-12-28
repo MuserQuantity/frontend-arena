@@ -6,13 +6,12 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { BookOpen, ChevronDown, Eye, Pencil, Plus, SquarePen } from 'lucide-react'
 import type { ActionResult } from '@/app/actions/workspace'
-import { MAX_HTML_BYTES, TIME_LIMIT_OPTIONS } from '@/lib/constants'
-import { formatLimit } from '@/lib/format'
+import { MAX_HTML_BYTES } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { CheckboxRow, DialogActions, Field, LedgerButton, Segmented, SelectInput } from '@/components/form-bits'
+import { CheckboxRow, DialogActions, Field, LedgerButton, Segmented } from '@/components/form-bits'
 import { CategorySelect } from '@/components/category-select'
 
 const PromptMarkdown = dynamic(() => import('./prompt-markdown'), {
@@ -74,7 +73,6 @@ function PromptEditor({ initialBody = '' }: { initialBody?: string }) {
           </summary>
           <ul className="mt-2 list-disc space-y-1.5 pl-4 text-text-muted marker:text-brand">
             <li>正文至少 10 个字符。可用 <code>## 标题</code>、<code>- 列表</code> 和 <code>**重点**</code> 排版，保存时保留原文。</li>
-            <li>写清画面、交互和验收标准。执行时限指模型生成网页的用时，不是网页的运行时长。</li>
             <li>网页在离线沙箱中运行。请勿依赖 CDN、外部接口或密钥，也不要要求另交源码目录、截图或报告。</li>
           </ul>
         </details>
@@ -89,29 +87,21 @@ export type PromptInitial = {
   summary: string
   body: string
   category: string
-  timeLimitSec: number
 }
 
 export function PromptDialog({
   initial,
   action,
-  defaultTimeLimitSec,
-  maxTimeLimitSec,
   mode = 'personal',
 }: {
   initial?: PromptInitial
   action: (fd: FormData) => Promise<ActionResult>
-  defaultTimeLimitSec: number
-  maxTimeLimitSec: number
   /** "platform" = admin publishing directly, no review checkbox */
   mode?: 'personal' | 'platform'
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
-  const options = [...new Set([...TIME_LIMIT_OPTIONS, defaultTimeLimitSec, maxTimeLimitSec, initial?.timeLimitSec ?? 0])]
-    .filter((s) => s > 0 && s <= maxTimeLimitSec)
-    .sort((a, b) => a - b)
   const isEdit = Boolean(initial)
 
   return (
@@ -159,17 +149,7 @@ export function PromptDialog({
                   <Input id="p-summary" name="summary" maxLength={200} defaultValue={initial?.summary} placeholder="简述场景或核心交互" />
                 </Field>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 sm:gap-5">
-                <CategorySelect id="p-category" defaultValue={initial?.category} />
-                <Field label="执行时限" htmlFor="p-limit" hint={`平台上限 ${formatLimit(maxTimeLimitSec)}`}>
-                  <SelectInput
-                    id="p-limit"
-                    name="timeLimitSec"
-                    defaultValue={String(initial?.timeLimitSec ?? defaultTimeLimitSec)}
-                    options={options.map((s) => ({ value: String(s), label: formatLimit(s) }))}
-                  />
-                </Field>
-              </div>
+              <CategorySelect id="p-category" defaultValue={initial?.category} />
               <PromptEditor initialBody={initial?.body} />
               {mode === 'personal' && (
                 <CheckboxRow

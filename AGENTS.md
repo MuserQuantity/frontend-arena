@@ -125,6 +125,7 @@ Railway Postgres.
   `lib/constants.ts` (claude, gemini) render in color like the old `is_mono: false`; the rest
   are masks that follow the text color. `grok.svg`/`kimi.svg` are the lobehub icons prod used.
 - A result with `durationSec = 0` has no recorded run time and shows "—".
+- Prompts no longer carry execution time limits; `durationSec` is kept only as the result's recorded run time.
 - AI review calls OpenRouter (`@openrouter/ai-sdk-provider`, `OPENROUTER_API_KEY`); the judge
   model is an OpenRouter id saved in the `settings` row `harness` (admin → AI 审核设置), default
   `deepseek/deepseek-v4.1-flash-1214` (cheapest that judged correctly in the 2026-12-21 test of

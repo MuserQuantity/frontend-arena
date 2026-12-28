@@ -12,8 +12,6 @@ export const harnessSettingsSchema = z.object({
   approveThreshold: z.number().min(0.5).max(1),
   rejectThreshold: z.number().min(0.5).max(1),
   rubric: z.string().max(4000),
-  defaultTimeLimitSec: z.number().int().min(60).max(4 * 3600),
-  maxTimeLimitSec: z.number().int().min(60).max(4 * 3600),
 })
 
 export type HarnessSettings = z.infer<typeof harnessSettingsSchema>
@@ -24,8 +22,6 @@ export const DEFAULT_HARNESS_SETTINGS: HarnessSettings = {
   approveThreshold: 0.85,
   rejectThreshold: 0.85,
   rubric: '',
-  defaultTimeLimitSec: 3600,
-  maxTimeLimitSec: 5400,
 }
 
 export async function getHarnessSettings(): Promise<HarnessSettings> {

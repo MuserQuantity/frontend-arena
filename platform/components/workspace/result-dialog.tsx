@@ -15,14 +15,13 @@ import {
   MAX_THUMBNAIL_BYTES,
   PROVIDER_SUGGESTIONS,
 } from '@/lib/constants'
-import { formatDuration, formatLimit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { CheckboxRow, DialogActions, Field, LedgerButton, Segmented, SelectInput } from '@/components/form-bits'
 import { SearchableSelect, SuggestInput, type SearchGroup, type SearchOption } from '@/components/searchable-select'
-import { Meter, ModelIcon } from '@/components/ledger'
+import { ModelIcon } from '@/components/ledger'
 
 const THUMBNAIL_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
@@ -100,8 +99,6 @@ function ResultForm({
 
   const prompt = promptOption?.prompt
   const listed = Boolean(prompt?.listed)
-  const total = (Number(minutes) || 0) * 60 + (Number(seconds) || 0)
-  const overLimit = prompt ? total > prompt.timeLimitSec : false
 
   return (
     <form
@@ -137,7 +134,7 @@ function ResultForm({
           <Field
             label="提示词"
             htmlFor={`${ids}-prompt`}
-            hint={prompt ? `${prompt.category} · 限时 ${formatLimit(prompt.timeLimitSec)}` : '输入关键词筛选标题或分类'}
+            hint={prompt ? prompt.category : '输入关键词筛选标题或分类'}
           >
             <SearchableSelect
               id={`${ids}-prompt`}
@@ -151,7 +148,7 @@ function ResultForm({
                 <span className="flex flex-col gap-0.5">
                   <span className="truncate">{o.label}</span>
                   <span className="text-[11.5px] text-text-dim">
-                    {o.prompt.category} · 限时 {formatLimit(o.prompt.timeLimitSec)}
+                    {o.prompt.category}
                   </span>
                 </span>
               )}
@@ -209,40 +206,18 @@ function ResultForm({
           </Field>
         </div>
 
-        <Field
-          label="生成时间"
-          htmlFor={`${ids}-minutes`}
-          hint={
-            overLimit && (
-              <span className="text-destructive">已超出提示词执行时限，提交平台时会被判定为不合格。</span>
-            )
-          }
-        >
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <div className="control flex w-fit items-center gap-2 px-4">
-              <TimePart
-                id={`${ids}-minutes`}
-                name="minutes"
-                label="分钟"
-                max={1440}
-                value={minutes}
-                onChange={setMinutes}
-              />
-              <span className="text-[13px] text-text-dim">分</span>
-              <TimePart name="seconds" label="秒" max={59} value={seconds} onChange={setSeconds} />
-              <span className="text-[13px] text-text-dim">秒</span>
-            </div>
-            {prompt && (
-              <div className="flex min-w-44 flex-1 flex-col gap-2">
-                <div className="tnum flex justify-between text-[12px] text-text-dim">
-                  <span className={cn('font-mono', overLimit ? 'text-destructive' : 'text-text')}>
-                    {formatDuration(total)}
-                  </span>
-                  <span>时限 {formatLimit(prompt.timeLimitSec)}</span>
-                </div>
-                <Meter share={total / prompt.timeLimitSec} tone={overLimit ? 'danger' : 'pending'} />
-              </div>
-            )}
+        <Field label="生成用时" htmlFor={`${ids}-minutes`} hint="按模型实际生成网页所用的时长填写。">
+          <div className="control flex w-fit items-center gap-2 px-4">
+            <TimePart
+              id={`${ids}-minutes`}
+              name="minutes"
+              label="分钟"
+              value={minutes}
+              onChange={setMinutes}
+            />
+            <span className="text-[13px] text-text-dim">分</span>
+            <TimePart name="seconds" label="秒" max={59} value={seconds} onChange={setSeconds} />
+            <span className="text-[13px] text-text-dim">秒</span>
           </div>
         </Field>
 
@@ -374,7 +349,7 @@ function TimePart({
   id?: string
   name: string
   label: string
-  max: number
+  max?: number
   value: string
   onChange: (value: string) => void
 }) {

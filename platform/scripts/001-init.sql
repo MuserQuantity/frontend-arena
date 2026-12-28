@@ -81,7 +81,6 @@ create table if not exists prompts (
   summary text not null default '',
   body text not null,
   category text not null default '官网与落地页',
-  "timeLimitSec" integer not null default 3600,
   "platformStatus" text not null default 'none',
   "sortOrder" integer not null default 0,
   "createdAt" timestamp not null default now(),
