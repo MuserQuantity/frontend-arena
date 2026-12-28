@@ -81,7 +81,9 @@ function ResultForm({
       return {
         value: p.id,
         label: p.title,
-        keywords: meta ? `${p.category} ${meta.group} ${meta.keywords}` : p.category,
+        keywords: meta
+          ? `${p.category} ${meta.group} ${meta.keywords} ${tv(p.category)} ${tv(meta.group)}`
+          : `${p.category} ${tv(p.category)}`,
         prompt: p,
       }
     }
@@ -89,7 +91,7 @@ function ResultForm({
       { value: t('平台提示词'), items: prompts.filter((p) => p.listed).map(option) },
       { value: t('我的提示词（未上架）'), items: prompts.filter((p) => !p.listed).map(option) },
     ]
-  }, [prompts, t])
+  }, [prompts, t, tv])
   const modelGroups = useMemo<SearchGroup<ModelOption>[]>(
     () => [
       {

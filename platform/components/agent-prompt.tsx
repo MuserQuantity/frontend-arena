@@ -418,7 +418,7 @@ function BuilderContent({
       return {
         value: p.id,
         label: p.title,
-        keywords: `${shortId(p.id)} ${p.id} ${p.summary} ${p.category} ${meta ? `${meta.group} ${meta.keywords}` : ''}`,
+        keywords: `${shortId(p.id)} ${p.id} ${p.summary} ${p.category} ${tv(p.category)} ${meta ? `${meta.group} ${meta.keywords} ${tv(meta.group)}` : ''}`,
         prompt: p,
       }
     }
@@ -426,7 +426,7 @@ function BuilderContent({
       { value: t('平台提示词'), items: prompts.filter((p) => p.listed).map(toOption) },
       { value: t('我的提示词（未上架）'), items: prompts.filter((p) => !p.listed).map(toOption) },
     ]
-  }, [prompts, t])
+  }, [prompts, t, tv])
 
   const modelGroups = useMemo<SearchGroup<ModelOption>[]>(
     () => [
