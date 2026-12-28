@@ -548,28 +548,96 @@
     translate: 0 -2px;
   }
 
-  /* ---- Orbit line art: tracks draw themselves, then a spark glides into place ---- */
+  /* ---- Orbit line art: arcs around a top right corner draw themselves, then a spark glides into place ---- */
   .orbit-lines {
     @apply pointer-events-none fill-none text-brand;
+    mask-image: conic-gradient(from 180deg at 100% 0, transparent 2%, black 10% 18%, transparent 24%);
   }
   .orbit-lines path {
+    stroke: currentColor;
     stroke-dasharray: 1;
-    animation: orbit-draw 1.8s var(--glide) backwards;
-  }
-  .orbit-lines circle {
-    fill: currentColor;
+    opacity: calc(0.42 - var(--i) * 0.1);
+    animation: orbit-draw 1.6s calc(var(--i) * 0.14s) var(--glide) backwards;
   }
   .orbit-lines .spark {
-    filter: drop-shadow(0 0 4px currentColor);
-    offset-rotate: 0deg;
-    animation:
-      orbit-glide 2.6s var(--glide) backwards,
-      fade-in 0.5s 0.2s ease-out backwards;
-  }
-  .orbit-spinner .spark {
     fill: currentColor;
+    filter: drop-shadow(0 0 3px currentColor);
     offset-rotate: 0deg;
-    animation: orbit-spin 1.5s linear infinite;
+    opacity: calc(0.9 - var(--i) * 0.2);
+    animation:
+      orbit-glide 2.4s calc(var(--i) * 0.14s) var(--glide) backwards,
+      fade-in 0.5s calc(0.2s + var(--i) * 0.14s) ease-out backwards;
+  }
+
+  /* ---- Orbit halo: rings around an empty state's icon ---- */
+  .orbit-halo {
+    @apply pointer-events-none fill-none text-brand;
+    stroke: currentColor;
+    mask-image: linear-gradient(black 50%, transparent 82%);
+    animation: fade-in 0.8s ease-out backwards;
+  }
+  .orbit-halo circle {
+    opacity: 0.3;
+  }
+  .orbit-halo .outer {
+    stroke-dasharray: 1 5;
+    opacity: 0.4;
+    animation: orbit-turn 60s linear infinite;
+  }
+  .orbit-halo .spark {
+    fill: currentColor;
+    stroke: none;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 3px currentColor);
+    offset-path: path('M30 0A30 30 0 1 1 -30 0A30 30 0 1 1 30 0');
+    offset-rotate: 0deg;
+    animation: orbit-spin 14s linear infinite;
+  }
+
+  /* ---- Orbit spinner: comets with fading tails on two tilted orbits around a pulsing core ---- */
+  .orbit-spinner {
+    @apply relative grid size-14 place-items-center text-brand;
+  }
+  .orbit-spinner i {
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
+    animation: orbit-comet 1.6s linear infinite;
+  }
+  .orbit-spinner i + i {
+    --tilt: 38deg;
+    inset: 12%;
+    animation-duration: 2.3s;
+    animation-direction: reverse;
+  }
+  /* The tail: a conic sweep cut down to a thin ring. */
+  .orbit-spinner i::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(transparent 35%, currentColor);
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 2px), black calc(100% - 1.5px));
+  }
+  /* The head. Scaled against the ring's tilt so it stays round. */
+  .orbit-spinner i::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: calc(50% - 2.5px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 5px currentColor;
+  }
+  .orbit-spinner b {
+    width: 16%;
+    height: 16%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in oklab, currentColor 55%, white), currentColor 70%);
+    animation: orbit-core 1.6s ease-in-out infinite;
   }
 }
 
@@ -622,6 +690,28 @@
 @keyframes orbit-spin {
   to {
     offset-distance: 100%;
+  }
+}
+@keyframes orbit-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes orbit-comet {
+  from {
+    transform: rotate(var(--tilt, -24deg)) rotateX(68deg) rotate(0);
+  }
+  to {
+    transform: rotate(var(--tilt, -24deg)) rotateX(68deg) rotate(1turn);
+  }
+}
+@keyframes orbit-core {
+  0%,
+  100% {
+    box-shadow: 0 0 6px 0 color-mix(in oklab, currentColor 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 14px 3px color-mix(in oklab, currentColor 55%, transparent);
   }
 }
 @keyframes status-ping {

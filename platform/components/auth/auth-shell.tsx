@@ -32,7 +32,7 @@ export function AuthShell({
           <p className="max-w-[48ch] text-pretty text-[14.5px] leading-[1.75] text-text-muted">{description}</p>
         </div>
         <div className="relative isolate self-center max-lg:max-w-lg lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <OrbitLines line={0.35} className="absolute top-0 right-0 -z-10 w-[880px] max-w-none translate-x-[42%] -translate-y-1/2 max-lg:w-[360px]" />
+          <OrbitLines className="absolute -top-16 -right-16 -z-10 w-[340px] max-lg:hidden" />
           <section className="panel animate-rise p-6 shadow-dialog [animation-delay:90ms] sm:p-8">
             <h2 className="mb-6 text-[19px] font-semibold tracking-[-0.015em]">登录或注册</h2>
             {children}

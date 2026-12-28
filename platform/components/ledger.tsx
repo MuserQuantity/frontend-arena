@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { COLOR_ICONS, MODEL_ICONS, effortBadge } from '@/lib/constants'
 import { cn } from '@/lib/utils'
-import { OrbitLines } from '@/components/orbit-lines'
+import { OrbitHalo, OrbitLines } from '@/components/orbit-lines'
 
 type IconModel = { name: string; icon: string; color: string }
 
@@ -89,24 +89,14 @@ export function PlaceholderThumb({ color, className }: { color?: string; classNa
   )
 }
 
-const SPINNER_TRACK = 'M20 0A20 7 0 1 1 -20 0A20 7 0 1 1 20 0'
-
-/** The hero's globe in miniature: two sparks circling on tilted orbits. */
+/** The hero's globe in miniature: a pulsing core with comets on two tilted orbits. */
 export function OrbitSpinner({ label = '加载中' }: { label?: string }) {
   return (
-    <svg viewBox="-24 -24 48 48" role="status" aria-label={label} className="orbit-spinner size-14 fill-none">
-      <circle r="4.5" fill="currentColor" />
-      {[-24, 38].map((tilt, i) => (
-        <g key={tilt} transform={`rotate(${tilt})`}>
-          <path d={SPINNER_TRACK} stroke="currentColor" className="opacity-25" />
-          <circle
-            r="2"
-            className="spark"
-            style={{ offsetPath: `path('${SPINNER_TRACK}')`, animationDelay: `${i * -0.6}s` }}
-          />
-        </g>
-      ))}
-    </svg>
+    <span role="status" aria-label={label} className="orbit-spinner">
+      <i />
+      <i />
+      <b />
+    </span>
   )
 }
 
@@ -184,7 +174,7 @@ export function PageIntro({
 }) {
   return (
     <section className="relative isolate flex flex-col gap-6 pb-8 pt-12 sm:pt-16 lg:flex-row lg:items-end lg:justify-between">
-      <OrbitLines fade line={0.4} className="absolute -top-20 right-0 -z-10 w-[min(680px,100%)] opacity-60 max-sm:-right-20" />
+      <OrbitLines className="absolute top-0 right-0 -z-10 w-56" />
       <div className="flex animate-rise flex-col gap-3">
         <h1 className="text-balance text-[clamp(28px,4vw,42px)] font-semibold leading-[1.12] tracking-[-0.025em] text-text">
           {title}
@@ -211,10 +201,11 @@ export function EmptyState({
 }) {
   return (
     <div className="relative isolate mt-6 flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-border-strong bg-panel/50 px-6 py-20 text-center">
-      <OrbitLines className="absolute left-1/2 top-1/2 -z-10 w-[460px] -translate-x-1/2 -translate-y-[62%] opacity-70" />
-      <span className="tile size-12 rounded-2xl">
-        <Icon className="size-5" strokeWidth={1.7} />
-      </span>
+      <OrbitHalo>
+        <span className="tile size-12 rounded-2xl">
+          <Icon className="size-5" strokeWidth={1.7} />
+        </span>
+      </OrbitHalo>
       <p className="mt-5 text-[15px] font-medium text-text">{title}</p>
       <p className="mt-1.5 max-w-[52ch] text-pretty text-[13px] leading-relaxed text-text-muted">{children}</p>
     </div>
