@@ -64,6 +64,25 @@ async function sendOTP(email: string, otp: string) {
 // Single replica: reject resends for 60 s before Better Auth rotates the code.
 const coolingDown = new Set<string>()
 
+/** Keep Google profile sync from rebinding the local sign-in email or erasing a name Google omits. */
+export function sanitizeGoogleProfileUpdate(
+  updated: Record<string, unknown>,
+  context: { path?: string; params?: { id?: string } } | null,
+) {
+  if (context?.path !== '/callback/:id' || context.params?.id !== 'google') return undefined
+
+  const data: Record<string, unknown> = {}
+  if ('email' in updated) {
+    data.email = undefined
+    data.emailVerified = undefined
+  }
+  if (typeof updated.name === 'string') {
+    const name = updated.name.trim()
+    data.name = name || undefined
+  }
+  return Object.keys(data).length ? { data } : undefined
+}
+
 export const auth = betterAuth({
   appName: 'Arena',
   database: pool,
@@ -132,6 +151,9 @@ export const auth = betterAuth({
             role: adminEmails.has(created.email.toLowerCase()) ? 'admin' : 'user',
           },
         }),
+      },
+      update: {
+        before: async (updated, context) => sanitizeGoogleProfileUpdate(updated, context),
       },
     },
   },
