@@ -639,6 +639,13 @@
     background: radial-gradient(circle at 35% 30%, color-mix(in oklab, currentColor 55%, white), currentColor 70%);
     animation: orbit-core 1.6s ease-in-out infinite;
   }
+  /* Forced colors drop gradients and shadows, so keep the spinner's own paint in the system text color. */
+  @media (forced-colors: active) {
+    .orbit-spinner {
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
 }
 
 @property --count {
