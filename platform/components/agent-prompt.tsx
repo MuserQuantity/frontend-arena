@@ -475,7 +475,10 @@ function BuilderContent({
 
   const effortOptions = EFFORTS.map((value) => ({
     value,
-    label: value === 'default' ? t('默认（default）') : `${EFFORT_LABEL[value]}（${value}）`,
+    label:
+      value === 'default'
+        ? t('默认（default）')
+        : `${EFFORT_LABEL[value]}${locale === 'en' ? ` (${value})` : `（${value}）`}`,
   }))
 
   const controls = (

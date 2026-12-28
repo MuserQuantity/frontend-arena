@@ -10,12 +10,13 @@ import { SuggestInput } from '@/components/searchable-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { EFFORT_LABEL, EFFORTS, HARNESS_SUGGESTIONS, PROVIDER_SUGGESTIONS } from '@/lib/constants'
-import { LAZY_MODELS, MODES, makePaper, newPaperId, type Mode, type Paper } from '@/lib/quick-check/questions'
+import { LAZY_MODELS, LAZY_MODELS_EN, MODES, makePaper, newPaperId, type Mode, type Paper } from '@/lib/quick-check/questions'
 import { baseline, grade, gradeSingles, type Setup } from '@/lib/quick-check/score'
 import { cn } from '@/lib/utils'
 import { CheckHistory, useCheckHistory } from './history'
 import { CheckReport, type TestResult } from './report'
 import { useI18n } from '@/components/i18n/provider'
+import { translateQuickCheckMessage } from '@/lib/i18n/messages'
 
 const DRAFT_KEY = 'arena:quick-check:draft'
 
@@ -88,7 +89,7 @@ function SingleQuestions({
   onChange: (text: string, at: number) => void
   onPaste: (at: number) => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const waiting = paper.questions.flatMap((_, i) => (replies[i]?.trim() ? [] : [i]))
   return (
     <>
@@ -100,7 +101,7 @@ function SingleQuestions({
       </div>
       <div className="space-y-1 rounded-xl bg-surface px-4 py-3 text-[13.5px] leading-[1.75] text-text-muted">
         <p>{t('每题都新开一个对话，只发这一题，再粘贴模型的完整回复，包括它写出的计算过程。')}</p>
-        <p>{t('仅适用于 {models}。其他模型低强度时也可能全部通过，高强度时也可能写出过程。', { models: LAZY_MODELS })}</p>
+        <p>{t('仅适用于 {models}。其他模型低强度时也可能全部通过，高强度时也可能写出过程。', { models: locale === 'en' ? LAZY_MODELS_EN : LAZY_MODELS })}</p>
       </div>
       <ol>
         {paper.questions.map(({ key, body }, i) => {
@@ -129,7 +130,7 @@ function SingleQuestions({
                 <LedgerButton type="button" className="h-10 md:h-9" aria-label={t('粘贴第 {number} 题的回复', { number: i + 1 })} onClick={() => onPaste(i)}>
                   <ClipboardPaste /> {t('粘贴')}
                 </LedgerButton>
-                {wrong && <ErrorNote id="check-error" role="alert" className="w-full">{error.text}</ErrorNote>}
+                {wrong && <ErrorNote id="check-error" role="alert" className="w-full">{translateQuickCheckMessage(locale, error.text)}</ErrorNote>}
               </div>
             </li>
           )
@@ -205,7 +206,7 @@ function SetupFields({
 }
 
 export function QuickCheck({ initialId, modelNames }: { initialId: string; modelNames: string[] }) {
-  const { t, tv } = useI18n()
+  const { t, tv, locale } = useI18n()
   const [id, setId] = useState(initialId)
   const paper = useMemo(() => makePaper(id), [id])
   const modeOptions = (['quick', 'deep', 'lazy'] as const).map((value) => ({
@@ -380,7 +381,7 @@ export function QuickCheck({ initialId, modelNames }: { initialId: string; model
                     autoCapitalize="off"
                     autoCorrect="off"
                   />
-                  {error && <ErrorNote id="check-error" role="alert" className="mt-3">{error.text}</ErrorNote>}
+                  {error && <ErrorNote id="check-error" role="alert" className="mt-3">{translateQuickCheckMessage(locale, error.text)}</ErrorNote>}
                 </>
               )}
               <SetupFields

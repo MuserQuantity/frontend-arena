@@ -115,7 +115,7 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
               </span>
               <span>{t('{count} 份结果', { count: total })}</span>
               {personal && (
-                <StatusPill tone={platformTone(prompt.status)}>{PLATFORM_STATUS_LABEL[prompt.status]}</StatusPill>
+                <StatusPill tone={platformTone(prompt.status)}>{tv(PLATFORM_STATUS_LABEL[prompt.status])}</StatusPill>
               )}
               <span className="inline-flex items-center gap-1 text-text-muted transition-colors group-hover:text-brand">
                 {t('完整提示词')}

@@ -59,11 +59,12 @@ export function formatResultShareMeta(input: ResultShareInput, locale: 'zh' | 'e
   const title = `${modelLabel} · ${promptTitle}`
   const fullTitle = `${title} · ${SITE_NAME}`
 
-  const summary = input.promptSummary.trim()
+  const summary = input.promptHidden ? '' : input.promptSummary.trim()
+  const category = input.promptHidden ? '' : input.promptCategory
   const lead =
     summary && summary !== input.promptTitle.trim()
       ? summary
-      : `${input.promptCategory ? `[${translateValue(locale, input.promptCategory)}] ` : ''}${promptTitle}`
+      : `${category ? `[${translateValue(locale, category)}] ` : ''}${promptTitle}`
 
   const metaParts = [
     locale === 'en' ? `Model: ${modelLabel}` : `模型：${modelLabel}`,

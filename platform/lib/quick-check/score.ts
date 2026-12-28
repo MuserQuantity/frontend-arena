@@ -64,7 +64,7 @@ export function grade(paper: Paper, input: string): Report | Rejection {
   if (json !== text || extra.length) notes.push('已忽略额外内容，格式偏差不扣分。')
   const missing = marks.filter((m) => m.given === undefined).length
   if (missing) notes.push(`${missing} 题未作答，按错误计。`)
-  return { score: marks.filter((m) => m.correct).length, marks, note: notes.join('') }
+  return { score: marks.filter((m) => m.correct).length, marks, note: notes.join(' ') }
 }
 
 /** Every number in a text, with thousands separators removed. */

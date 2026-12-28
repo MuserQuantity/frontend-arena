@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildAgentPrompt } from '@/lib/agent-prompt'
 import { apiMarkdown, promptFields } from '@/lib/api-docs'
 import { formatResultShareMeta } from '@/lib/share'
+import { translateQuickCheckMessage } from '@/lib/i18n/messages'
 
 describe('site language content', () => {
   it('renders the API reference in both languages without translating stored category values', () => {
@@ -61,14 +62,25 @@ describe('site language content', () => {
     expect(meta.description).toContain('Submitted by 平台')
   })
 
+  it('translates quick-check grader feedback without touching question content', () => {
+    expect(translateQuickCheckMessage('en', '请先粘贴模型的回答。')).toBe("Paste the model's answer first.")
+    expect(translateQuickCheckMessage('en', '第 2 题没有找到答案，请粘贴模型的完整回复。')).toBe(
+      "No answer was found for question 2. Paste the model's complete reply.",
+    )
+    expect(translateQuickCheckMessage('en', '回答未标注试卷编号，请核对题目。 已忽略额外内容，格式偏差不扣分。 2 题未作答，按错误计。')).toBe(
+      'The paper ID is missing. Check the questions. Extra content was ignored; formatting differences do not affect the score. 2 unanswered questions were counted as incorrect.',
+    )
+    expect(translateQuickCheckMessage('en', '对下面的字符串依次执行')).toBe('对下面的字符串依次执行')
+  })
+
   it('translates only explicit system placeholder metadata', () => {
     const meta = formatResultShareMeta(
       {
         id: 'result-1',
-        promptTitle: '未公开提示词',
+        promptTitle: 'secret prompt title',
         promptHidden: true,
-        promptSummary: '',
-        promptCategory: '',
+        promptSummary: 'secret prompt summary',
+        promptCategory: '物理与仿真',
         modelName: 'Opus-5.6',
         effort: 'default',
         durationSec: 0,
@@ -83,6 +95,10 @@ describe('site language content', () => {
 
     expect(meta.title).toBe('Opus-5.6 · Private prompt')
     expect(meta.description).not.toContain('Submitted by')
+    expect(meta.description).not.toContain('secret prompt title')
+    expect(meta.description).not.toContain('secret prompt summary')
+    expect(meta.description).not.toContain('Physics & simulation')
+    expect(meta.description).not.toContain('物理与仿真')
   })
 
 })

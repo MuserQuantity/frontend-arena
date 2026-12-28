@@ -13,7 +13,7 @@ const OPTIONS: { locale: Locale; label: string; titleKey: '切换到中文' | '�
   { locale: 'en', label: 'EN', titleKey: '切换到英文' },
 ]
 
-export function LanguageToggle() {
+export function LanguageToggle({ className }: { className?: string }) {
   const router = useRouter()
   const { locale, setLocale, t } = useI18n()
   const [pending, startTransition] = useTransition()
@@ -36,7 +36,7 @@ export function LanguageToggle() {
   }
 
   return (
-    <div role="group" aria-label={t('网站语言')} className="tab-strip h-9 rounded-full p-0.5">
+    <div role="group" aria-label={t('网站语言')} className={cn('tab-strip h-9 rounded-full p-0.5', className)}>
       {OPTIONS.map((option) => (
         <button
           key={option.locale}

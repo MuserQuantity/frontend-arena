@@ -22,8 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-const CATEGORY_SELECT_ITEMS = CATEGORIES.map((value) => ({ value, label: value }))
-
 function CategorySelectField({
   id,
   name,
@@ -37,11 +35,12 @@ function CategorySelectField({
 }) {
   const [selected, setSelected] = useState<Category>(initial)
   const { t, tv } = useI18n()
+  const items = CATEGORIES.map((value) => ({ value, label: tv(value) }))
   return (
     <Field label={t('分类')} htmlFor={id} hint={tv(CATEGORY_META[selected].description)} className={className}>
       <Select
         name={name}
-        items={CATEGORY_SELECT_ITEMS}
+        items={items}
         value={selected}
         onValueChange={(next) => {
           if (next) setSelected(next as Category)

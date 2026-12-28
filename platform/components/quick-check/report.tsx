@@ -1,11 +1,12 @@
 import { Check, ChevronDown, RotateCcw, Shuffle, X } from 'lucide-react'
 import { LedgerButton } from '@/components/form-bits'
 import { Meter } from '@/components/ledger'
-import { LAZY_MODELS, MODES, type Paper } from '@/lib/quick-check/questions'
+import { LAZY_MODELS, LAZY_MODELS_EN, MODES, type Paper } from '@/lib/quick-check/questions'
 import { OUTCOMES, type Attempt, type baseline, type Report } from '@/lib/quick-check/score'
 import { cn } from '@/lib/utils'
 import { SetupLabel } from './history'
 import { useI18n } from '@/components/i18n/provider'
+import { translateQuickCheckMessage } from '@/lib/i18n/messages'
 
 export type TestResult = {
   attempt: Attempt
@@ -37,7 +38,7 @@ export function CheckReport({
   result: TestResult
   onRetry: (same: boolean) => void
 }) {
-  const { t, tv } = useI18n()
+  const { t, tv, locale } = useI18n()
   const { attempt, report } = result
   const lazy = paper.mode === 'lazy'
   const count = paper.questions.length
@@ -84,7 +85,7 @@ export function CheckReport({
           <div className="mt-5 text-[13px] leading-relaxed text-text-muted">
             <p className="mb-1 text-base font-semibold text-text">{verdict}</p>
             <p>{reason}</p>
-            <p className="mt-1.5 text-xs text-text-dim">{t('依据来自 API 实测，仅适用于 {models}，网页版对话未测过。', { models: LAZY_MODELS })}</p>
+            <p className="mt-1.5 text-xs text-text-dim">{t('依据来自 API 实测，仅适用于 {models}，网页版对话未测过。', { models: locale === 'en' ? LAZY_MODELS_EN : LAZY_MODELS })}</p>
           </div>
         )}
         <p className="mt-5 rounded-xl bg-surface p-3.5 text-[13px] leading-relaxed text-text-muted">
@@ -93,7 +94,7 @@ export function CheckReport({
         <div className="my-6 space-y-4">
           {groups.map(({ label, hits, total }) => (
             <div key={label} className="flex items-center gap-4 text-[13px]">
-              <span className={cn('shrink-0', lazy && 'w-26')}>{lazy ? tv(label) : label}</span>
+              <span className={cn('shrink-0', lazy && 'w-26')}>{tv(label)}</span>
               <Meter tone="pending" share={hits / total} />
               <span className="font-mono text-xs text-text-muted">{hits}/{total}</span>
             </div>
@@ -110,7 +111,7 @@ export function CheckReport({
           <h2 className="text-base font-semibold">{t('逐题解析')}</h2>
           <span className="text-xs text-text-dim">{lazy ? t('只给出正确数字才算通过') : t('每题 1 分，答案与类型均须匹配')}</span>
         </div>
-        {report.note && <p className="mb-4 rounded-lg bg-warning/8 px-3 py-2 text-[13px] leading-relaxed text-warning">{report.note}</p>}
+        {report.note && <p className="mb-4 rounded-lg bg-warning/8 px-3 py-2 text-[13px] leading-relaxed text-warning">{translateQuickCheckMessage(locale, report.note)}</p>}
         {paper.questions.map((q, i) => {
           const { correct, given, outcome } = report.marks[i]
           const Icon = correct ? Check : X
@@ -123,13 +124,13 @@ export function CheckReport({
                 </span>
                 <span className="font-mono text-xs text-text-dim">{q.key}</span>
                 <span className="font-medium">{q.title}</span>
-                <span className={cn('ml-auto text-xs text-text-dim', !outcome && 'max-sm:hidden')}>{outcome ? tv(outcome) : q.topic}</span>
+                <span className={cn('ml-auto text-xs text-text-dim', !outcome && 'max-sm:hidden')}>{outcome ? tv(outcome) : tv(q.topic)}</span>
                 <ChevronDown className={cn('size-4 shrink-0 text-text-dim transition-transform group-open:rotate-180', !outcome && 'max-sm:ml-auto')} />
               </summary>
               <div className="pb-5 text-[13px] leading-relaxed text-text-muted sm:pl-8.5">
                 <dl className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-surface px-3.5 py-3">
                   <dt>{t('模型回答')}</dt>
-                  <dd className={cn('font-mono whitespace-pre-wrap wrap-anywhere', !correct && 'text-warning')}>{given ?? t('未作答')}</dd>
+                  <dd className={cn('font-mono whitespace-pre-wrap wrap-anywhere', !correct && 'text-warning')}>{given === undefined ? t('未作答') : tv(given)}</dd>
                   <dt>{t('正确答案')}</dt>
                   <dd className="font-mono wrap-anywhere text-success">{JSON.stringify(q.answer)}</dd>
                 </dl>

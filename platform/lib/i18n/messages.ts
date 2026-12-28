@@ -183,8 +183,8 @@ export const EN_MESSAGES = {
   "新窗口打开原始 HTML": "Open original HTML in a new window",
   "提示词 · {title}": "Prompt · {title}",
   "题目": "prompt",
-  "已复制提示词模板（尚未选择{missing}）": "Prompt template copied (no {missing} selected yet)",
-  "已复制提示词，发送前记得替换 <你的 API Key>": "Prompt copied. Replace <你的 API Key> before sending it.",
+  "已复制提示词模板（尚未选择{missing}）": "Prompt template copied ({missing} not selected yet)",
+  "已复制提示词，发送前记得替换 <你的 API Key>": "Prompt copied. Replace <your API key> before sending it.",
   "已复制提示词，可直接粘贴给 AI 工具运行": "Prompt copied. You can paste it directly into an AI tool.",
   "未能生成密钥，请刷新后重试": "Could not generate the key. Refresh and try again.",
   "已生成并自动填入 API Key（默认已隐藏）": "API key generated and filled in automatically (hidden by default)",
@@ -208,23 +208,23 @@ export const EN_MESSAGES = {
   "Provider（选填）": "Provider (optional)",
   "API Key（选填）": "API Key (optional)",
   "已自动带入你的 API Key": "Your API key was filled in automatically",
-  "，默认隐藏，复制时写入完整密钥）。可随时前往": ", hidden by default; copying uses the full key). You can go to ",
+  "，默认隐藏，复制时写入完整密钥）。可随时前往": "; hidden by default; copying uses the full key). You can go to ",
   "个人空间轮换或撤销": "your workspace to rotate or revoke it",
   "已改为手动输入或留空占位。": "The field now uses manual input or an empty placeholder.",
   "重新填入我的密钥": "Fill in my key again",
   "正在读取你的 API Key…": "Reading your API key…",
   "旧密钥": "The old key",
   "生成时未保存密文，可手动粘贴，或前往": "was created before encrypted storage, so paste it manually or go to",
-  "个人空间轮换一次": "your workspace and rotate it once",
-  "后即可随时复制并自动带入。": "; afterwards you can copy it and fill it in automatically at any time.",
+  "个人空间轮换一次": "your workspace and rotate it once.",
+  "后即可随时复制并自动带入。": "Afterwards, you can copy it and fill it in automatically at any time.",
   "还没有 API Key？": "No API key yet?",
   "生成中…": "Generating…",
   "一键生成并填入": "Generate and fill in",
-  "，或前往": "or go to",
+  "，或前往": " or go to",
   "个人空间管理": "your workspace",
-  "（留空则保留占位符）。": "(leave it empty to keep the placeholder).",
+  "（留空则保留占位符）。": " (leave it empty to keep the placeholder).",
   "登录后": "Sign in",
-  "可自动带入自己的 API Key 并随时复制；也可以留空或手动粘贴（仅本地内存拼接）。": "to fill in your own API key automatically and copy it at any time; you can also leave it empty or paste one manually (assembled only in local memory).",
+  "可自动带入自己的 API Key 并随时复制；也可以留空或手动粘贴（仅本地内存拼接）。": " to fill in your own API key automatically and copy it at any time; you can also leave it empty or paste one manually (assembled only in local memory).",
   "粘贴 fa_••••••••{suffix}（可留空）": "Paste fa_••••••••{suffix} (optional)",
   "粘贴你的 fa_... 密钥（可留空）": "Paste your fa_... key (optional)",
   "复制 API Key": "Copy API key",
@@ -473,7 +473,7 @@ export const EN_MESSAGES = {
   "约 30–90 秒": "about 30–90 sec",
   "约 1–3 分钟": "about 1–3 min",
   "约 2–4 分钟": "about 2–4 min",
-  "未填写模型": "Model not filled in",
+  "未填写模型": "No model specified",
   "测试记录": "Test history",
   "本地存储不可用，本次记录仅在当前页面保留。": "Local storage is unavailable; these records only remain on the current page.",
   "当前浏览器保留最近 {limit} 次成绩和配置，不保存回答原文。": "This browser keeps the latest {limit} scores and configurations; answer text is not saved.",
@@ -504,12 +504,25 @@ export const EN_MESSAGES = {
   "同卷复测": "Retest same paper",
   "换一组复测": "Retest with a new set",
   "逐题解析": "Question-by-question analysis",
+  "指令遵循": "Instruction following",
+  "状态追踪": "State tracking",
+  "代码理解": "Code comprehension",
+  "空间布局": "Spatial layout",
+  "逻辑推理": "Logical reasoning",
   "只给出正确数字才算通过": "A question passes only when it gives the correct bare number",
   "每题 1 分，答案与类型均须匹配": "One point per question; both answer and type must match",
   "正确": "Correct",
   "错误": "Incorrect",
   "未作答": "No answer",
   "正确答案": "Correct answer",
+  "类型不符": "Type mismatch",
+  "请先粘贴模型的回答。": "Paste the model's answer first.",
+  "回答过长，请只粘贴包含答案的 JSON 对象。": "The answer is too long. Paste only the JSON object containing the answers.",
+  "没有识别到有效的 JSON 对象。请检查双引号、逗号和首尾的大括号是否完整。": "No valid JSON object was recognized. Check the quotes, commas, and opening and closing braces.",
+  "没有找到答案。请确认模型使用了 \"Q1\"、\"Q2\" 等大写题号。": "No answers were found. Make sure the model used uppercase question labels such as \"Q1\" and \"Q2\".",
+  "回答中有本卷以外的题号，请确认测试模式和试卷编号。": "The answer includes question labels outside this paper. Check the test mode and paper ID.",
+  "回答未标注试卷编号，请核对题目。": "The paper ID is missing. Check the questions.",
+  "已忽略额外内容，格式偏差不扣分。": "Extra content was ignored; formatting differences do not affect the score.",
   "只给出正确数字": "Correct bare number",
   "写出了计算过程": "Working written out",
   "数字错误": "Wrong number",
@@ -690,7 +703,7 @@ export const EN_MESSAGES = {
   "POST /results 请求": "POST /results request",
   "在 cURL 命令中，附图时追加 -F 'thumbnail=@preview.webp'。直接传源码时，用 --form-string 'html=<main>Hello</main>' 替换文件参数。": "In the cURL command, append -F 'thumbnail=@preview.webp' when attaching an image. To pass source directly, replace the file parameter with --form-string 'html=<main>Hello</main>'.",
   "创建成功后，直接打开 previewUrl 返回的完整网址，无需额外参数，也不要用数字 id 拼接。": "After creation succeeds, open the complete URL returned in previewUrl directly. No extra parameter is needed, and do not construct it from the numeric id. ",
-  "status 为 none 表示已保存到": "status none means it was saved to ",
+  "status 为 none 表示已保存到": "A status of none means it was saved to ",
   "；pending 表示已送审，尚未公开。可在": "; pending means it was submitted for review and is not public yet. Track progress in ",
   "查看进度。": ".",
   "每次成功提交都会新增一份结果。遇到超时，先查看个人空间再重试，以免重复提交。": "Every successful submission creates a new result. On a timeout, check the workspace before retrying to avoid duplicate submissions.",
@@ -823,4 +836,37 @@ export function translateUserMessage(locale: Locale, message: string) {
   const dailyLimit = message.match(/^24 小时内最多提交 (\d+) 次审核，请稍后再试$/)
   if (dailyLimit) return `You can submit at most ${dailyLimit[1]} reviews in 24 hours. Please try again later.`
   return translateValue(locale, message)
+}
+
+const QUICK_CHECK_PHRASES = [
+  '请先粘贴模型的回答。',
+  '回答过长，请只粘贴包含答案的 JSON 对象。',
+  '没有识别到有效的 JSON 对象。请检查双引号、逗号和首尾的大括号是否完整。',
+  '没有找到答案。请确认模型使用了 "Q1"、"Q2" 等大写题号。',
+  '回答中有本卷以外的题号，请确认测试模式和试卷编号。',
+  '回答未标注试卷编号，请核对题目。',
+  '已忽略额外内容，格式偏差不扣分。',
+] satisfies MessageKey[]
+
+/** Translate fixed and simple dynamic grader feedback without changing the stored Chinese question content. */
+export function translateQuickCheckMessage(locale: Locale, message: string) {
+  if (locale !== 'en') return message
+  let text = message
+  for (const phrase of QUICK_CHECK_PHRASES) text = text.replaceAll(phrase, EN_MESSAGES[phrase])
+  text = text
+    .replace(/试卷编号不匹配。请粘贴 ([^ ]+) 的回答，或打开原试卷链接。/g, (_match, id) =>
+      `Paper ID mismatch. Paste the answer for ${id} or open the original paper link.`,
+    )
+    .replace(/(\d+) 题未作答，按错误计。/g, (_match, count) =>
+      Number(count) === 1
+        ? '1 unanswered question was counted as incorrect.'
+        : `${count} unanswered questions were counted as incorrect.`,
+    )
+    .replace(/第 (\d+) 题没有找到答案，请粘贴模型的完整回复。/g, (_match, question) =>
+      `No answer was found for question ${question}. Paste the model's complete reply.`,
+    )
+    .replace(/第 (\d+) 题的回复像是第 (\d+) 题的，请检查是否粘贴错了。/g, (_match, question, source) =>
+      `The reply for question ${question} looks like the reply for question ${source}. Check whether the wrong text was pasted.`,
+    )
+  return text
 }

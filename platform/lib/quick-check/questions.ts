@@ -441,6 +441,7 @@ function work(start: number, ...steps: ['+' | '-' | '×', number][]) {
 
 /** The models whose lower efforts were seen to skip thinking on the single questions. */
 export const LAZY_MODELS = 'Claude Opus 5.6、Sonnet 5.6 和 Sonnet 5.5'
+export const LAZY_MODELS_EN = 'Claude Opus 5.6, Sonnet 5.6, and Sonnet 5.5'
 
 // One question per conversation. They look trivial, so a model on lower effort often skips thinking. It then gets the
 // number wrong, or works it out in the reply although only the number was asked for. The wording is calibrated: asking

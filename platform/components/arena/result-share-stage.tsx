@@ -17,6 +17,7 @@ import { RenderFrame } from './render-frame'
 import { ShareButton } from './share-button'
 import { usePreview } from './use-preview'
 import { useI18n } from '@/components/i18n/provider'
+import { LanguageToggle } from '@/components/language-toggle'
 
 export function ResultShareStage({
   result,
@@ -117,6 +118,7 @@ export function ResultShareStage({
           >
             <ArrowUpRight className="size-4!" />
           </a>
+          <LanguageToggle className="h-8 [&_button]:h-7 [&_button]:px-1.5" />
         </div>
       </header>
 
