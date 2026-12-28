@@ -47,7 +47,7 @@ function Blocks({ blocks }: { blocks: LegalBlock[] }) {
 
 function LanguageHalf({ id, label, intro, sections }: { id: string; label: string; intro: string; sections: LegalSectionText[] }) {
   return (
-    <section id={id} className="scroll-mt-[calc(var(--topbar-h)+20px)]">
+    <section id={id} lang={id === 'zh' ? 'zh-CN' : 'en'} className="scroll-mt-[calc(var(--topbar-h)+20px)]">
       <h2 className="border-b border-border pb-3 text-[13px] font-medium tracking-[0.08em] text-text-dim uppercase">
         {label}
       </h2>
