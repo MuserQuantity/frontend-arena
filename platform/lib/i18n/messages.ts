@@ -513,6 +513,10 @@ export const EN_MESSAGES = {
   "只给出正确数字": "Correct bare number",
   "写出了计算过程": "Working written out",
   "数字错误": "Wrong number",
+  "用一组动态题目快速测试模型的指令遵循、状态追踪、代码理解、空间布局和逻辑推理能力，也能检测 Claude 模型是否跳过思考。免登录，本地判分，支持同卷复测和历史对比。": "Quickly test instruction following, state tracking, code comprehension, spatial layout and logical reasoning with a dynamic question set, or detect whether Claude models skip thinking. No sign-in, local scoring, same-paper retests and history comparison.",
+  "使用 {site} 的条款：账户、提交内容的授权与审核、使用规范、生成结果免责声明与责任限制。": "Terms for using {site}: accounts, licensing and review of submissions, usage rules, generated-result disclaimers and limitation of liability.",
+  "{site} 如何收集、存储和共享你的信息：邮箱登录、可选 Google 登录、提交内容与审核所涉及的第三方服务。": "How {site} collects, stores and shares your information: email sign-in, optional Google sign-in, submitted content and the third-party services involved in review.",
+  "结果不存在": "Result not found",
 } as const
 
 export type MessageKey = keyof typeof EN_MESSAGES

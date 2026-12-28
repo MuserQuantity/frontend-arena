@@ -53,7 +53,7 @@ function clip(text: string, max: number) {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }
 
-export function formatResultShareMeta(input: ResultShareInput): ResultShareMeta {
+export function formatResultShareMeta(input: ResultShareInput, locale: 'zh' | 'en' = 'zh'): ResultShareMeta {
   const effort = effortBadge(input.effort)
   const modelLabel = effort ? `${input.modelName} (${effort})` : input.modelName
   const title = `${modelLabel} · ${input.promptTitle}`
@@ -66,11 +66,15 @@ export function formatResultShareMeta(input: ResultShareInput): ResultShareMeta 
       : `${input.promptCategory ? `[${input.promptCategory}] ` : ''}${input.promptTitle}`
 
   const metaParts = [
-    `模型：${modelLabel}`,
-    input.durationSec > 0 ? `用时 ${formatDuration(input.durationSec)}` : '',
+    locale === 'en' ? `Model: ${modelLabel}` : `模型：${modelLabel}`,
+    input.durationSec > 0 ? (locale === 'en' ? `Run time ${formatDuration(input.durationSec)}` : `用时 ${formatDuration(input.durationSec)}`) : '',
     input.agent.trim(),
     input.provider.trim(),
-    input.authorName && input.authorName !== '平台' ? `提交：${input.authorName}` : '',
+    input.authorName && input.authorName !== '平台'
+      ? locale === 'en'
+        ? `Submitted by ${input.authorName}`
+        : `提交：${input.authorName}`
+      : '',
   ].filter(Boolean)
 
   const description = clip(`${lead}｜${metaParts.join(' · ')}`, 180)
