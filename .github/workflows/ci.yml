@@ -41,6 +41,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # next.config.mjs sets ignoreBuildErrors, so the build alone does not type-check.
       - run: pnpm exec tsc --noEmit
+      - run: pnpm test
       - run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: 1
