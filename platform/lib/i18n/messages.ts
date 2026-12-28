@@ -781,6 +781,7 @@ export const EN_MESSAGES = {
   "未公开提示词": "Private prompt",
   "（已删除）": "(deleted)",
   "（提示词已删除）": "(prompt deleted)",
+  "访问过于频繁，请稍后再试。": "Too many requests. Please try again later.",
 } as const
 
 export type MessageKey = keyof typeof EN_MESSAGES

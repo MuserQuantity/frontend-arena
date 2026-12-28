@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SITE_URL}/privacy`,
       title,
       description,
-      images: [DEFAULT_OG_IMAGE],
+      images: [{ ...DEFAULT_OG_IMAGE, alt: title }],
     },
   }
 }

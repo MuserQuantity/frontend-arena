@@ -1,5 +1,6 @@
 import { isIP } from 'node:net'
 import { NextResponse, type NextRequest } from 'next/server'
+import { LOCALE_COOKIE, translateValue } from '@/lib/i18n/messages'
 
 // One Railway replica. A fast scroll can fetch many WebPs, but shouldn't spend
 // the budget for opening a preview, reading a prompt or calling the keyed API.
@@ -41,7 +42,8 @@ export function proxy(request: NextRequest) {
   const wait = next - burst * refillMs - now
   if (wait > 0) {
     const headers = { 'Retry-After': String(Math.ceil(wait / 1000)), 'Cache-Control': 'private, no-store' }
-    const error = '访问过于频繁，请稍后再试。'
+    const locale = request.cookies.get(LOCALE_COOKIE)?.value === 'en' ? 'en' : 'zh'
+    const error = translateValue(locale, '访问过于频繁，请稍后再试。')
     return group === 'catalog'
       ? Response.json({ error }, { status: 429, headers })
       : new Response(error, { status: 429, headers })

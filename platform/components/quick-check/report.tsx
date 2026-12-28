@@ -28,23 +28,6 @@ function Score({ score, count, label }: { score: number; count: number; label: s
   )
 }
 
-/** What a lazy-mode score says about effort. The README has the calibration behind these ranges. */
-function effortVerdict(missed: number) {
-  if (!missed) return ['没有发现跳过思考', '实测中 high 及以上几乎都是满分，low 和 medium 从未满分。']
-  if (missed === 1) return ['还不能确定', '有 1 题像是没思考就作答。各种强度都偶尔会这样，建议换一组再测。']
-  return ['思考强度像是低于 high', `有 ${missed} 题像是没思考就作答：数字算错，或者不顾要求把计算写进了回复。实测中 low 和 medium 经常这样，high 最多只有 1 题。如果你用的就是 low、medium 或默认强度，这是正常结果。`]
-}
-
-function comparisonText({ attempt, comparison }: TestResult) {
-  if (!attempt.model) return '填写模型名称后，即可与相同模式和配置的历史成绩对比。'
-  if (!comparison) return '这是该配置的首次记录。下次选择相同模式和配置即可对比成绩。'
-  const { count, mean } = comparison
-  const previous = count === 1 ? `上次同配置得分为 ${mean}` : `同配置前 ${count} 次平均 ${Number(mean.toFixed(1))}`
-  const delta = attempt.score - mean
-  const change = delta === 0 ? '持平' : `${delta > 0 ? '高' : '低'} ${Number(Math.abs(delta).toFixed(1))} 分`
-  return `${previous} 分，本次${change}。`
-}
-
 export function CheckReport({
   paper,
   result,

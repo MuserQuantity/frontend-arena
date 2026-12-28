@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SITE_URL}/api`,
       title,
       description,
-      images: [DEFAULT_OG_IMAGE],
+      images: [{ ...DEFAULT_OG_IMAGE, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',

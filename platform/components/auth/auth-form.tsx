@@ -13,6 +13,7 @@ import { useI18n } from '@/components/i18n/provider'
 const RESEND_SECONDS = 60
 const CODE_LENGTH = 6
 
+type AuthErrorKey = 'google' | 'challenge' | 'rateLimited' | 'otp' | 'send'
 
 /** One real input under six drawn boxes, so paste, autofill and backspace stay native. */
 function CodeInput({ id, name }: { id: string; name: string }) {
@@ -89,8 +90,7 @@ export function AuthForm({
   const router = useRouter()
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
-  const challengeFailed = t('人机验证未完成，请检查网络或关闭广告拦截后重试。')
-  const [error, setError] = useState(googleError ? t('Google 登录未完成，请重试。') : '')
+  const [error, setError] = useState<AuthErrorKey | null>(googleError ? 'google' : null)
   const [resendAt, setResendAt] = useState(0)
   // A new key empties the code boxes and focuses the first one.
   const [codeKey, setCodeKey] = useState(0)
@@ -102,10 +102,18 @@ export function AuthForm({
   // Turnstile stays invisible unless it wants the visitor to act.
   const [challenging, setChallenging] = useState(false)
 
-  function failure(status: number | undefined, verifying: boolean) {
-    if (status === 429) return t('请求过于频繁，请稍后再试。')
-    if (status === 403 && !verifying) return challengeFailed
-    if (verifying) return t('验证码错误或已过期。连续错误 3 次后需重新获取。')
+  function failure(status: number | undefined, verifying: boolean): AuthErrorKey {
+    if (status === 429) return 'rateLimited'
+    if (status === 403 && !verifying) return 'challenge'
+    if (verifying) return 'otp'
+    return 'send'
+  }
+
+  function errorText(key: AuthErrorKey) {
+    if (key === 'google') return t('Google 登录未完成，请重试。')
+    if (key === 'challenge') return t('人机验证未完成，请检查网络或关闭广告拦截后重试。')
+    if (key === 'rateLimited') return t('请求过于频繁，请稍后再试。')
+    if (key === 'otp') return t('验证码错误或已过期。连续错误 3 次后需重新获取。')
     return t('验证码发送失败，请检查邮箱地址后重试。')
   }
 
@@ -121,14 +129,14 @@ export function AuthForm({
   }, [wait])
 
   function sendCode(address: string) {
-    setError('')
+    setError(null)
     startTransition(async () => {
       const headers: Record<string, string> = {}
       if (siteKey && challengeRef.current) {
         try {
           headers['x-captcha-response'] = await getTurnstileToken(challengeRef.current, siteKey, () => setChallenging(true))
         } catch {
-          setError(challengeFailed)
+          setError('challenge')
           return
         } finally {
           setChallenging(false)
@@ -195,7 +203,7 @@ export function AuthForm({
           onSubmit={(e) => {
             e.preventDefault()
             const otp = String(new FormData(e.currentTarget).get('otp') ?? '').trim()
-            setError('')
+            setError(null)
             startTransition(async () => {
               const res = await signIn.emailOtp({ email, otp })
               if (res.error) {
@@ -246,7 +254,7 @@ export function AuthForm({
             disabled={pending}
             className="h-11 gap-2.5 text-[14px]"
             onClick={() => {
-              setError('')
+              setError(null)
               startTransition(async () => {
                 const res = await signIn.social({
                   provider: 'google',
@@ -265,7 +273,7 @@ export function AuthForm({
 
       {error && (
         <ErrorNote role="alert" key={error}>
-          {error}
+          {errorText(error)}
         </ErrorNote>
       )}
     </div>
