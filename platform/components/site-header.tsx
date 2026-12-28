@@ -32,7 +32,11 @@ export async function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {viewer ? <UserMenu name={viewer.name} email={viewer.email} isAdmin={viewer.role === 'admin'} /> : <SignInLink />}
+          {viewer ? (
+            <UserMenu name={viewer.name} email={viewer.email} image={viewer.image} isAdmin={viewer.role === 'admin'} />
+          ) : (
+            <SignInLink />
+          )}
         </div>
       </div>
       <NavLinks items={nav} className="container no-scrollbar h-11 overflow-x-auto pb-2 sm:hidden max-sm:px-3" />
