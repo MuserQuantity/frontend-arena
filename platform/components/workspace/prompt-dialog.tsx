@@ -13,12 +13,19 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { CheckboxRow, DialogActions, Field, LedgerButton, Segmented } from '@/components/form-bits'
 import { CategorySelect } from '@/components/category-select'
+import { useI18n } from '@/components/i18n/provider'
+
+function LoadingPreview() {
+  const { t } = useI18n()
+  return <p className="text-text-dim">{t('正在加载预览…')}</p>
+}
 
 const PromptMarkdown = dynamic(() => import('./prompt-markdown'), {
-  loading: () => <p className="text-text-dim">正在加载预览…</p>,
+  loading: LoadingPreview,
 })
 
 function PromptEditor({ initialBody = '' }: { initialBody?: string }) {
+  const { t } = useI18n()
   const [body, setBody] = useState(() => initialBody.replace(/\r\n?/g, '\n'))
   const [view, setView] = useState<'edit' | 'preview'>('edit')
   const preview = view === 'preview'
@@ -27,14 +34,14 @@ function PromptEditor({ initialBody = '' }: { initialBody?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor="p-body" className="text-[13px] font-medium text-text">提示词正文</label>
+        <label htmlFor="p-body" className="text-[13px] font-medium text-text">{t('提示词正文')}</label>
         <Segmented
-          label="正文显示方式"
+          label={t('正文显示方式')}
           value={view}
           onChange={setView}
           options={[
-            { value: 'edit', label: '编辑', icon: Pencil },
-            { value: 'preview', label: '预览', icon: Eye },
+            { value: 'edit', label: t('编辑'), icon: Pencil },
+            { value: 'preview', label: t('预览'), icon: Eye },
           ]}
         />
       </div>
@@ -48,19 +55,19 @@ function PromptEditor({ initialBody = '' }: { initialBody?: string }) {
         value={body}
         onChange={(e) => setBody(e.target.value)}
         className={cn(size, 'field-sizing-fixed resize-y font-mono leading-relaxed md:text-[13px]', preview && 'hidden')}
-        placeholder={'## 任务\n设计一个可拖动时间轴的海边日落场景。\n\n## 要求\n- 天色和太阳位置随时间同步变化。\n- 只输出一个离线可运行的 HTML 文件。'}
+        placeholder={t('## 任务\n设计一个可拖动时间轴的海边日落场景。\n\n## 要求\n- 天色和太阳位置随时间同步变化。\n- 只输出一个离线可运行的 HTML 文件。')}
       />
       {preview && (
         <div
           role="region"
-          aria-label="Markdown 预览"
+          aria-label={t('Markdown 预览')}
           tabIndex={0}
           className={cn('control scroll-slim overflow-auto py-3', size)}
         >
           {body.trim() ? (
             <PromptMarkdown>{body}</PromptMarkdown>
           ) : (
-            <p className="grid h-full place-items-center text-[13px] text-text-dim">在「编辑」中输入正文后即可预览</p>
+            <p className="grid h-full place-items-center text-[13px] text-text-dim">{t('在「编辑」中输入正文后即可预览')}</p>
           )}
         </div>
       )}
@@ -68,12 +75,12 @@ function PromptEditor({ initialBody = '' }: { initialBody?: string }) {
         <span className="tnum float-right ml-2 font-mono">{body.length.toLocaleString('en-US')} / 20,000</span>
         <details className="group">
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded text-text-muted hover:text-brand [&::-webkit-details-marker]:hidden">
-            <BookOpen className="size-3.5" /> Markdown 与提交说明
+            <BookOpen className="size-3.5" /> {t('Markdown 与提交说明')}
             <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
           </summary>
           <ul className="mt-2 list-disc space-y-1.5 pl-4 text-text-muted marker:text-brand">
-            <li>正文至少 10 个字符。可用 <code>## 标题</code>、<code>- 列表</code> 和 <code>**重点**</code> 排版，保存时保留原文。</li>
-            <li>网页在离线沙箱中运行。请勿依赖 CDN、外部接口或密钥，也不要要求另交源码目录、截图或报告。</li>
+            <li>{t('正文至少 10 个字符。可用 ## 标题、- 列表 和 **重点** 排版，保存时保留原文。')}</li>
+            <li>{t('网页在离线沙箱中运行。请勿依赖 CDN、外部接口或密钥，也不要要求另交源码目录、截图或报告。')}</li>
           </ul>
         </details>
       </div>
@@ -99,6 +106,7 @@ export function PromptDialog({
   /** "platform" = admin publishing directly, no review checkbox */
   mode?: 'personal' | 'platform'
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -109,12 +117,12 @@ export function PromptDialog({
       {isEdit ? (
         <LedgerButton variant="ghost" onClick={() => setOpen(true)}>
           <Pencil />
-          编辑
+          {t('编辑')}
         </LedgerButton>
       ) : (
         <LedgerButton variant="solid" onClick={() => setOpen(true)}>
           <Plus />
-          {mode === 'platform' ? '发布平台提示词' : '新建提示词'}
+          {mode === 'platform' ? t('发布平台提示词') : t('新建提示词')}
         </LedgerButton>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -126,7 +134,7 @@ export function PromptDialog({
               startTransition(async () => {
                 const res = await action(fd)
                 if (res.ok) {
-                  toast.success(res.message ?? '已保存')
+                  toast.success(res.message ?? t('已保存'))
                   setOpen(false)
                   router.refresh()
                 } else toast.error(res.error)
@@ -134,19 +142,19 @@ export function PromptDialog({
             }}
           >
             <DialogHeader icon={SquarePen}>
-              <DialogTitle>{isEdit ? '编辑提示词' : mode === 'platform' ? '发布平台提示词' : '新建提示词'}</DialogTitle>
+              <DialogTitle>{isEdit ? t('编辑提示词') : mode === 'platform' ? t('发布平台提示词') : t('新建提示词')}</DialogTitle>
               <DialogDescription>
-                请让模型只交付一个可离线运行的 HTML 文件（不超过 {MAX_HTML_BYTES / 1024 / 1024} MB），所有资源内嵌。
+                {t('请让模型只交付一个可离线运行的 HTML 文件（不超过 {size} MB），所有资源内嵌。', { size: MAX_HTML_BYTES / 1024 / 1024 })}
               </DialogDescription>
             </DialogHeader>
             <DialogBody className="gap-3 py-4 sm:gap-4 sm:py-6">
               {initial && <input type="hidden" name="id" value={initial.id} />}
               <div className="grid gap-3 sm:grid-cols-2 sm:gap-5">
-                <Field label="标题" htmlFor="p-title">
-                  <Input id="p-title" name="title" required maxLength={80} defaultValue={initial?.title} placeholder="例如：海边日落" />
+                <Field label={t('标题')} htmlFor="p-title">
+                  <Input id="p-title" name="title" required maxLength={80} defaultValue={initial?.title} placeholder={t('例如：海边日落')} />
                 </Field>
-                <Field label="一句话简介（选填）" htmlFor="p-summary">
-                  <Input id="p-summary" name="summary" maxLength={200} defaultValue={initial?.summary} placeholder="简述场景或核心交互" />
+                <Field label={t('一句话简介（选填）')} htmlFor="p-summary">
+                  <Input id="p-summary" name="summary" maxLength={200} defaultValue={initial?.summary} placeholder={t('简述场景或核心交互')} />
                 </Field>
               </div>
               <CategorySelect id="p-category" defaultValue={initial?.category} />
@@ -154,15 +162,15 @@ export function PromptDialog({
               {mode === 'personal' && (
                 <CheckboxRow
                   name="submitToPlatform"
-                  label="保存后申请加入平台"
-                  description="不勾选则仅自己可见。申请上架需至少 40 个字符，审核中及上架后不可编辑。"
+                  label={t('保存后申请加入平台')}
+                  description={t('不勾选则仅自己可见。申请上架需至少 40 个字符，审核中及上架后不可编辑。')}
                 />
               )}
             </DialogBody>
             <DialogActions
               pending={pending}
-              label={mode === 'platform' ? '发布' : '保存'}
-              pendingLabel="保存中…"
+              label={mode === 'platform' ? t('发布') : t('保存')}
+              pendingLabel={t('保存中…')}
               onCancel={() => setOpen(false)}
             />
           </form>

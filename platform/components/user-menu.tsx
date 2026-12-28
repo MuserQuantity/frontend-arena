@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronDown, KeyRound, LogOut, ShieldCheck, User } from 'lucide-react'
 import { signOut } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/components/i18n/provider'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,12 +65,13 @@ export function UserMenu({
   isAdmin: boolean
 }) {
   const router = useRouter()
+  const { t } = useI18n()
   const initial = name.trim().charAt(0).toUpperCase() || '?'
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="账户菜单"
+        aria-label={t('账户菜单')}
         className="group inline-flex h-9 items-center gap-2 rounded-full border border-border bg-panel/60 pr-2.5 pl-1 text-text-muted transition-colors duration-200 hover:border-border-strong hover:text-text data-popup-open:border-border-strong data-popup-open:text-text"
       >
         <Avatar initial={initial} image={image} className="size-7 text-[12px]" />
@@ -89,7 +91,7 @@ export function UserMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => router.push('/me')}>
           <User />
-          个人空间
+          {t('个人空间')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push('/me?tab=api')}>
           <KeyRound />
@@ -98,7 +100,7 @@ export function UserMenu({
         {isAdmin && (
           <DropdownMenuItem onClick={() => router.push('/admin')}>
             <ShieldCheck />
-            管理后台
+            {t('管理后台')}
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
@@ -110,7 +112,7 @@ export function UserMenu({
           }}
         >
           <LogOut />
-          退出登录
+          {t('退出登录')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

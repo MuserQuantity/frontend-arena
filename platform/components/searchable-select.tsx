@@ -5,6 +5,7 @@ import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Combobox } from '@base-ui/react/combobox'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/components/i18n/provider'
 
 export type SearchOption = {
   value: string
@@ -34,7 +35,7 @@ export function SearchableSelect<T extends SearchOption>({
   value,
   onValueChange,
   placeholder,
-  emptyText = '没有匹配的选项',
+  emptyText,
   icon,
   renderItem,
   renderPreview,
@@ -57,6 +58,7 @@ export function SearchableSelect<T extends SearchOption>({
   clearable?: boolean
 }) {
   const [highlighted, setHighlighted] = useState<T>()
+  const { t } = useI18n()
   const visible = groups.filter((g) => g.items.length)
   return (
     <Combobox.Root<T>
@@ -81,15 +83,15 @@ export function SearchableSelect<T extends SearchOption>({
         />
         {clearable && (
           <Combobox.Clear
-            aria-label="清空选择"
-            title="清空"
+            aria-label={t('清空选择')}
+            title={t('清空')}
             className="absolute right-8 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
           >
             <X className="size-3.5" />
           </Combobox.Clear>
         )}
         <Combobox.Trigger
-          aria-label="展开选项"
+          aria-label={t('展开选项')}
           className="group/trigger absolute right-1 grid size-8 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
         >
           <ChevronDown className="size-4 transition-transform duration-300 ease-glide group-data-[popup-open]/trigger:rotate-180" />
@@ -100,7 +102,7 @@ export function SearchableSelect<T extends SearchOption>({
         <Combobox.Positioner sideOffset={6} align="start" className="group/picker z-50">
           <Combobox.Popup className="popup max-h-[min(20rem,var(--available-height))] w-(--anchor-width) max-w-(--available-width) overscroll-contain">
             <Combobox.Empty className="px-3 py-6 text-center text-[12.5px] text-text-dim empty:hidden">
-              {emptyText}
+              {emptyText ?? t('没有匹配的选项')}
             </Combobox.Empty>
             <Combobox.List>
               {(group: SearchGroup<T>) => (

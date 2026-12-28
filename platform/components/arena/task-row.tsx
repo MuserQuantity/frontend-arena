@@ -8,6 +8,7 @@ import { pad2 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { viewTransition } from '@/lib/view-transition'
 import { AgentPromptTrigger } from '@/components/agent-prompt'
+import { useI18n } from '@/components/i18n/provider'
 import { CopyButton } from '@/components/copy-button'
 import { StatusPill, platformTone } from '@/components/ledger'
 import { LedgerButton } from '@/components/form-bits'
@@ -67,6 +68,7 @@ type Props = {
 }
 
 export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: Props) {
+  const { t, tv } = useI18n()
   const [open, setOpen] = useState(false)
   const { preview, open: openPreview, change, close } = usePreview(prompt, !personal, morph)
   // `turned` is the direction of the last page turn, or 0 before the first one.
@@ -109,14 +111,14 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
             </span>
             <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-text-dim">
               <span className="inline-flex h-[22px] items-center rounded-full bg-surface-strong px-2.5 text-[11.5px] font-medium text-text-muted">
-                {prompt.category}
+                {tv(prompt.category)}
               </span>
-              <span>{total} 份结果</span>
+              <span>{t('{count} 份结果', { count: total })}</span>
               {personal && (
                 <StatusPill tone={platformTone(prompt.status)}>{PLATFORM_STATUS_LABEL[prompt.status]}</StatusPill>
               )}
               <span className="inline-flex items-center gap-1 text-text-muted transition-colors group-hover:text-brand">
-                完整提示词
+                {t('完整提示词')}
                 <ChevronDown
                   className={cn('size-3.5 transition-transform duration-300 ease-glide', open && 'rotate-180')}
                 />
@@ -126,10 +128,10 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
         </button>
         <div className="flex flex-wrap items-center gap-2 empty:hidden max-md:pl-8">
           {pages > 1 && (
-            <nav aria-label={`${prompt.title} 结果翻页`} className="flex items-center gap-1">
+            <nav aria-label={t('{title} 结果翻页', { title: prompt.title })} className="flex items-center gap-1">
               <LedgerButton
                 variant="ghost"
-                aria-label="上一页"
+                aria-label={t('上一页')}
                 className="size-8 rounded-full px-0"
                 disabled={!!awaiting || !current}
                 onClick={() => setPage({ page: current - 1, turned: -1 })}
@@ -141,7 +143,7 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
               </span>
               <LedgerButton
                 variant="ghost"
-                aria-label="下一页"
+                aria-label={t('下一页')}
                 className="size-8 rounded-full px-0"
                 disabled={!!awaiting || current + 1 === pages}
                 onClick={() => setPage({ page: current + 1, turned: 1 })}
@@ -150,10 +152,10 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
               </LedgerButton>
             </nav>
           )}
-          <AgentPromptTrigger promptId={prompt.id} variant="ghost" label="让 AI 跑" />
+          <AgentPromptTrigger promptId={prompt.id} variant="ghost" label={t('让 AI 跑')} />
           {total > 1 && (
             <LedgerButton disabled={!!awaiting} onClick={() => openPreview({ id: visible[0].id, compare: true })}>
-              <Columns2 /> 对比
+              <Columns2 /> {t('对比')}
             </LedgerButton>
           )}
         </div>
@@ -181,13 +183,13 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
                 {(body) => (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
                     <span className="text-[12px] text-text-dim">
-                      提供者 · {prompt.ownerName}
+                      {t('提供者 · {name}', { name: prompt.ownerName })}
                       <span className="mx-2 text-border-strong">·</span>
                       <code className="font-mono text-[11.5px] break-all">promptId: {prompt.id}</code>
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <CopyButton variant="ghost" text={body}>复制正文</CopyButton>
-                      <AgentPromptTrigger promptId={prompt.id} variant="outline" label="复制 Agent 提示词" />
+                      <CopyButton variant="ghost" text={body}>{t('复制正文')}</CopyButton>
+                      <AgentPromptTrigger promptId={prompt.id} variant="outline" label={t('复制 Agent 提示词')} />
                     </div>
                   </div>
                 )}
@@ -197,10 +199,10 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
         </div>
       </div>
 
-      {!total && <p className="mt-5 pl-8 text-[13px] text-text-dim">暂无提交结果</p>}
+      {!total && <p className="mt-5 pl-8 text-[13px] text-text-dim">{t('暂无提交结果')}</p>}
       {awaiting && retry && (
         <p role="alert" className="mt-5 pl-8 text-[13px] text-text-muted">
-          结果暂时无法加载。<LedgerButton variant="ghost" onClick={retry}>重试</LedgerButton>
+          {t('结果暂时无法加载。')}<LedgerButton variant="ghost" onClick={retry}>{t('重试')}</LedgerButton>
         </p>
       )}
       <div

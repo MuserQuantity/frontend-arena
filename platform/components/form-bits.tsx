@@ -2,6 +2,7 @@ import { CircleAlert, LoaderCircle, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { T } from '@/components/i18n/provider'
 
 export function Field({
   label,
@@ -156,7 +157,7 @@ export function DialogActions({
   return (
     <DialogFooter>
       <LedgerButton type="button" onClick={onCancel}>
-        取消
+        <T id="取消" />
       </LedgerButton>
       <LedgerButton type="submit" variant="solid" disabled={pending}>
         {pending && <LoaderCircle className="animate-spin" />}

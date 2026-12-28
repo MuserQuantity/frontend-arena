@@ -7,6 +7,7 @@ import { formatDuration } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
 import { EffortBadge, ModelIcon, StatusPill, platformTone } from '@/components/ledger'
 import { ResultThumb } from './result-thumb'
+import { useI18n } from '@/components/i18n/provider'
 
 type Props = {
   result: BoardResult
@@ -24,13 +25,14 @@ function trackPointer(event: React.PointerEvent<HTMLElement>) {
 }
 
 export function ModelCard({ result, showStatus, showSubmitter, onOpen }: Props) {
+  const { t, tv } = useI18n()
   const { model } = result
   return (
     <button
       type="button"
       onClick={onOpen}
       onPointerMove={trackPointer}
-      aria-label={`查看 ${model.name} 的结果 ${shortId(result.id)} · ${result.authorName}`}
+      aria-label={t('查看 {model} 的结果 {id} · {author}', { model: model.name, id: shortId(result.id), author: result.authorName })}
       style={{ '--tint': model.color } as React.CSSProperties}
       className="result-card panel group flex w-full flex-col p-1.5 text-left"
     >
@@ -47,14 +49,14 @@ export function ModelCard({ result, showStatus, showSubmitter, onOpen }: Props) 
         </div>
         {showStatus && (
           <StatusPill tone={platformTone(result.status)} className="absolute top-2 left-2 z-1">
-            {PLATFORM_STATUS_LABEL[result.status]}
+            {tv(PLATFORM_STATUS_LABEL[result.status])}
           </StatusPill>
         )}
         <span
           aria-hidden="true"
           className="absolute right-2 bottom-2 z-1 inline-flex h-7 translate-y-2 items-center gap-1 rounded-full bg-black/65 pr-2 pl-3 text-[12px] font-medium text-white opacity-0 backdrop-blur-md transition-[opacity,translate] duration-300 ease-glide group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
         >
-          打开 <ArrowUpRight className="size-3.5" />
+          {t('打开')} <ArrowUpRight className="size-3.5" />
         </span>
       </div>
 
@@ -65,7 +67,7 @@ export function ModelCard({ result, showStatus, showSubmitter, onOpen }: Props) 
         </span>
         <EffortBadge effort={result.effort} />
         <span
-          title={`执行用时 ${formatDuration(result.durationSec)}`}
+          title={t('执行用时 {duration}', { duration: formatDuration(result.durationSec) })}
           className="tnum ml-auto shrink-0 font-mono text-[11.5px] text-text-dim"
         >
           {formatDuration(result.durationSec)}

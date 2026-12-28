@@ -8,17 +8,11 @@ import { getTurnstileToken, loadTurnstile } from '@/lib/turnstile'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { ErrorNote, Field, LedgerButton } from '@/components/form-bits'
+import { useI18n } from '@/components/i18n/provider'
 
 const RESEND_SECONDS = 60
 const CODE_LENGTH = 6
-const CHALLENGE_FAILED = '人机验证未完成，请检查网络或关闭广告拦截后重试。'
 
-function failure(status: number | undefined, verifying: boolean) {
-  if (status === 429) return '请求过于频繁，请稍后再试。'
-  if (status === 403 && !verifying) return CHALLENGE_FAILED
-  if (verifying) return '验证码错误或已过期。连续错误 3 次后需重新获取。'
-  return '验证码发送失败，请检查邮箱地址后重试。'
-}
 
 /** One real input under six drawn boxes, so paste, autofill and backspace stay native. */
 function CodeInput({ id, name }: { id: string; name: string }) {
@@ -91,10 +85,12 @@ export function AuthForm({
   providers: { email: boolean; google: boolean; turnstileSiteKey?: string }
   googleError: boolean
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
-  const [error, setError] = useState(googleError ? 'Google 登录未完成，请重试。' : '')
+  const challengeFailed = t('人机验证未完成，请检查网络或关闭广告拦截后重试。')
+  const [error, setError] = useState(googleError ? t('Google 登录未完成，请重试。') : '')
   const [resendAt, setResendAt] = useState(0)
   // A new key empties the code boxes and focuses the first one.
   const [codeKey, setCodeKey] = useState(0)
@@ -105,6 +101,13 @@ export function AuthForm({
   const challengeRef = useRef<HTMLDivElement>(null)
   // Turnstile stays invisible unless it wants the visitor to act.
   const [challenging, setChallenging] = useState(false)
+
+  function failure(status: number | undefined, verifying: boolean) {
+    if (status === 429) return t('请求过于频繁，请稍后再试。')
+    if (status === 403 && !verifying) return challengeFailed
+    if (verifying) return t('验证码错误或已过期。连续错误 3 次后需重新获取。')
+    return t('验证码发送失败，请检查邮箱地址后重试。')
+  }
 
   useEffect(() => {
     // Fetch the script early; sending a code reports a failure and retries.
@@ -125,7 +128,7 @@ export function AuthForm({
         try {
           headers['x-captcha-response'] = await getTurnstileToken(challengeRef.current, siteKey, () => setChallenging(true))
         } catch {
-          setError(CHALLENGE_FAILED)
+          setError(challengeFailed)
           return
         } finally {
           setChallenging(false)
@@ -149,7 +152,7 @@ export function AuthForm({
   }
 
   if (!providers.email && !providers.google) {
-    return <ErrorNote role="alert">登录暂未开放：服务端还没有配置邮箱验证码或 Google 登录。</ErrorNote>
+    return <ErrorNote role="alert">{t('登录暂未开放：服务端还没有配置邮箱验证码或 Google 登录。')}</ErrorNote>
   }
 
   return (
@@ -167,7 +170,7 @@ export function AuthForm({
             sendCode(address)
           }}
         >
-          <Field label="邮箱" htmlFor="email" hint="首次登录会自动创建账户。">
+          <Field label={t('邮箱')} htmlFor="email" hint={t('首次登录会自动创建账户。')}>
             <Input
               id="email"
               name="email"
@@ -181,7 +184,7 @@ export function AuthForm({
           </Field>
           <LedgerButton type="submit" variant="solid" disabled={pending} className="h-11 text-[14px]">
             {pending && <LoaderCircle className="animate-spin" />}
-            {challenging ? '请完成下方验证' : pending ? '请稍候…' : '获取验证码'}
+            {challenging ? t('请完成下方验证') : pending ? t('请稍候…') : t('获取验证码')}
           </LedgerButton>
         </form>
       )}
@@ -206,21 +209,21 @@ export function AuthForm({
           }}
         >
           <p className="text-[13px] leading-relaxed text-balance text-text-muted">
-            验证码已发送至 <span className="font-medium text-text">{email}</span>，5 分钟内有效。
+            {t('验证码已发送至 {email}，5 分钟内有效。', { email })}
           </p>
-          <Field label="六位验证码" htmlFor="otp">
+          <Field label={t('六位验证码')} htmlFor="otp">
             <CodeInput key={codeKey} id="otp" name="otp" />
           </Field>
           <LedgerButton type="submit" variant="solid" disabled={pending} className="h-11 text-[14px]">
             {pending && <LoaderCircle className="animate-spin" />}
-            {pending ? '请稍候…' : '验证并登录'}
+            {pending ? t('请稍候…') : t('验证并登录')}
           </LedgerButton>
           <div className="-mx-2 -mb-2 flex items-center justify-between">
             <LedgerButton type="button" variant="ghost" disabled={pending} onClick={() => setStep('email')}>
-              更换邮箱
+              {t('更换邮箱')}
             </LedgerButton>
             <LedgerButton type="button" variant="ghost" disabled={pending || wait > 0} onClick={() => sendCode(email)}>
-              {wait > 0 ? `${wait} 秒后重发` : '重新发送'}
+              {wait > 0 ? t('{seconds} 秒后重发', { seconds: wait }) : t('重新发送')}
             </LedgerButton>
           </div>
         </form>
@@ -233,7 +236,7 @@ export function AuthForm({
           {providers.email && (
             <div className="flex items-center gap-3 text-text-dim" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
-              <span className="text-[12px]">或</span>
+              <span className="text-[12px]">{t('或')}</span>
               <span className="h-px flex-1 bg-border" />
             </div>
           )}
@@ -255,7 +258,7 @@ export function AuthForm({
             }}
           >
             <GoogleLogo />
-            使用 Google 登录
+            {t('使用 Google 登录')}
           </LedgerButton>
         </>
       )}

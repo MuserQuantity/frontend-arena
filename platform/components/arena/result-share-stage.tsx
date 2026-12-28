@@ -16,6 +16,7 @@ import { PreviewModal } from './preview-modal'
 import { RenderFrame } from './render-frame'
 import { ShareButton } from './share-button'
 import { usePreview } from './use-preview'
+import { useI18n } from '@/components/i18n/provider'
 
 export function ResultShareStage({
   result,
@@ -26,6 +27,7 @@ export function ResultShareStage({
   shareTitle: string
   runs?: BoardResult[]
 }) {
+  const { t, tv, locale } = useI18n()
   const [details, setDetails] = useState(false)
   const [showText, setShowText] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -46,7 +48,7 @@ export function ResultShareStage({
       <header className="flex h-13 shrink-0 items-center gap-2 border-b border-border bg-panel px-2.5 sm:gap-3 sm:px-4">
         <Link
           href="/"
-          title={`返回 ${SITE_NAME}`}
+          title={t('返回 {site}', { site: SITE_NAME })}
           className="inline-flex shrink-0 items-center gap-2 rounded-md py-1 pr-1 text-text transition-opacity hover:opacity-80"
         >
           <img src="/icon.svg" alt={SITE_NAME} width={22} height={22} className="block size-[22px] object-contain" />
@@ -62,7 +64,7 @@ export function ResultShareStage({
               <EffortBadge effort={result.effort} />
               {!result.isPublic && (
                 <StatusPill className="shrink-0" tone="neutral">
-                  未公开
+                  {t('未公开')}
                 </StatusPill>
               )}
             </div>
@@ -74,20 +76,20 @@ export function ResultShareStage({
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <LedgerButton
-            aria-label="详情"
+            aria-label={t('详情')}
             aria-pressed={details}
             variant={details ? 'solid' : 'outline'}
             className="h-8 px-2.5 text-[12.5px]"
             onClick={() => setDetails((v) => !v)}
           >
             <Info />
-            <span className="hidden sm:inline">详情</span>
+            <span className="hidden sm:inline">{t('详情')}</span>
           </LedgerButton>
           {prompt && (
             <LedgerButton
               className="h-8 px-2.5 text-[12.5px]"
-              aria-label={`对比同题的 ${prompt.results.length} 份结果`}
-              title={`对比同题的 ${prompt.results.length} 份结果`}
+              aria-label={t('对比同题的 {count} 份结果', { count: prompt.results.length })}
+              title={t('对比同题的 {count} 份结果', { count: prompt.results.length })}
               onClick={() => {
                 // The page under the comparison stops running and loads again afterwards.
                 setLoaded(false)
@@ -95,20 +97,20 @@ export function ResultShareStage({
               }}
             >
               <Columns2 />
-              <span className="hidden sm:inline">对比</span>
+              <span className="hidden sm:inline">{t('对比')}</span>
             </LedgerButton>
           )}
           {result.isPublic && (
             <ShareButton id={result.id} title={shareTitle} className="h-8 px-2.5 text-[12.5px]">
-              <span className="hidden sm:inline">分享</span>
+              <span className="hidden sm:inline">{t('分享')}</span>
             </ShareButton>
           )}
           <a
             href={`/render/${result.id}`}
             target="_blank"
             rel="noreferrer"
-            aria-label="打开原始页面"
-            title="新窗口打开原始 HTML"
+            aria-label={t('打开原始页面')}
+            title={t('新窗口打开原始 HTML')}
             className="btn btn-ghost size-8 px-0"
           >
             <ArrowUpRight className="size-4!" />
@@ -120,12 +122,12 @@ export function ResultShareStage({
         <div className="scroll-slim max-h-[52%] shrink-0 overflow-y-auto border-b border-border bg-panel/95 px-4 py-3.5 text-[13px]">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              ['生成用时', duration],
-              ['思考强度', EFFORT_LABEL[result.effort as Effort] || result.effort || '—'],
+              [t('生成用时'), duration],
+              [t('思考强度'), tv(EFFORT_LABEL[result.effort as Effort] || result.effort || '—')],
               ['Harness', result.agent || '—'],
               ['Provider', result.provider || '—'],
-              ['提交者', `${result.authorName} · ${shortId(result.id)}`],
-              ['提交时间', formatDate(result.createdAt)],
+              [t('提交者'), `${result.authorName} · ${shortId(result.id)}`],
+              [t('提交时间'), formatDate(result.createdAt, locale)],
             ].map(([label, value]) => (
               <div key={String(label)} className="min-w-0">
                 <dt className="eyebrow">{label}</dt>
@@ -135,7 +137,7 @@ export function ResultShareStage({
           </dl>
           {result.notes && (
             <div className="mt-3 border-t border-border pt-3">
-              <span className="eyebrow">备注</span>
+              <span className="eyebrow">{t('备注')}</span>
               <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">{result.notes}</p>
             </div>
           )}
@@ -147,9 +149,9 @@ export function ResultShareStage({
             >
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-medium text-text [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="size-3.5 text-text-dim transition-transform duration-200 group-open:rotate-90" />
-                提示词 · {result.promptTitle}
+                {t('提示词 · {title}', { title: result.promptTitle })}
                 {result.promptCategory && (
-                  <span className="ml-1 font-normal text-text-dim">({result.promptCategory})</span>
+                  <span className="ml-1 font-normal text-text-dim">({tv(result.promptCategory)})</span>
                 )}
               </summary>
               {result.promptSummary && result.promptSummary !== result.promptTitle && (
@@ -194,7 +196,7 @@ export function ResultShareStage({
         {!loaded && (
           <div className="pointer-events-none absolute inset-0 z-2 grid place-items-center">
             <span className="grid size-20 place-items-center rounded-full bg-panel/75 text-text shadow-pop backdrop-blur-xl">
-              <OrbitSpinner />
+              <OrbitSpinner label={t('加载中')} />
             </span>
           </div>
         )}

@@ -8,17 +8,19 @@ import { toast } from 'sonner'
 import type { ActionResult } from '@/app/actions/workspace'
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LedgerButton } from '@/components/form-bits'
+import { useI18n } from '@/components/i18n/provider'
 
 type Variant = 'solid' | 'outline' | 'ghost' | 'danger'
 
 function useRunAction() {
+  const { t } = useI18n()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const run = (action: () => Promise<ActionResult>, onSuccess?: () => void) =>
     startTransition(async () => {
       const res = await action()
       if (res.ok) {
-        toast.success(res.message ?? '完成')
+        toast.success(res.message ?? t('完成'))
         onSuccess?.()
         router.refresh()
       } else {
@@ -61,7 +63,7 @@ export function ConfirmAction({
   children,
   title,
   description,
-  confirmLabel = '确认',
+  confirmLabel,
   variant = 'danger',
   destructive = true,
   className,
@@ -76,6 +78,7 @@ export function ConfirmAction({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const { t: translate } = useI18n()
   const { pending, run } = useRunAction()
   return (
     <>
@@ -90,7 +93,7 @@ export function ConfirmAction({
           </DialogHeader>
           <DialogFooter>
             <LedgerButton type="button" onClick={() => setOpen(false)}>
-              取消
+              {translate('取消')}
             </LedgerButton>
             <LedgerButton
               type="button"
@@ -99,7 +102,7 @@ export function ConfirmAction({
               onClick={() => run(action, () => setOpen(false))}
             >
               {pending && <LoaderCircle className="animate-spin" />}
-              {pending ? '处理中…' : confirmLabel}
+              {pending ? translate('处理中…') : (confirmLabel ?? translate('确认'))}
             </LedgerButton>
           </DialogFooter>
         </DialogContent>

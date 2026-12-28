@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { CheckboxRow, DialogActions, Field, LedgerButton, Segmented, SelectInput } from '@/components/form-bits'
 import { SearchableSelect, SuggestInput, type SearchGroup, type SearchOption } from '@/components/searchable-select'
 import { ModelIcon } from '@/components/ledger'
+import { useI18n } from '@/components/i18n/provider'
 
 const THUMBNAIL_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
@@ -38,12 +39,13 @@ export function SubmitResultDialog({
   models: BoardModel[]
   variant?: 'solid' | 'outline'
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <>
       <LedgerButton variant={variant} onClick={() => setOpen(true)}>
         <Plus />
-        提交结果
+        {t('提交结果')}
       </LedgerButton>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
@@ -63,6 +65,7 @@ function ResultForm({
   models: BoardModel[]
   onDone: () => void
 }) {
+  const { t, tv } = useI18n()
   const router = useRouter()
   const ids = useId()
   const [pending, startTransition] = useTransition()
@@ -83,18 +86,18 @@ function ResultForm({
       }
     }
     return [
-      { value: '平台提示词', items: prompts.filter((p) => p.listed).map(option) },
-      { value: '我的提示词（未上架）', items: prompts.filter((p) => !p.listed).map(option) },
+      { value: t('平台提示词'), items: prompts.filter((p) => p.listed).map(option) },
+      { value: t('我的提示词（未上架）'), items: prompts.filter((p) => !p.listed).map(option) },
     ]
-  }, [prompts])
+  }, [prompts, t])
   const modelGroups = useMemo<SearchGroup<ModelOption>[]>(
     () => [
       {
-        value: '模型',
+        value: t('模型'),
         items: models.map((m) => ({ value: m.id, label: m.name, keywords: `${m.vendor} ${m.id}`, model: m })),
       },
     ],
-    [models],
+    [models, t],
   )
 
   const prompt = promptOption?.prompt
@@ -104,8 +107,8 @@ function ResultForm({
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (!prompt) return toast.error('请选择提示词')
-        if (!modelOption) return toast.error('请选择模型')
+        if (!prompt) return toast.error(t('请选择提示词'))
+        if (!modelOption) return toast.error(t('请选择模型'))
         const fd = new FormData(e.currentTarget)
         if (source === 'file') fd.delete('html')
         else fd.delete('file')
@@ -115,7 +118,7 @@ function ResultForm({
         startTransition(async () => {
           const res = await submitResult(fd)
           if (res.ok) {
-            toast.success(res.message ?? '已提交')
+            toast.success(res.message ?? t('已提交'))
             onDone()
             router.refresh()
           } else {
@@ -125,16 +128,16 @@ function ResultForm({
       }}
     >
       <DialogHeader icon={Rocket}>
-        <DialogTitle>提交模型结果</DialogTitle>
-        <DialogDescription>上传模型针对该提示词一次性生成的单文件 HTML，并如实填写运行信息。</DialogDescription>
+        <DialogTitle>{t('提交模型结果')}</DialogTitle>
+        <DialogDescription>{t('上传模型针对该提示词一次性生成的单文件 HTML，并如实填写运行信息。')}</DialogDescription>
       </DialogHeader>
 
       <DialogBody>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
-            label="提示词"
+            label={t('提示词')}
             htmlFor={`${ids}-prompt`}
-            hint={prompt ? prompt.category : '输入关键词筛选标题或分类'}
+            hint={prompt ? tv(prompt.category) : t('输入关键词筛选标题或分类')}
           >
             <SearchableSelect
               id={`${ids}-prompt`}
@@ -142,28 +145,28 @@ function ResultForm({
               groups={promptGroups}
               value={promptOption}
               onValueChange={setPromptOption}
-              placeholder="搜索提示词"
-              emptyText="没有匹配的提示词"
+              placeholder={t('搜索提示词')}
+              emptyText={t('没有匹配的提示词')}
               renderItem={(o) => (
                 <span className="flex flex-col gap-0.5">
                   <span className="truncate">{o.label}</span>
                   <span className="text-[11.5px] text-text-dim">
-                    {o.prompt.category}
+                    {tv(o.prompt.category)}
                   </span>
                 </span>
               )}
             />
           </Field>
 
-          <Field label="模型" htmlFor={`${ids}-model`} hint="没有找到？在模型页提交新增申请。">
+          <Field label={t('模型')} htmlFor={`${ids}-model`} hint={t('没有找到？在模型页提交新增申请。')}>
             <SearchableSelect
               id={`${ids}-model`}
               name="modelId"
               groups={modelGroups}
               value={modelOption}
               onValueChange={setModelOption}
-              placeholder="搜索模型或厂商"
-              emptyText="没有匹配的模型"
+              placeholder={t('搜索模型或厂商')}
+              emptyText={t('没有匹配的模型')}
               icon={modelOption && <ModelIcon model={modelOption.model} size={16} className="text-text" />}
               renderItem={(o) => (
                 <span className="flex items-center gap-2.5">
@@ -177,13 +180,13 @@ function ResultForm({
         </div>
 
         <div className="grid gap-5 sm:grid-cols-3">
-          <Field label="思考强度" htmlFor={`${ids}-effort`}>
+          <Field label={t('思考强度')} htmlFor={`${ids}-effort`}>
             <SelectInput
               id={`${ids}-effort`}
               name="effort"
-              placeholder="选择"
+              placeholder={t('选择')}
               required
-              options={EFFORTS.map((e) => ({ value: e, label: EFFORT_LABEL[e] }))}
+              options={EFFORTS.map((e) => ({ value: e, label: tv(EFFORT_LABEL[e]) }))}
             />
           </Field>
           <Field label="Harness" htmlFor={`${ids}-harness`}>
@@ -191,7 +194,7 @@ function ResultForm({
               id={`${ids}-harness`}
               name="agent"
               suggestions={HARNESS_SUGGESTIONS}
-              placeholder="如 Claude Code"
+              placeholder={t('如 Claude Code')}
               maxLength={80}
             />
           </Field>
@@ -200,49 +203,49 @@ function ResultForm({
               id={`${ids}-provider`}
               name="provider"
               suggestions={PROVIDER_SUGGESTIONS}
-              placeholder="如 官方 API"
+              placeholder={t('如 官方 API')}
               maxLength={80}
             />
           </Field>
         </div>
 
-        <Field label="生成用时" htmlFor={`${ids}-minutes`} hint="按模型实际生成网页所用的时长填写。">
+        <Field label={t('生成用时')} htmlFor={`${ids}-minutes`} hint={t('按模型实际生成网页所用的时长填写。')}>
           <div className="control flex w-fit items-center gap-2 px-4">
             <TimePart
               id={`${ids}-minutes`}
               name="minutes"
-              label="分钟"
+              label={t('分钟')}
               value={minutes}
               onChange={setMinutes}
             />
-            <span className="text-[13px] text-text-dim">分</span>
-            <TimePart name="seconds" label="秒" max={59} value={seconds} onChange={setSeconds} />
-            <span className="text-[13px] text-text-dim">秒</span>
+            <span className="text-[13px] text-text-dim">{t('分')}</span>
+            <TimePart name="seconds" label={t('秒')} max={59} value={seconds} onChange={setSeconds} />
+            <span className="text-[13px] text-text-dim">{t('秒')}</span>
           </div>
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_216px]">
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex h-[38px] items-center justify-between">
-              <span className="text-[13px] font-medium text-text">生成结果</span>
+              <span className="text-[13px] font-medium text-text">{t('生成结果')}</span>
               <Segmented
-                label="提交方式"
+                label={t('提交方式')}
                 value={source}
                 onChange={setSource}
                 options={[
-                  { value: 'file', label: '上传文件', icon: Upload },
-                  { value: 'paste', label: '粘贴代码', icon: FileCode2 },
+                  { value: 'file', label: t('上传文件'), icon: Upload },
+                  { value: 'paste', label: t('粘贴代码'), icon: FileCode2 },
                 ]}
               />
             </div>
             {source === 'file' ? (
               <FileZone
                 name="file"
-                label="HTML 文件"
+                label={t('HTML 文件')}
                 accept=".html,.htm,text/html"
                 check={(file) => {
-                  if (!/\.html?$/i.test(file.name) && file.type !== 'text/html') return '请选择 .html 文件'
-                  if (file.size > MAX_HTML_BYTES) return 'HTML 文件不能超过 2 MB'
+                  if (!/\.html?$/i.test(file.name) && file.type !== 'text/html') return t('请选择 .html 文件')
+                  if (file.size > MAX_HTML_BYTES) return t('HTML 文件不能超过 2 MB')
                 }}
                 className="h-[135px]"
               >
@@ -257,12 +260,12 @@ function ResultForm({
                       {picked ? <FileCode2 className="size-[18px]" /> : <Upload className="size-[18px]" />}
                     </span>
                     <span className="mt-1 max-w-full truncate text-[13px] font-medium text-text">
-                      {picked ? picked.file.name : '拖入 .html 文件，或点击选择'}
+                      {picked ? picked.file.name : t('拖入 .html 文件，或点击选择')}
                     </span>
                     <span className="text-[12px] text-text-dim">
                       {picked
-                        ? `${(picked.file.size / 1024).toFixed(1)} KB · 拖入或点击可更换`
-                        : '单文件，最大 2 MB，资源需内联'}
+                        ? t('{size} KB · 拖入或点击可更换', { size: (picked.file.size / 1024).toFixed(1) })
+                        : t('单文件，最大 2 MB，资源需内联')}
                     </span>
                   </>
                 )}
@@ -270,7 +273,7 @@ function ResultForm({
             ) : (
               <Textarea
                 name="html"
-                aria-label="HTML 代码"
+                aria-label={t('HTML 代码')}
                 placeholder="<!doctype html>…"
                 className="field-sizing-fixed h-[135px] resize-none font-mono leading-relaxed md:text-[12px]"
               />
@@ -278,27 +281,27 @@ function ResultForm({
           </div>
 
           <div className="flex min-w-0 flex-col gap-2">
-            <span className="flex h-[38px] items-center text-[13px] font-medium text-text">缩略图（可选）</span>
+            <span className="flex h-[38px] items-center text-[13px] font-medium text-text">{t('缩略图（可选）')}</span>
             <FileZone
               name="thumbnail"
-              label="结果缩略图（可选）"
+              label={t('结果缩略图（可选）')}
               accept={THUMBNAIL_TYPES.join()}
               check={(file) => {
                 if (file.size > MAX_THUMBNAIL_BYTES || !THUMBNAIL_TYPES.includes(file.type))
-                  return '请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片'
+                  return t('请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片')
               }}
               className="aspect-[16/10] max-sm:w-54"
             >
               {(picked) =>
                 picked ? (
-                  <img src={picked.url} alt="缩略图预览" className="absolute inset-0 size-full object-cover" />
+                  <img src={picked.url} alt={t('缩略图预览')} className="absolute inset-0 size-full object-cover" />
                 ) : (
                   <>
                     <ImagePlus
                       className="size-5 text-text-dim transition-transform duration-400 ease-spring group-data-over/zone:-translate-y-1 group-data-over/zone:scale-110"
                       strokeWidth={1.7}
                     />
-                    <span className="mt-1 text-[12.5px] text-text-muted">拖入或选择截图</span>
+                    <span className="mt-1 text-[12.5px] text-text-muted">{t('拖入或选择截图')}</span>
                     <span className="text-[11.5px] text-text-dim">PNG、JPEG、WebP · 2 MB</span>
                   </>
                 )
@@ -306,15 +309,15 @@ function ResultForm({
             </FileZone>
           </div>
           <p className="-mt-2.5 text-[12px] leading-relaxed text-text-dim sm:col-span-2">
-            缩略图居中裁为 16:10，需为该结果的运行截图，上架前会核对。
+            {t('缩略图居中裁为 16:10，需为该结果的运行截图，上架前会核对。')}
           </p>
         </div>
 
-        <Field label="备注" htmlFor={`${ids}-notes`}>
+        <Field label={t('备注')} htmlFor={`${ids}-notes`}>
           <Input
             id={`${ids}-notes`}
             name="notes"
-            placeholder="可选，上架后公开，请勿填写密钥等敏感信息"
+            placeholder={t('可选，上架后公开，请勿填写密钥等敏感信息')}
             maxLength={1000}
           />
         </Field>
@@ -322,17 +325,17 @@ function ResultForm({
         <CheckboxRow
           key={listed ? 'listed' : 'personal'}
           name="submitToPlatform"
-          label="同时提交到平台审核"
+          label={t('同时提交到平台审核')}
           description={
             !prompt || listed
-              ? '规则检查 + AI 审核，拿不准时交由管理员人工审核，通过后在平台展示。'
-              : '个人提示词的结果仅保存在个人空间。提示词上架后可再申请。'
+              ? t('规则检查 + AI 审核，拿不准时交由管理员人工审核，通过后在平台展示。')
+              : t('个人提示词的结果仅保存在个人空间。提示词上架后可再申请。')
           }
           defaultChecked={listed}
           disabled={!listed}
         />
       </DialogBody>
-      <DialogActions pending={pending} label="提交" pendingLabel="提交中…" onCancel={onDone} />
+      <DialogActions pending={pending} label={t('提交')} pendingLabel={t('提交中…')} onCancel={onDone} />
     </form>
   )
 }
@@ -387,6 +390,7 @@ function FileZone({
   className?: string
   children: (picked: { file: File; url: string } | null) => React.ReactNode
 }) {
+  const { t } = useI18n()
   const input = useRef<HTMLInputElement>(null)
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null)
   const [over, setOver] = useState(false)
@@ -432,8 +436,8 @@ function FileZone({
       {picked && (
         <button
           type="button"
-          aria-label={`移除${label}`}
-          title="移除"
+          aria-label={t('移除{label}', { label })}
+          title={t('移除')}
           onClick={() => pick()}
           className="absolute top-2 right-2 grid size-7 place-items-center rounded-full border border-border bg-panel text-text-dim shadow-card transition-colors hover:text-text"
         >

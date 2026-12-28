@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/components/i18n/provider'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const DRAFT_STORAGE_KEY = 'arena:agent-prompt-draft:v1'
@@ -73,11 +74,6 @@ type StoredPrefs = {
   returnPreviewUrl?: boolean
 }
 
-const EFFORT_OPTIONS = EFFORTS.map((value) => ({
-  value,
-  label: value === 'default' ? '默认（default）' : `${EFFORT_LABEL[value]}（${value}）`,
-}))
-
 function readStoredPrefs(models: BoardModel[]): StoredPrefs | null {
   try {
     const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY)
@@ -119,6 +115,7 @@ function usePromptCopy(
   text: string,
   summary: { hasPrompt: boolean; hasModel: boolean; hasEffort: boolean; hasKey: boolean },
 ) {
+  const { t, locale } = useI18n()
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -137,21 +134,21 @@ function usePromptCopy(
       timer.current = setTimeout(() => setCopied(false), 1800)
 
       const missing: string[] = []
-      if (!summary.hasPrompt) missing.push('题目')
-      if (!summary.hasModel) missing.push('模型')
-      if (!summary.hasEffort) missing.push('思考强度')
+      if (!summary.hasPrompt) missing.push(t('题目'))
+      if (!summary.hasModel) missing.push(t('模型'))
+      if (!summary.hasEffort) missing.push(t('思考强度'))
 
       if (missing.length) {
-        toast.success(`已复制提示词模板（尚未选择${missing.join('、')}）`)
+        toast.success(t('已复制提示词模板（尚未选择{missing}）', { missing: missing.join(locale === 'en' ? ', ' : '、') }))
       } else if (!summary.hasKey) {
-        toast.success('已复制提示词，发送前记得替换 <你的 API Key>')
+        toast.success(t('已复制提示词，发送前记得替换 <你的 API Key>'))
       } else {
-        toast.success('已复制提示词，可直接粘贴给 AI 工具运行')
+        toast.success(t('已复制提示词，可直接粘贴给 AI 工具运行'))
       }
     } catch {
-      toast.error('无法访问剪贴板，请手动选中内容复制')
+      toast.error(t('无法访问剪贴板，请手动选中内容复制'))
     }
-  }, [text, summary.hasPrompt, summary.hasModel, summary.hasEffort, summary.hasKey])
+  }, [text, summary.hasPrompt, summary.hasModel, summary.hasEffort, summary.hasKey, t, locale])
 
   return { copied, copy }
 }
@@ -176,6 +173,7 @@ function useOwnApiKey({
   onSyncKey: (key: string, force: boolean) => void
   onClearExternalKey: (revokedKey: string) => void
 }) {
+  const { t } = useI18n()
   const [localInfo, setLocalInfo] = useState<AgentKeyInfo>(keyInfo)
   const [ownKey, setOwnKey] = useState<string | null>(externalApiKey ?? null)
   const [loadingKey, setLoadingKey] = useState(false)
@@ -237,7 +235,7 @@ function useOwnApiKey({
       try {
         const res = await changeApiKey('create', null)
         if (!res.ok || !res.key) {
-          toast.error(res.ok ? '未能生成密钥，请刷新后重试' : res.error)
+          toast.error(res.ok ? t('未能生成密钥，请刷新后重试') : res.error)
           return
         }
         const suffix = res.key.slice(-8)
@@ -245,12 +243,12 @@ function useOwnApiKey({
         setOwnKey(res.key)
         setLocalInfo({ suffix, stored: true })
         onSyncKey(res.key, true)
-        toast.success('已生成并自动填入 API Key（默认已隐藏）')
+        toast.success(t('已生成并自动填入 API Key（默认已隐藏）'))
       } catch {
-        toast.error('生成失败，请刷新页面重试')
+        toast.error(t('生成失败，请刷新页面重试'))
       }
     })
-  }, [onSyncKey])
+  }, [onSyncKey, t])
 
   return { keyInfo: localInfo, ownKey, loadingKey, creatingKey, createOwnKey }
 }
@@ -285,6 +283,7 @@ function PromptPreview({
   models: BoardModel[]
   selected?: boolean
 }) {
+  const { t, tv } = useI18n()
   const [failedId, setFailedId] = useState<string>()
   const [previewId, setPreviewId] = useState<string>()
   const thumbnail = prompt.thumbnail?.id === failedId ? null : prompt.thumbnail
@@ -312,7 +311,7 @@ function PromptPreview({
   )
   const credit = thumbnail && (
     <span className="flex items-center gap-1.5 text-[11.5px] text-text-dim">
-      <span className="shrink-0">最新截图</span>
+      <span className="shrink-0">{t('最新截图')}</span>
       {model && (
         <>
           <span>·</span>
@@ -336,7 +335,7 @@ function PromptPreview({
     )
   }
 
-  const label = `查看提交结果${model ? ` · ${model.name}` : ''}（新标签页）`
+  const label = t('查看提交结果{model}（新标签页）', { model: model ? ` · ${model.name}` : '' })
   const summary = prompt.summary.trim()
   return (
     <span className="flex items-center gap-2.5">
@@ -358,9 +357,9 @@ function PromptPreview({
           <code title={prompt.id} className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
             {shortId(prompt.id)}
           </code>
-          <span>{prompt.category}</span>
+          <span>{tv(prompt.category)}</span>
         </span>
-        {summary && summary !== prompt.title.trim() && <span className="line-clamp-1 text-text-muted">简介：{summary}</span>}
+        {summary && summary !== prompt.title.trim() && <span className="line-clamp-1 text-text-muted">{t('简介：{summary}', { summary })}</span>}
         {credit && <span className="sm:pointer-fine:hidden">{credit}</span>}
       </span>
     </span>
@@ -387,6 +386,7 @@ function BuilderContent({
   showKey,
   onToggleShowKey,
 }: BuilderContentProps) {
+  const { t, tv, locale } = useI18n()
   const ids = useId()
   const [copiedKey, setCopiedKey] = useState(false)
   const keyCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -406,9 +406,9 @@ function BuilderContent({
       setCopiedKey(true)
       if (keyCopyTimer.current) clearTimeout(keyCopyTimer.current)
       keyCopyTimer.current = setTimeout(() => setCopiedKey(false), 1600)
-      toast.success('已复制 API Key')
+      toast.success(t('已复制 API Key'))
     } catch {
-      toast.error('无法访问剪贴板，请手动复制')
+      toast.error(t('无法访问剪贴板，请手动复制'))
     }
   }, [draft.apiKey])
 
@@ -423,15 +423,15 @@ function BuilderContent({
       }
     }
     return [
-      { value: '平台提示词', items: prompts.filter((p) => p.listed).map(toOption) },
-      { value: '我的提示词（未上架）', items: prompts.filter((p) => !p.listed).map(toOption) },
+      { value: t('平台提示词'), items: prompts.filter((p) => p.listed).map(toOption) },
+      { value: t('我的提示词（未上架）'), items: prompts.filter((p) => !p.listed).map(toOption) },
     ]
-  }, [prompts])
+  }, [prompts, t])
 
   const modelGroups = useMemo<SearchGroup<ModelOption>[]>(
     () => [
       {
-        value: '模型',
+        value: t('模型'),
         items: models.map((m) => ({
           value: m.id,
           label: m.name,
@@ -440,7 +440,7 @@ function BuilderContent({
         })),
       },
     ],
-    [models],
+    [models, t],
   )
 
   const promptOption = useMemo(() => {
@@ -473,17 +473,22 @@ function BuilderContent({
   const usingOwnKey = Boolean(ownKey && draft.apiKey === ownKey)
   const linkClass = 'text-text underline decoration-border-strong underline-offset-4 hover:decoration-brand'
 
+  const effortOptions = EFFORTS.map((value) => ({
+    value,
+    label: value === 'default' ? t('默认（default）') : `${EFFORT_LABEL[value]}（${value}）`,
+  }))
+
   const controls = (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="题目（提示词）"
+          label={t('题目（提示词）')}
           htmlFor={`${ids}-prompt`}
           hint={
             selectedPrompt ? (
               <PromptPreview prompt={selectedPrompt} models={models} selected />
             ) : (
-              '搜索编号、标题、简介或分类，选中后自动带入编号与简介'
+              t('搜索编号、标题、简介或分类，选中后自动带入编号与简介')
             )
           }
         >
@@ -497,8 +502,8 @@ function BuilderContent({
                 ...(next && !next.prompt.listed ? { submitToPlatform: false } : {}),
               })
             }
-            placeholder="搜索或选择提示词"
-            emptyText="没有匹配的提示词"
+            placeholder={t('搜索或选择提示词')}
+            emptyText={t('没有匹配的提示词')}
             required={false}
             clearable
             renderPreview={(o) => <PromptPreview prompt={o.prompt} models={models} />}
@@ -513,7 +518,7 @@ function BuilderContent({
                   </span>
                   {distinctSummary && <span className="truncate text-[11.5px] text-text-muted">{summary}</span>}
                   <span className="text-[11px] text-text-dim">
-                    {o.prompt.category}
+                    {tv(o.prompt.category)}
                   </span>
                 </span>
               )
@@ -522,7 +527,7 @@ function BuilderContent({
         </Field>
 
         <Field
-          label="模型"
+          label={t('模型')}
           htmlFor={`${ids}-model`}
           hint={
             selectedModel ? (
@@ -533,7 +538,7 @@ function BuilderContent({
                 {selectedModel.vendor ? ` · ${selectedModel.vendor}` : ''}
               </span>
             ) : (
-              '选择要评测的模型，自动附带准确的 modelId'
+              t('选择要评测的模型，自动附带准确的 modelId')
             )
           }
         >
@@ -542,8 +547,8 @@ function BuilderContent({
             groups={modelGroups}
             value={modelOption}
             onValueChange={(next) => onChange({ modelId: next?.model.id ?? null })}
-            placeholder="搜索模型名称或厂商"
-            emptyText="没有匹配的模型"
+            placeholder={t('搜索模型名称或厂商')}
+            emptyText={t('没有匹配的模型')}
             required={false}
             clearable
             icon={modelOption && <ModelIcon model={modelOption.model} size={16} className="text-text" />}
@@ -564,17 +569,17 @@ function BuilderContent({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="思考强度" htmlFor={`${ids}-effort`}>
+        <Field label={t('思考强度')} htmlFor={`${ids}-effort`}>
           <Select
-            items={EFFORT_OPTIONS}
+            items={effortOptions}
             value={draft.effort || null}
             onValueChange={(next) => onChange({ effort: (next as Effort | null) ?? '' })}
           >
             <SelectTrigger id={`${ids}-effort`}>
-              <SelectValue placeholder="选择思考强度" />
+              <SelectValue placeholder={t('选择思考强度')} />
             </SelectTrigger>
             <SelectContent>
-              {EFFORT_OPTIONS.map((option) => (
+              {effortOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>
@@ -583,11 +588,11 @@ function BuilderContent({
           </Select>
         </Field>
 
-        <Field label="Harness（选填）" htmlFor={`${ids}-harness`}>
+        <Field label={t('Harness（选填）')} htmlFor={`${ids}-harness`}>
           <SuggestInput
             id={`${ids}-harness`}
             suggestions={HARNESS_SUGGESTIONS}
-            placeholder="如 Claude Code"
+            placeholder={t('如 Claude Code')}
             maxLength={80}
             value={draft.agent}
             onValueChange={(agent) => onChange({ agent })}
@@ -595,11 +600,11 @@ function BuilderContent({
           />
         </Field>
 
-        <Field label="Provider（选填）" htmlFor={`${ids}-provider`}>
+        <Field label={t('Provider（选填）')} htmlFor={`${ids}-provider`}>
           <SuggestInput
             id={`${ids}-provider`}
             suggestions={PROVIDER_SUGGESTIONS}
-            placeholder="如 官方订阅"
+            placeholder={t('如 官方订阅')}
             maxLength={80}
             value={draft.provider}
             onValueChange={(provider) => onChange({ provider })}
@@ -609,53 +614,53 @@ function BuilderContent({
       </div>
 
       <Field
-        label="API Key（选填）"
+        label={t('API Key（选填）')}
         htmlFor={`${ids}-apikey`}
         hint={
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             {usingOwnKey ? (
               <span>
-                <span className="text-success">已自动带入你的 API Key</span>（
+                <span className="text-success">{t('已自动带入你的 API Key')}</span>{locale === 'en' ? ' (' : '（'}
                 <code className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
                   fa_••••••••{keyInfo?.suffix ?? ownKey?.slice(-8)}
                 </code>
-                ，默认隐藏，复制时写入完整密钥）。可随时前往{' '}
+                {t('，默认隐藏，复制时写入完整密钥）。可随时前往')}{' '}
                 <Link href="/me?tab=api" className={linkClass}>
-                  个人空间轮换或撤销
+                  {t('个人空间轮换或撤销')}
                 </Link>
-                。
+                {locale === 'en' ? '.' : '。'}
               </span>
             ) : ownKey ? (
               <>
-                <span>已改为手动输入或留空占位。</span>
+                <span>{t('已改为手动输入或留空占位。')}</span>
                 <button
                   type="button"
                   onClick={onFillOwnKey}
                   className="font-medium text-brand underline underline-offset-4 hover:text-brand-hover"
                 >
-                  重新填入我的密钥
+                  {t('重新填入我的密钥')}
                 </button>
               </>
             ) : loadingKey ? (
               <span className="inline-flex items-center gap-1.5">
                 <LoaderCircle className="size-3 animate-spin" />
-                正在读取你的 API Key…
+                {t('正在读取你的 API Key…')}
               </span>
             ) : keyInfo && !keyInfo.stored ? (
               <span>
-                旧密钥{' '}
+                {t('旧密钥')}{' '}
                 <code className="rounded bg-surface-strong px-1 py-0.5 font-mono text-[11.5px] text-text">
                   fa_••••••••{keyInfo.suffix}
                 </code>{' '}
-                生成时未保存密文，可手动粘贴，或前往{' '}
+                {t('生成时未保存密文，可手动粘贴，或前往')}{' '}
                 <Link href="/me?tab=api" className={linkClass}>
-                  个人空间轮换一次
+                  {t('个人空间轮换一次')}
                 </Link>{' '}
-                后即可随时复制并自动带入。
+                {t('后即可随时复制并自动带入。')}
               </span>
             ) : signedIn ? (
               <>
-                <span>还没有 API Key？</span>
+                <span>{t('还没有 API Key？')}</span>
                 <button
                   type="button"
                   disabled={creatingKey}
@@ -663,22 +668,22 @@ function BuilderContent({
                   className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-4 hover:text-brand-hover disabled:opacity-50"
                 >
                   {creatingKey && <LoaderCircle className="size-3 animate-spin" />}
-                  {creatingKey ? '生成中…' : '一键生成并填入'}
+                  {creatingKey ? t('生成中…') : t('一键生成并填入')}
                 </button>
                 <span>
-                  ，或前往{' '}
+                  {t('，或前往')}{' '}
                   <Link href="/me?tab=api" className={linkClass}>
-                    个人空间管理
+                    {t('个人空间管理')}
                   </Link>
-                  （留空则保留占位符）。
+                  {t('（留空则保留占位符）。')}
                 </span>
               </>
             ) : (
               <span>
                 <Link href="/sign-in?next=/api%23quick-run" className={linkClass}>
-                  登录后
+                  {t('登录后')}
                 </Link>
-                可自动带入自己的 API Key 并随时复制；也可以留空或手动粘贴（仅本地内存拼接）。
+                {t('可自动带入自己的 API Key 并随时复制；也可以留空或手动粘贴（仅本地内存拼接）。')}
               </span>
             )}
           </span>
@@ -694,7 +699,9 @@ function BuilderContent({
             value={draft.apiKey}
             onChange={(e) => onChange({ apiKey: e.target.value }, { touchedKey: true })}
             placeholder={
-              keyInfo ? `粘贴 fa_••••••••${keyInfo.suffix}（可留空）` : '粘贴你的 fa_... 密钥（可留空）'
+              keyInfo
+                ? t('粘贴 fa_••••••••{suffix}（可留空）', { suffix: keyInfo.suffix })
+                : t('粘贴你的 fa_... 密钥（可留空）')
             }
             autoComplete="off"
             autoCapitalize="off"
@@ -705,8 +712,8 @@ function BuilderContent({
             <>
               <button
                 type="button"
-                aria-label="复制 API Key"
-                title="复制密钥"
+                aria-label={t('复制 API Key')}
+                title={t('复制密钥')}
                 onClick={copyRawKey}
                 className="absolute right-16 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
               >
@@ -714,8 +721,8 @@ function BuilderContent({
               </button>
               <button
                 type="button"
-                aria-label="清空 API Key"
-                title="清空，改用占位符"
+                aria-label={t('清空 API Key')}
+                title={t('清空，改用占位符')}
                 onClick={() => onChange({ apiKey: '' }, { touchedKey: true })}
                 className="absolute right-8.5 grid size-7 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
               >
@@ -725,8 +732,8 @@ function BuilderContent({
           )}
           <button
             type="button"
-            aria-label={showKey ? '隐藏 API Key' : '显示 API Key'}
-            title={showKey ? '隐藏' : '显示'}
+            aria-label={showKey ? t('隐藏 API Key') : t('显示 API Key')}
+            title={showKey ? t('隐藏') : t('显示')}
             onClick={onToggleShowKey}
             className="absolute right-1 grid size-8 place-items-center rounded-md text-text-dim transition-colors hover:text-text"
           >
@@ -738,18 +745,18 @@ function BuilderContent({
       <div className="grid gap-3 sm:grid-cols-2">
         <CheckboxRow
           name="returnPreviewUrl"
-          label="完成后返回预览链接和二维码"
-          description="可点击链接或用微信扫码打开作品。未公开时，仅提交者和管理员登录后可查看。"
+          label={t('完成后返回预览链接和二维码')}
+          description={t('可点击链接或用微信扫码打开作品。未公开时，仅提交者和管理员登录后可查看。')}
           checked={draft.returnPreviewUrl}
           onChange={(e) => onChange({ returnPreviewUrl: e.target.checked })}
         />
         <CheckboxRow
           name="submitToPlatform"
-          label="同时提交平台审核"
+          label={t('同时提交平台审核')}
           description={
             canSubmitToPlatform
-              ? '审核通过后公开展示。不勾选则只保存到个人空间。'
-              : '个人提示词尚未上架，只能保存到个人空间，仍可返回链接和二维码。'
+              ? t('审核通过后公开展示。不勾选则只保存到个人空间。')
+              : t('个人提示词尚未上架，只能保存到个人空间，仍可返回链接和二维码。')
           }
           checked={canSubmitToPlatform && draft.submitToPlatform}
           disabled={!canSubmitToPlatform}
@@ -764,7 +771,7 @@ function BuilderContent({
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/70 py-2 pr-2.5 pl-4">
         <div className="flex min-w-0 items-center gap-2">
           <Terminal className="size-3.5 shrink-0 text-brand" strokeWidth={2} />
-          <span className="truncate font-mono text-[12px] font-medium text-text">Agent 执行提示词</span>
+          <span className="truncate font-mono text-[12px] font-medium text-text">{t('Agent 执行提示词')}</span>
           {selectedPrompt && (
             <span
               className={cn(
@@ -788,27 +795,27 @@ function BuilderContent({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {hasAnySelection && (
-            <LedgerButton type="button" variant="ghost" className="px-2" onClick={onReset} title="清空选项">
+            <LedgerButton type="button" variant="ghost" className="px-2" onClick={onReset} title={t('清空选项')}>
               <RotateCcw />
-              <span className="max-sm:sr-only">重置</span>
+              <span className="max-sm:sr-only">{t('重置')}</span>
             </LedgerButton>
           )}
           {layout === 'inline' ? (
             <LedgerButton type="button" variant="solid" onClick={onCopy}>
               {copied ? <Check /> : <Copy />}
-              {copied ? '已复制' : '复制提示词'}
+              {copied ? t('已复制') : t('复制提示词')}
             </LedgerButton>
           ) : (
             <LedgerButton type="button" variant="ghost" className="px-2" onClick={onCopy}>
               {copied ? <Check className="text-success" /> : <Copy />}
-              {copied ? '已复制' : '复制'}
+              {copied ? t('已复制') : t('复制')}
             </LedgerButton>
           )}
         </div>
       </div>
 
       <pre
-        aria-label="生成的 Agent 执行提示词"
+        aria-label={t('生成的 Agent 执行提示词')}
         tabIndex={0}
         className={cn(
           'scroll-slim overflow-x-auto whitespace-pre-wrap break-words p-4 font-mono text-[12px] leading-[1.85] text-text outline-offset-[-2px] sm:text-[12.5px]',
@@ -819,8 +826,8 @@ function BuilderContent({
       </pre>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface/40 px-4 py-2.5 text-[12px] leading-relaxed text-text-dim">
-        <span>直接粘贴到 Claude Code、Codex CLI、Cursor 等 AI 编程工具即可自动拉题执行。</span>
-        {draft.apiKey.trim() && !showKey && <span className="text-brand">复制时将填入完整 API Key</span>}
+        <span>{t('直接粘贴到 Claude Code、Codex CLI、Cursor 等 AI 编程工具即可自动拉题执行。')}</span>
+        {draft.apiKey.trim() && !showKey && <span className="text-brand">{t('复制时将填入完整 API Key')}</span>}
       </div>
     </div>
   )
@@ -1006,6 +1013,7 @@ export function AgentPromptProvider({
   keyInfo?: AgentKeyInfo
   children: React.ReactNode
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [showKey, setShowKey] = useState(false)
   const hydratedPrefs = useRef(false)
@@ -1117,9 +1125,9 @@ export function AgentPromptProvider({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader icon={Terminal}>
-            <DialogTitle>让 AI 直接跑任务</DialogTitle>
+            <DialogTitle>{t('让 AI 直接跑任务')}</DialogTitle>
             <DialogDescription>
-              选好题目、模型和思考强度，复制提示词发给 Claude Code、Codex CLI、Cursor 等工具，即可按 API 文档自动拉题并提交结果。
+              {t('选好题目、模型和思考强度，复制提示词发给 Claude Code、Codex CLI、Cursor 等工具，即可按 API 文档自动拉题并提交结果。')}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -1146,14 +1154,14 @@ export function AgentPromptProvider({
           </DialogBody>
           <DialogFooter>
             <Link href={docsHref} onClick={() => setOpen(false)} className="btn btn-ghost mr-auto max-sm:hidden">
-              查看 API 文档
+              {t('查看 API 文档')}
             </Link>
             <LedgerButton type="button" onClick={() => setOpen(false)}>
-              关闭
+              {t('关闭')}
             </LedgerButton>
             <LedgerButton type="button" variant="solid" onClick={copy}>
               {copied ? <Check /> : <Copy />}
-              {copied ? '已复制' : '复制提示词'}
+              {copied ? t('已复制') : t('复制提示词')}
             </LedgerButton>
           </DialogFooter>
         </DialogContent>
@@ -1166,7 +1174,7 @@ export function AgentPromptProvider({
 export function AgentPromptTrigger({
   promptId,
   variant = 'outline',
-  label = '让 AI 跑',
+  label,
   className,
 }: {
   promptId?: string
@@ -1174,12 +1182,13 @@ export function AgentPromptTrigger({
   label?: string
   className?: string
 }) {
+  const { t } = useI18n()
   const ctx = useContext(AgentPromptContext)
   if (!ctx) return null
   return (
     <LedgerButton type="button" variant={variant} className={className} onClick={() => ctx.openWith(promptId)}>
       <Terminal />
-      {label}
+      {label ?? t('让 AI 跑')}
     </LedgerButton>
   )
 }

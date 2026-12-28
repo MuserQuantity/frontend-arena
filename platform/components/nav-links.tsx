@@ -4,14 +4,16 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { PUBLIC_ID } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/components/i18n/provider'
 
 export function SignInLink() {
   const pathname = usePathname()
+  const { t } = useI18n()
   // A personal preview and a missing result show the same 404 to a signed-out visitor.
   const preview = pathname.startsWith('/r/') && PUBLIC_ID.test(pathname.slice(3))
   return (
     <Link href={preview ? `/sign-in?next=${encodeURIComponent(pathname)}` : '/sign-in'} className="btn btn-solid px-4">
-      登录
+      {t('登录')}
     </Link>
   )
 }
@@ -24,8 +26,9 @@ export function NavLinks({
   className?: string
 }) {
   const pathname = usePathname()
+  const { t } = useI18n()
   return (
-    <nav aria-label="主导航" className={cn('flex items-center gap-0.5', className)}>
+    <nav aria-label={t('主导航')} className={cn('flex items-center gap-0.5', className)}>
       {items.map((item) => {
         const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
         return (
