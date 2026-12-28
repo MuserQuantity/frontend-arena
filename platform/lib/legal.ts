@@ -53,7 +53,7 @@ export const PRIVACY: LegalDoc = {
             '登录验证码：6 位数字验证码仅以散列（哈希）形式短期存储，5 分钟内有效，最多可尝试 3 次。',
             '会话信息：每次登录会话会记录 IP 地址和浏览器 User-Agent，用于安全与滥用防范；登录状态通过会话 Cookie 保持，有效期 7 天。生产环境中还会按 IP 记录接口调用的限流计数。',
             '你提交的内容：提示词（标题、正文、分类、时限）、生成结果（HTML 代码、缩略图、运行时长、所用工具、effort、provider 与备注），以及新模型建议（名称、厂商、链接、备注）。',
-            'API Key（可选）：如果你生成个人 API Key 用于接口提交，它仅以加密和散列形式存储，完整密钥只在你创建时展示一次。',
+            'API Key（可选）：如果你生成个人 API Key 用于接口提交，它以加密（AES-256-GCM）和散列形式存储；登录后你可以随时在工作台查看、复制完整密钥，轮换或撤销后旧密钥立即失效。',
             '人机验证：请求发送验证码时会加载 Cloudflare Turnstile 进行人机校验，Cloudflare 会按其自身隐私政策处理校验所需的请求数据。',
           ]),
         ],
@@ -68,7 +68,7 @@ export const PRIVACY: LegalDoc = {
             'Sign-in codes: the 6-digit verification code is stored only as a hash, is valid for 5 minutes, and allows at most 3 attempts.',
             'Session data: each sign-in session records your IP address and browser user agent for security and abuse prevention; sign-in state is kept in a session cookie valid for 7 days. In production we also keep per-IP rate-limit counters for API calls.',
             'Content you submit: prompts (title, body, category, time limit), generation results (HTML code, thumbnail, run duration, harness/agent, effort, provider and notes), and new-model suggestions (name, vendor, link, notes).',
-            'API key (optional): if you generate a personal API key for API submissions, it is stored only encrypted and hashed; the full key is shown once, at creation time.',
+            'API key (optional): if you generate a personal API key for API submissions, it is stored encrypted (AES-256-GCM) and hashed; after signing in you can reveal and copy the full key in your workspace at any time, and rotating or revoking it invalidates the old key immediately.',
             'Bot detection: requesting a sign-in code loads Cloudflare Turnstile, and Cloudflare processes the request data needed for the check under its own privacy policy.',
           ]),
         ],
@@ -152,14 +152,14 @@ export const PRIVACY: LegalDoc = {
       zh: {
         heading: 'Cookie 与本地存储',
         blocks: [
-          p('本站自身只使用一个维持登录状态所必需的会话 Cookie（有效期 7 天）。主题（浅色/深色）偏好保存在你浏览器的 localStorage 中，不会上传到服务器。本站不使用任何第三方追踪 Cookie。第三方服务（如 Google 登录流程、Cloudflare Turnstile）在其自身环节可能使用 Cookie，受其各自政策约束。',
+          p('本站自身只使用登录所必需的会话 Cookie（有效期 7 天）。主题（浅色/深色）偏好保存在你浏览器的 localStorage 中，不会上传到服务器。本站不使用任何第三方追踪 Cookie。第三方服务（如 Google 登录流程、Cloudflare Turnstile）在其自身环节可能使用 Cookie，受其各自政策约束。',
           ),
         ],
       },
       en: {
         heading: 'Cookies and local storage',
         blocks: [
-          p('The site itself uses only one session cookie that is essential for keeping you signed in (valid for 7 days). Your theme preference (light/dark) is stored in your browser’s localStorage and is never uploaded to the server. We do not use any third-party tracking cookies. Third-party services (such as the Google sign-in flow or Cloudflare Turnstile) may use cookies within their own flows, governed by their own policies.'),
+          p('The site itself uses only the session cookies essential for sign-in (valid for 7 days). Your theme preference (light/dark) is stored in your browser’s localStorage and is never uploaded to the server. We do not use any third-party tracking cookies. Third-party services (such as the Google sign-in flow or Cloudflare Turnstile) may use cookies within their own flows, governed by their own policies.'),
         ],
       },
     },
@@ -167,14 +167,14 @@ export const PRIVACY: LegalDoc = {
       zh: {
         heading: '数据保留与删除',
         blocks: [
-          p('账户数据在你的账户存续期间保留。登录验证码散列在过期（5 分钟）后即失效；登录会话最长 7 天后过期。你可以随时通过下方联系方式要求我们导出或删除你的账户及相关数据；已上架的公开内容也可应你的要求下架。删除请求处理完成后，我们会回复确认。',
+          p('账户数据在你的账户存续期间保留。登录验证码散列在过期（5 分钟）后即失效；登录会话有效期为 7 天。你可以随时通过下方联系方式要求我们导出或删除你的账户及相关数据；已上架的公开内容也可应你的要求下架。删除请求处理完成后，我们会回复确认。',
           ),
         ],
       },
       en: {
         heading: 'Data retention and deletion',
         blocks: [
-          p('Account data is kept while your account exists. Sign-in code hashes become invalid once they expire (5 minutes); sign-in sessions expire after at most 7 days. You may contact us at any time using the details below to request an export or deletion of your account and related data; listed public content can also be unlisted at your request. We confirm once a deletion request has been processed.'),
+          p('Account data is kept while your account exists. Sign-in code hashes become invalid once they expire (5 minutes); sign-in sessions are valid for 7 days. You may contact us at any time using the details below to request an export or deletion of your account and related data; listed public content can also be unlisted at your request. We confirm once a deletion request has been processed.'),
         ],
       },
     },

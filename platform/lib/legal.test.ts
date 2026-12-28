@@ -58,11 +58,17 @@ describe('legal documents', () => {
     for (const term of ['email', 'google', 'hash', 'ip address', 'user agent', 'cookie', 'api key', 'thumbnail', 'turnstile']) {
       expect(en).toContain(term)
     }
-    // Implementation facts that must not drift: codes expire in 5 minutes, sessions in 7 days.
+    // Implementation facts that must not drift: codes expire in 5 minutes, sessions in 7 days,
+    // and the owner can reveal/copy their stored API key at any time (revealApiKey in
+    // app/actions/api-key.ts) — it is NOT shown only once at creation.
     expect(zh).toContain('5 分钟')
     expect(zh).toContain('7 天')
     expect(en).toContain('5 minutes')
     expect(en).toContain('7 days')
+    expect(zh).toContain('随时在工作台查看、复制')
+    expect(en).toContain('reveal and copy the full key in your workspace at any time')
+    expect(zh).not.toContain('只在')
+    expect(en.toLowerCase()).not.toContain('shown once')
   })
 
   it('privacy: names every third party that processes data', () => {
