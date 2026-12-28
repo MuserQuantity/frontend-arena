@@ -17,14 +17,8 @@ import { EmptyState, Meter, StatusPill, reviewTone, verdictTone } from '@/compon
 import { TabNav } from '@/components/tab-nav'
 import { getHarnessSettings } from '@/lib/harness/settings'
 import { requireAdminPage } from '@/lib/session'
+import { getServerI18n } from '@/lib/i18n/server'
 
-const STATUS_FILTERS = [
-  { key: 'needs_human', label: '待人工', statuses: ['needs_human'] },
-  { key: 'running', label: 'AI 审核中', statuses: ['queued', 'ai_reviewing'] },
-  { key: 'approved', label: '已通过', statuses: ['approved'] },
-  { key: 'rejected', label: '已拒绝', statuses: ['rejected'] },
-  { key: 'all', label: '全部', statuses: [] as string[] },
-] as const
 
 const KIND_FILTERS = ['prompt', 'result', 'model'] as const
 
@@ -33,9 +27,16 @@ export default async function ReviewQueuePage({
 }: {
   searchParams: Promise<{ status?: string; kind?: string }>
 }) {
-  await requireAdminPage()
+  const [, { t, tv, locale }] = await Promise.all([requireAdminPage(), getServerI18n()])
   const params = await searchParams
-  const status = STATUS_FILTERS.find((f) => f.key === params.status) ?? STATUS_FILTERS[0]
+  const statusFilters = [
+    { key: 'needs_human', label: t('待人工'), statuses: ['needs_human'] },
+    { key: 'running', label: t('AI 审核中'), statuses: ['queued', 'ai_reviewing'] },
+    { key: 'approved', label: t('已通过'), statuses: ['approved'] },
+    { key: 'rejected', label: t('已拒绝'), statuses: ['rejected'] },
+    { key: 'all', label: t('全部'), statuses: [] as string[] },
+  ] as const
+  const status = statusFilters.find((f) => f.key === params.status) ?? statusFilters[0]
   const kind = KIND_FILTERS.find((k) => k === params.kind)
 
   const conditions: SQL[] = []
@@ -74,10 +75,10 @@ export default async function ReviewQueuePage({
     <div className="flex flex-col gap-6 pt-6">
       <dl className="panel grid grid-cols-2 lg:grid-cols-4">
         {[
-          ['待人工审核', countBy.needs_human ?? 0, 'text-warning'],
-          ['AI 审核中', (countBy.queued ?? 0) + (countBy.ai_reviewing ?? 0), 'text-brand'],
-          ['已结案', auto, 'text-text'],
-          ['AI 审核', settings.enabled ? settings.model : '已关闭', 'text-text'],
+          [t('待人工审核'), countBy.needs_human ?? 0, 'text-warning'],
+          [t('AI 审核中'), (countBy.queued ?? 0) + (countBy.ai_reviewing ?? 0), 'text-brand'],
+          [t('已结案'), auto, 'text-text'],
+          [t('AI 审核'), settings.enabled ? settings.model : t('已关闭'), 'text-text'],
         ].map(([label, value, tone]) => (
           <div
             key={label}
@@ -100,9 +101,9 @@ export default async function ReviewQueuePage({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <TabNav
-          label="审核状态"
+          label={t('审核状态')}
           active={status.key}
-          items={STATUS_FILTERS.map((f) => ({
+          items={statusFilters.map((f) => ({
             key: f.key,
             href: href(f.key, kind),
             label: f.label,
@@ -110,12 +111,12 @@ export default async function ReviewQueuePage({
           }))}
         />
         <TabNav
-          label="申请类型"
+          label={t('申请类型')}
           active={kind ?? ''}
           items={[undefined, ...KIND_FILTERS].map((k) => ({
             key: k ?? '',
             href: href(status.key, k),
-            label: k ? REVIEW_KIND_LABEL[k] : '全部类型',
+            label: k ? tv(REVIEW_KIND_LABEL[k]) : t('全部类型'),
           }))}
         />
       </div>
@@ -132,17 +133,17 @@ export default async function ReviewQueuePage({
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <span className="text-[14px] font-semibold tracking-[-0.01em] text-text">{r.title}</span>
                     <StatusPill tone={reviewTone(r.status)}>
-                      {REVIEW_STATUS_LABEL[r.status as ReviewStatus] ?? r.status}
+                      {tv(REVIEW_STATUS_LABEL[r.status as ReviewStatus] ?? r.status)}
                     </StatusPill>
                   </span>
-                  <span className="line-clamp-1 text-[13px] text-text-muted">{r.aiSummary || '等待 AI 审核…'}</span>
+                  <span className="line-clamp-1 text-[13px] text-text-muted">{r.aiSummary || t('等待 AI 审核…')}</span>
                   <span className="tnum text-[12px] text-text-dim">
                     {[
-                      REVIEW_KIND_LABEL[r.kind as ReviewKind],
+                      tv(REVIEW_KIND_LABEL[r.kind as ReviewKind]),
                       r.subtitle,
                       r.submitter,
                       `#${r.id}`,
-                      formatDate(r.createdAt),
+                      formatDate(r.createdAt, locale),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -151,7 +152,7 @@ export default async function ReviewQueuePage({
                 {r.aiVerdict && r.aiConfidence !== null && (
                   <span className="flex shrink-0 flex-col gap-2 text-[12px] text-text-muted md:w-36">
                     <span className="flex items-center justify-between">
-                      <span>AI {VERDICT_LABEL[r.aiVerdict] ?? r.aiVerdict}</span>
+                      <span>AI {tv(VERDICT_LABEL[r.aiVerdict] ?? r.aiVerdict)}</span>
                       <span className="tnum font-mono text-text">{Math.round(r.aiConfidence * 100)}%</span>
                     </span>
                     <Meter share={r.aiConfidence} tone={verdictTone(r.aiVerdict)} />
@@ -163,8 +164,8 @@ export default async function ReviewQueuePage({
           ))}
         </ol>
       ) : (
-        <EmptyState icon={Inbox} title="队列为空">
-          当前筛选下没有审核单。
+        <EmptyState icon={Inbox} title={t('队列为空')}>
+          {t('当前筛选下没有审核单。')}
         </EmptyState>
       )}
     </div>

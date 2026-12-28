@@ -6,12 +6,16 @@ import { requireAdminPage } from '@/lib/session'
 import { PageIntro } from '@/components/ledger'
 import { SiteHeader } from '@/components/site-header'
 import { AdminNav } from '@/components/admin/admin-nav'
+import { getServerI18n } from '@/lib/i18n/server'
 
-export const metadata: Metadata = { title: '管理后台', robots: { index: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerI18n()
+  return { title: t('管理后台'), robots: { index: false } }
+}
 export const dynamic = 'force-dynamic'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  await requireAdminPage()
+  const [, { t }] = await Promise.all([requireAdminPage(), getServerI18n()])
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(reviews)
@@ -21,7 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <>
       <SiteHeader />
       <main className="container overflow-x-clip pb-16">
-        <PageIntro title="平台运营" />
+        <PageIntro title={t('平台运营')} />
         <AdminNav queueCount={row?.count ?? 0} />
         {children}
       </main>

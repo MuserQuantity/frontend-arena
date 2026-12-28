@@ -8,9 +8,10 @@ import { formatDate } from '@/lib/format'
 import { requireAdminPage } from '@/lib/session'
 import { ModelIcon, StatusPill } from '@/components/ledger'
 import { ModelDialog } from '@/components/admin/model-dialog'
+import { getServerI18n } from '@/lib/i18n/server'
 
 export default async function AdminModelsPage() {
-  await requireAdminPage()
+  const [, { t, locale }] = await Promise.all([requireAdminPage(), getServerI18n()])
   const [all, stats, requests] = await Promise.all([
     getModelsWithMeta(),
     getModelStats(),
@@ -50,8 +51,8 @@ export default async function AdminModelsPage() {
       <section className="flex flex-col gap-5">
         <div className="flex items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">平台模型</h2>
-            <p className="text-[13px] text-text-muted">停用的模型不会出现在公开页面，也不能提交新结果。</p>
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">{t('平台模型')}</h2>
+            <p className="text-[13px] text-text-muted">{t('停用的模型不会出现在公开页面，也不能提交新结果。')}</p>
           </div>
           <ModelDialog
             mode="create"
@@ -72,16 +73,16 @@ export default async function AdminModelsPage() {
           <table className="data-table min-w-[760px]">
             <thead>
               <tr>
-                {['模型', '厂商', '发布日期 ↓', '状态'].map((h) => (
+                {[t('模型'), t('厂商'), t('发布日期 ↓'), t('状态')].map((h) => (
                   <th key={h} scope="col">
                     {h}
                   </th>
                 ))}
                 <th scope="col" className="text-right">
-                  平台结果
+                  {t('平台结果')}
                 </th>
                 <th scope="col">
-                  <span className="sr-only">操作</span>
+                  <span className="sr-only">{t('操作')}</span>
                 </th>
               </tr>
             </thead>
@@ -97,7 +98,7 @@ export default async function AdminModelsPage() {
                         <span className="flex items-center gap-2 text-[14px] font-medium text-text">
                           {m.name}
                           <span
-                            title={`品牌色 ${m.color}`}
+                            title={t('品牌色 {color}', { color: m.color })}
                             className="size-2 rounded-full ring-1 ring-text/15"
                             style={{ background: m.color }}
                           />
@@ -110,7 +111,7 @@ export default async function AdminModelsPage() {
                   <td className="tnum font-mono text-[12px] text-text-muted">{m.releaseDate || '—'}</td>
                   <td>
                     <StatusPill tone={m.status === 'active' ? 'success' : 'neutral'}>
-                      {m.status === 'active' ? '启用' : '停用'}
+                      {m.status === 'active' ? t('启用') : t('停用')}
                     </StatusPill>
                   </td>
                   <td className="tnum text-right font-mono">{stats.get(m.id)?.count ?? 0}</td>
@@ -126,8 +127,8 @@ export default async function AdminModelsPage() {
 
       <section className="flex flex-col gap-5">
         <div className="flex flex-col gap-1.5">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">待处理的新增申请</h2>
-          <p className="text-[13px] text-text-muted">AI 已完成查重预审，确认模型信息后即可上线。</p>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-text">{t('待处理的新增申请')}</h2>
+          <p className="text-[13px] text-text-muted">{t('AI 已完成查重预审，确认模型信息后即可上线。')}</p>
         </div>
         {requests.length ? (
           <ul className="panel divide-y divide-border">
@@ -138,12 +139,12 @@ export default async function AdminModelsPage() {
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="text-[14px] font-medium text-text">{r.name}</span>
                     <span className="tnum text-[12px] text-text-dim">
-                      {r.vendor || '未填厂商'} · {r.requester ?? '未知用户'} · {formatDate(r.createdAt)}
+                      {r.vendor || t('未填厂商')} · {r.requester ?? t('未知用户')} · {formatDate(r.createdAt, locale)}
                     </span>
                   </span>
                   {reviewId && (
                     <Link href={`/admin/reviews/${reviewId}`} className="btn btn-outline">
-                      去审核
+                      {t('去审核')}
                       <ArrowRight />
                     </Link>
                   )}
@@ -152,7 +153,7 @@ export default async function AdminModelsPage() {
             })}
           </ul>
         ) : (
-          <p className="panel px-5 py-6 text-[13px] text-text-dim">暂无待处理申请。</p>
+          <p className="panel px-5 py-6 text-[13px] text-text-dim">{t('暂无待处理申请。')}</p>
         )}
       </section>
     </div>
