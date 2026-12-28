@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, KeyRound, LogOut, ShieldCheck, User } from 'lucide-react'
 import { signOut } from '@/lib/auth-client'
@@ -17,10 +17,19 @@ import {
 
 function Avatar({ initial, image, className }: { initial: string; image?: string | null; className: string }) {
   const [failedImage, setFailedImage] = useState<string | null>(null)
+  const imageRef = useRef<HTMLImageElement>(null)
+
+  useEffect(() => {
+    const element = imageRef.current
+    if (image && element?.complete && element.naturalWidth === 0) {
+      setFailedImage(image)
+    }
+  }, [image])
 
   if (image && image !== failedImage) {
     return (
       <img
+        ref={imageRef}
         src={image}
         alt=""
         referrerPolicy="no-referrer"
