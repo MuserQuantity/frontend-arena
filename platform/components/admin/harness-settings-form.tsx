@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { updateHarnessSettings } from '@/app/actions/admin'
 import type { HarnessSettings } from '@/lib/harness/settings'
-import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { CheckboxRow, Field, LedgerButton, SelectInput } from '@/components/form-bits'
 
@@ -116,34 +115,6 @@ export function HarnessSettingsForm({
               defaultValue={settings.rubric}
               className="min-h-28"
               placeholder="例如：结果必须适配移动端；不接受纯静态截图式页面。"
-            />
-          </Field>
-        </div>
-      </fieldset>
-
-      <fieldset className="border-t border-border p-6">
-        <legend className="float-left mb-6 w-full text-[15px] font-semibold text-text">执行时间</legend>
-        <div className="clear-both grid gap-6 sm:grid-cols-2 sm:gap-10">
-          <Field label="默认执行时限（分钟）" htmlFor="h-default" hint="新建提示词时的默认时限。">
-            <Input
-              id="h-default"
-              name="defaultTimeLimitMin"
-              type="number"
-              min={1}
-              max={240}
-              defaultValue={Math.round(settings.defaultTimeLimitSec / 60)}
-              className="font-mono"
-            />
-          </Field>
-          <Field label="最大执行时限（分钟）" htmlFor="h-max" hint="用户能设置的最长时限；超时的结果会被直接拒绝。">
-            <Input
-              id="h-max"
-              name="maxTimeLimitMin"
-              type="number"
-              min={1}
-              max={240}
-              defaultValue={Math.round(settings.maxTimeLimitSec / 60)}
-              className="font-mono"
             />
           </Field>
         </div>

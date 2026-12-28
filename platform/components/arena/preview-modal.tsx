@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Columns2, Info, Rows2, X } from 'lucide-react'
 import type { BoardResult, PreviewPrompt } from '@/lib/data'
 import { EFFORT_LABEL, PLATFORM_STATUS_LABEL, type Effort } from '@/lib/constants'
-import { formatDate, formatDuration, formatLimit } from '@/lib/format'
+import { formatDate, formatDuration } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { LedgerButton, Segmented } from '@/components/form-bits'
@@ -153,7 +153,7 @@ type PaneProps = {
 }
 
 function Pane({ prompt, run, other, label, details, showStatus, onChange }: PaneProps) {
-  const { results, timeLimitSec } = prompt
+  const { results } = prompt
   // Only pane A of a public preview owns the address bar.
   const share = usePreviewShare(prompt, run, label === 'A' && !showStatus)
   const duration = formatDuration(run.durationSec)
@@ -185,7 +185,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
               </span>
               <span className="truncate text-[11.5px] leading-tight text-text-dim">
                 {run.durationSec > 0 && (
-                  <span className={cn('tnum font-mono', run.durationSec > timeLimitSec && 'text-destructive')}>
+                  <span className="tnum font-mono">
                     {duration} ·{' '}
                   </span>
                 )}
@@ -266,7 +266,7 @@ function Pane({ prompt, run, other, label, details, showStatus, onChange }: Pane
       {details && (
         <dl className="scroll-slim grid max-h-[48%] shrink-0 grid-cols-2 gap-x-6 gap-y-3 overflow-y-auto border-b border-border bg-surface/60 px-4 py-3.5 @lg/pane:grid-cols-3 @4xl/pane:grid-cols-6">
           {[
-            ['生成用时 / 时限', `${duration} / ${formatLimit(timeLimitSec)}`],
+            ['生成用时', duration],
             ['思考强度', EFFORT_LABEL[run.effort as Effort] || run.effort],
             ['Harness', run.agent],
             ['Provider', run.provider],

@@ -4,8 +4,7 @@ import { createPlatformPrompt, setPromptListing } from '@/app/actions/admin'
 import { unlistedPromptFilter } from '@/lib/data'
 import { db } from '@/lib/db'
 import { models, prompts, results, user } from '@/lib/db/schema'
-import { formatDate, formatLimit } from '@/lib/format'
-import { getHarnessSettings } from '@/lib/harness/settings'
+import { formatDate } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
 import { requireAdminPage } from '@/lib/session'
 import { ConfirmAction } from '@/components/action-button'
@@ -18,14 +17,13 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
   await requireAdminPage()
   const unlisted = (await searchParams).status === 'unlisted'
   const listedFilter = eq(prompts.platformStatus, 'approved')
-  const [records, otherCount, settings, runs] = await Promise.all([
+  const [records, otherCount, runs] = await Promise.all([
     db
       .select({
         id: prompts.id,
         title: prompts.title,
         ...(unlisted && { body: prompts.body, updatedAt: prompts.updatedAt }),
         category: prompts.category,
-        timeLimitSec: prompts.timeLimitSec,
         sortOrder: prompts.sortOrder,
         ownerId: prompts.ownerId,
         ownerName: user.name,
@@ -38,7 +36,6 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
       .where(unlisted ? unlistedPromptFilter : listedFilter)
       .orderBy(unlisted ? desc(prompts.updatedAt) : asc(prompts.sortOrder), asc(prompts.id)),
     db.$count(prompts, unlisted ? listedFilter : unlistedPromptFilter),
-    getHarnessSettings(),
     unlisted
       ? db
           .select({ promptId: results.promptId, id: results.publicId, name: models.name, modelId: results.modelId })
@@ -69,12 +66,7 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
           ]}
         />
         {!unlisted && (
-          <PromptDialog
-            mode="platform"
-            action={createPlatformPrompt}
-            defaultTimeLimitSec={settings.defaultTimeLimitSec}
-            maxTimeLimitSec={settings.maxTimeLimitSec}
-          />
+          <PromptDialog mode="platform" action={createPlatformPrompt} />
         )}
       </div>
       <p className="text-[13px] leading-relaxed text-text-muted">
@@ -83,7 +75,7 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
           : '拖动左侧手柄调整首页顺序，松开后自动保存。下架不会删除提示词或结果，可在「已下架」中找回。'}
       </p>
       {!unlisted ? (
-        <PlatformPromptTable rows={rows} maxTimeLimitSec={settings.maxTimeLimitSec} />
+        <PlatformPromptTable rows={rows} />
       ) : !rows.length ? (
         <p className="panel px-5 py-6 text-[13px] text-text-dim">暂无已下架的提示词</p>
       ) : (
@@ -96,7 +88,6 @@ export default async function AdminPromptsPage({ searchParams }: { searchParams:
                   <p className="flex flex-wrap gap-x-3 text-[12px] text-text-dim">
                     <span className="truncate">{row.ownerName}</span>
                     <span>{row.category}</span>
-                    <span>{formatLimit(row.timeLimitSec)}</span>
                     <span>{row.resultCount} 份结果</span>
                     {row.updatedAt && <span>下架于 {formatDate(row.updatedAt)}</span>}
                   </p>

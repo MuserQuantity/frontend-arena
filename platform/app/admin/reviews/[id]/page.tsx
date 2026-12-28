@@ -27,7 +27,7 @@ import {
   type ReviewKind,
   type ReviewStatus,
 } from '@/lib/constants'
-import { formatDate, formatDuration, formatLimit } from '@/lib/format'
+import { formatDate, formatDuration } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { requireAdminPage } from '@/lib/session'
 import { ErrorNote } from '@/components/form-bits'
@@ -99,7 +99,6 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
         modelId: results.modelId,
         promptTitle: reviewPromptTitle,
         promptBody: sql<string | null>`case when not ${privatePromptDraft} then ${prompts.body} end`,
-        timeLimitSec: sql<number | null>`case when not ${privatePromptDraft} then ${prompts.timeLimitSec} end`,
       })
       .from(results)
       .innerJoin(prompts, eq(prompts.id, results.promptId))
@@ -107,7 +106,6 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
       .where(eq(results.id, review.targetId))
       .limit(1)
     if (r) {
-      const over = r.timeLimitSec != null && r.durationSec > r.timeLimitSec
       target = (
         <div className="flex flex-col gap-5">
           <div className="panel overflow-hidden shadow-lift">
@@ -131,12 +129,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
             className="sm:grid-cols-3"
             rows={[
               ['模型', r.modelName ?? r.modelId],
-              [
-                '用时 / 时限',
-                <span key="time" className={cn(over && 'text-destructive')}>
-                  {formatDuration(r.durationSec)} / {r.timeLimitSec == null ? '—' : formatLimit(r.timeLimitSec)}
-                </span>,
-              ],
+              ['用时', formatDuration(r.durationSec)],
               ['思考强度', r.effort && (EFFORT_LABEL[r.effort as Effort] ?? r.effort)],
               ['Harness', r.agent],
               ['Provider', r.provider],
@@ -198,7 +191,6 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
             className="grid-cols-3"
             rows={[
               ['分类', p.category],
-              ['执行时限', formatLimit(p.timeLimitSec)],
               ['当前状态', PLATFORM_STATUS_LABEL[p.platformStatus as PlatformStatus] ?? p.platformStatus],
             ]}
           />

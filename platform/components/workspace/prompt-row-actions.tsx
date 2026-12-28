@@ -9,24 +9,15 @@ import { PromptDialog, type PromptInitial } from './prompt-dialog'
 export function PromptRowActions({
   prompt,
   status,
-  defaultTimeLimitSec,
-  maxTimeLimitSec,
 }: {
   prompt: PromptInitial
   status: PlatformStatus
-  defaultTimeLimitSec: number
-  maxTimeLimitSec: number
 }) {
   const editable = EDITABLE_PROMPT_STATUSES.includes(status)
   return (
     <>
       {editable && (
-        <PromptDialog
-          initial={prompt}
-          action={savePrompt}
-          defaultTimeLimitSec={defaultTimeLimitSec}
-          maxTimeLimitSec={maxTimeLimitSec}
-        />
+        <PromptDialog initial={prompt} action={savePrompt} />
       )}
       {editable && (
         <ActionButton action={() => requestPromptListing(prompt.id)}>

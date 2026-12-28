@@ -8,7 +8,7 @@ import { unlistedPromptFilter } from '@/lib/data'
 import { db } from '@/lib/db'
 import { modelRequests, models, prompts, results, reviews, user } from '@/lib/db/schema'
 import { AuthError, requireAdmin } from '@/lib/session'
-import { promptBodySchema, promptCategorySchema, promptTimeLimitSchema } from '@/lib/prompt-input'
+import { promptBodySchema, promptCategorySchema } from '@/lib/prompt-input'
 import { harnessSettingsSchema, saveHarnessSettings } from '@/lib/harness/settings'
 import { applyTargetStatus, lockCurrentPrompt, logEvent, reviewTargetColumns, runReview } from '@/lib/harness/run'
 import type { ActionResult } from './workspace'
@@ -256,7 +256,6 @@ export async function movePlatformPrompt(previousIds: number[], from: number, to
 
 const promptMetaSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(100000).optional(),
-  timeLimitSec: promptTimeLimitSchema,
   category: promptCategorySchema,
 })
 
@@ -265,7 +264,6 @@ export async function updatePromptMeta(promptId: number, formData: FormData): Pr
     await requireAdmin()
     const input = await promptMetaSchema.parseAsync({
       sortOrder: formData.get('sortOrder') ?? undefined,
-      timeLimitSec: formData.get('timeLimitSec'),
       category: formData.get('category'),
     })
     const [updated] = await db
@@ -286,7 +284,6 @@ const platformPromptSchema = z.object({
   summary: z.string().trim().max(200),
   body: promptBodySchema,
   category: promptCategorySchema,
-  timeLimitSec: promptTimeLimitSchema,
 })
 
 export async function createPlatformPrompt(formData: FormData): Promise<ActionResult> {
@@ -297,7 +294,6 @@ export async function createPlatformPrompt(formData: FormData): Promise<ActionRe
       summary: formData.get('summary') ?? '',
       body: formData.get('body'),
       category: formData.get('category'),
-      timeLimitSec: formData.get('timeLimitSec'),
     })
     await db.insert(prompts).values({
       ...input,
@@ -354,12 +350,7 @@ export async function updateHarnessSettings(formData: FormData): Promise<ActionR
       approveThreshold: Number(formData.get('approveThreshold')) / 100,
       rejectThreshold: Number(formData.get('rejectThreshold')) / 100,
       rubric: String(formData.get('rubric') ?? ''),
-      defaultTimeLimitSec: Number(formData.get('defaultTimeLimitMin')) * 60,
-      maxTimeLimitSec: Number(formData.get('maxTimeLimitMin')) * 60,
     })
-    if (input.defaultTimeLimitSec > input.maxTimeLimitSec) {
-      throw new UserFacingError('默认时限不能超过最大时限')
-    }
     await saveHarnessSettings(input)
     refresh()
     return { ok: true, message: 'AI 审核设置已保存' }

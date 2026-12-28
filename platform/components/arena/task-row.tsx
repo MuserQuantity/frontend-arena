@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Columns2 } from 'lucide-react'
 import type { BoardPrompt, BoardResults, ListedPrompt } from '@/lib/data'
 import { PLATFORM_STATUS_LABEL } from '@/lib/constants'
-import { formatLimit, pad2 } from '@/lib/format'
+import { pad2 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { viewTransition } from '@/lib/view-transition'
 import { AgentPromptTrigger } from '@/components/agent-prompt'
@@ -110,10 +110,6 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
             <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-text-dim">
               <span className="inline-flex h-[22px] items-center rounded-full bg-surface-strong px-2.5 text-[11.5px] font-medium text-text-muted">
                 {prompt.category}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="size-3.5" strokeWidth={1.8} />
-                限时 {formatLimit(prompt.timeLimitSec)}
               </span>
               <span>{total} 份结果</span>
               {personal && (
@@ -227,7 +223,6 @@ export function TaskRow({ prompt, index, personal, actions, awaiting, retry }: P
             className={cn('w-[78%] shrink-0 snap-start md:w-auto', turned ? 'page-turn' : 'reveal')}
           >
             <ModelCard
-              timeLimitSec={prompt.timeLimitSec}
               result={result}
               showStatus={personal}
               showSubmitter={repeatedModels}

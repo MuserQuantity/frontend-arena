@@ -6,7 +6,7 @@ import { ArrowUpRight, ChevronRight, Columns2, Info } from 'lucide-react'
 import type { BoardResult, PreviewPrompt } from '@/lib/data'
 import type { ResultView } from '@/lib/result-access'
 import { EFFORT_LABEL, SITE_NAME, type Effort } from '@/lib/constants'
-import { formatDate, formatDuration, formatLimit } from '@/lib/format'
+import { formatDate, formatDuration } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
 import { cn } from '@/lib/utils'
 import { LedgerButton } from '@/components/form-bits'
@@ -34,14 +34,12 @@ export function ResultShareStage({
     title: result.promptTitle,
     summary: result.promptSummary,
     category: result.promptCategory,
-    timeLimitSec: result.timeLimitSec,
     status: 'approved',
     results: runs,
   }
   const { preview, open, change, close } = usePreview(prompt, true)
 
   const duration = formatDuration(result.durationSec)
-  const over = result.timeLimitSec > 0 && result.durationSec > result.timeLimitSec
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-stage">
@@ -122,12 +120,7 @@ export function ResultShareStage({
         <div className="scroll-slim max-h-[52%] shrink-0 overflow-y-auto border-b border-border bg-panel/95 px-4 py-3.5 text-[13px]">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              [
-                '生成用时 / 时限',
-                <span key="time" className={cn(over && 'text-destructive')}>
-                  {duration} / {result.timeLimitSec ? formatLimit(result.timeLimitSec) : '—'}
-                </span>,
-              ],
+              ['生成用时', duration],
               ['思考强度', EFFORT_LABEL[result.effort as Effort] || result.effort || '—'],
               ['Harness', result.agent || '—'],
               ['Provider', result.provider || '—'],

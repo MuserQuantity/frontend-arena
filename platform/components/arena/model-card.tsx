@@ -5,12 +5,10 @@ import type { BoardResult } from '@/lib/data'
 import { PLATFORM_STATUS_LABEL } from '@/lib/constants'
 import { formatDuration } from '@/lib/format'
 import { shortId } from '@/lib/public-id'
-import { cn } from '@/lib/utils'
 import { EffortBadge, ModelIcon, StatusPill, platformTone } from '@/components/ledger'
 import { ResultThumb } from './result-thumb'
 
 type Props = {
-  timeLimitSec: number
   result: BoardResult
   showStatus: boolean
   showSubmitter: boolean
@@ -25,7 +23,7 @@ function trackPointer(event: React.PointerEvent<HTMLElement>) {
   card.style.setProperty('--y', `${event.clientY - top}px`)
 }
 
-export function ModelCard({ timeLimitSec, result, showStatus, showSubmitter, onOpen }: Props) {
+export function ModelCard({ result, showStatus, showSubmitter, onOpen }: Props) {
   const { model } = result
   return (
     <button
@@ -68,10 +66,7 @@ export function ModelCard({ timeLimitSec, result, showStatus, showSubmitter, onO
         <EffortBadge effort={result.effort} />
         <span
           title={`执行用时 ${formatDuration(result.durationSec)}`}
-          className={cn(
-            'tnum ml-auto shrink-0 font-mono text-[11.5px]',
-            result.durationSec > timeLimitSec ? 'text-destructive' : 'text-text-dim',
-          )}
+          className="tnum ml-auto shrink-0 font-mono text-[11.5px] text-text-dim"
         >
           {formatDuration(result.durationSec)}
         </span>

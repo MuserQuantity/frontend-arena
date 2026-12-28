@@ -170,7 +170,6 @@ async function evaluate(review: ReviewTarget, settings: HarnessSettings): Promis
         promptTitle: prompts.title,
         promptBody: prompts.body,
         promptStatus: prompts.platformStatus,
-        timeLimitSec: prompts.timeLimitSec,
         modelName: models.name,
         modelStatus: models.status,
       })
@@ -183,7 +182,6 @@ async function evaluate(review: ReviewTarget, settings: HarnessSettings): Promis
     const checks = resultChecks({
       html: row.html,
       durationSec: row.durationSec,
-      timeLimitSec: row.timeLimitSec,
       promptListed: row.promptStatus === 'approved',
       modelActive: row.modelStatus === 'active',
     })
@@ -200,7 +198,6 @@ async function evaluate(review: ReviewTarget, settings: HarnessSettings): Promis
           html: row.html,
           thumbnail: row.thumbnail,
           durationSec: row.durationSec,
-          timeLimitSec: row.timeLimitSec,
           effort: row.effort,
           agent: row.agent,
           provider: row.provider,
@@ -229,8 +226,6 @@ async function evaluate(review: ReviewTarget, settings: HarnessSettings): Promis
     const checks = promptChecks({
       title: row.title,
       body: row.body,
-      timeLimitSec: row.timeLimitSec,
-      maxTimeLimitSec: settings.maxTimeLimitSec,
       duplicateTitle: existingTitles.some((t) => t.trim() === row.title.trim()),
     })
     return {
@@ -244,7 +239,6 @@ async function evaluate(review: ReviewTarget, settings: HarnessSettings): Promis
           summary: row.summary,
           body: row.body,
           category: row.category,
-          timeLimitSec: row.timeLimitSec,
           existingTitles,
           checks,
         }),

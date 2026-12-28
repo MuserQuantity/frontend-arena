@@ -1,6 +1,6 @@
 import type { HarnessCheck } from '@/lib/db/schema'
 import { MAX_HTML_BYTES } from '@/lib/constants'
-import { formatDuration, formatLimit } from '@/lib/format'
+import { formatDuration } from '@/lib/format'
 
 const EXTERNAL_RESOURCE_RE =
   /(?:<(?:script|link|img|iframe|source|video|audio)\b[^>]*\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\/)|(?:@import\s+(?:url\()?\s*["']?(?:https?:)?\/\/)|(?:\bfrom\s+["']https?:\/\/)|(?:\bimport\(\s*["']https?:\/\/)|(?:\bfetch\(\s*["']https?:\/\/)/i
@@ -10,7 +10,6 @@ const DOCUMENT_RE = /<(?:html|body|head|main|div|canvas|svg|script|section)\b/i
 export function resultChecks(input: {
   html: string
   durationSec: number
-  timeLimitSec: number
   promptListed: boolean
   modelActive: boolean
 }): HarnessCheck[] {
@@ -32,11 +31,11 @@ export function resultChecks(input: {
       detail: input.modelActive ? '模型可用' : '模型不存在或已停用',
     },
     {
-      id: 'time-limit',
-      label: '执行时间未超出提示词时限',
-      pass: input.durationSec > 0 && input.durationSec <= input.timeLimitSec,
+      id: 'duration-recorded',
+      label: '已记录执行用时',
+      pass: input.durationSec > 0,
       severity: 'hard',
-      detail: `用时 ${formatDuration(input.durationSec)} / 时限 ${formatLimit(input.timeLimitSec)}`,
+      detail: input.durationSec > 0 ? `用时 ${formatDuration(input.durationSec)}` : '未记录执行用时',
     },
     {
       id: 'size',
@@ -67,8 +66,6 @@ export function resultChecks(input: {
 export function promptChecks(input: {
   title: string
   body: string
-  timeLimitSec: number
-  maxTimeLimitSec: number
   duplicateTitle: boolean
 }): HarnessCheck[] {
   return [
@@ -78,13 +75,6 @@ export function promptChecks(input: {
       pass: input.body.trim().length >= 40,
       severity: 'hard',
       detail: `正文 ${input.body.trim().length} 字符（至少 40）`,
-    },
-    {
-      id: 'time-limit',
-      label: '执行时限在平台允许范围内',
-      pass: input.timeLimitSec >= 60 && input.timeLimitSec <= input.maxTimeLimitSec,
-      severity: 'hard',
-      detail: `${formatLimit(input.timeLimitSec)}（上限 ${formatLimit(input.maxTimeLimitSec)}）`,
     },
     {
       id: 'unique-title',

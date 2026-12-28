@@ -108,7 +108,6 @@ export const prompts = pgTable('prompts', {
   summary: text('summary').notNull().default(''),
   body: text('body').notNull(),
   category: text('category').notNull().default('官网与落地页'),
-  timeLimitSec: integer('timeLimitSec').notNull().default(3600),
   platformStatus: text('platformStatus').notNull().default('none'),
   sortOrder: integer('sortOrder').notNull().default(0),
   createdAt: timestamp('createdAt').notNull().defaultNow(),

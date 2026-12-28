@@ -8,11 +8,6 @@ export function formatDuration(totalSec: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
 }
 
-export function formatLimit(sec: number): string {
-  if (sec % 60 === 0) return `${sec / 60} 分钟`
-  return formatDuration(sec)
-}
-
 export function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }

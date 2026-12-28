@@ -48,7 +48,6 @@ export type ResultView = {
   promptSummary: string
   promptBody: string | null
   promptCategory: string
-  timeLimitSec: number
   model: {
     id: string
     name: string
@@ -83,7 +82,6 @@ export async function getResultView(id: string): Promise<ResultView | null> {
         or ${prompts.platformStatus} <> 'approved' then ${prompts.body} end`,
       promptCategory: prompts.category,
       promptStatus: prompts.platformStatus,
-      timeLimitSec: prompts.timeLimitSec,
       modelId: results.modelId,
       modelName: models.name,
       modelVendor: models.vendor,
@@ -121,7 +119,6 @@ export async function getResultView(id: string): Promise<ResultView | null> {
     promptSummary: showPrompt ? row.promptSummary : '',
     promptBody: showPrompt ? row.promptBody : null,
     promptCategory: showPrompt ? row.promptCategory : '',
-    timeLimitSec: showPrompt ? row.timeLimitSec : 0,
     model: {
       id: row.modelId,
       name: row.modelName ?? row.modelId,

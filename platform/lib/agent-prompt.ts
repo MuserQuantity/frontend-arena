@@ -1,7 +1,6 @@
 import { API_MARKDOWN_URL } from '@/lib/api-docs'
 import { API_BASE_URL, type Effort } from '@/lib/constants'
 import type { AgentPrompt, BoardModel } from '@/lib/data'
-import { formatLimit } from '@/lib/format'
 
 const SITE_URL = new URL(API_BASE_URL).origin
 export const AGENT_DOCS_URL = `${SITE_URL}/api`
@@ -26,12 +25,12 @@ export function maskApiKey(raw: string): string {
   return '•'.repeat(Math.max(8, key.length))
 }
 
-/** Format a selected prompt as one line with ID, title, optional summary, category and limit. */
+/** Format a selected prompt as one line with ID, title, optional summary and category. */
 export function formatAgentTask(prompt: AgentPrompt): string {
   const title = prompt.title.trim()
   const summary = prompt.summary.trim()
   const withSummary = summary && summary !== title ? `${title} — ${summary}` : title
-  return `${withSummary}（promptId: ${prompt.id}，分类：${prompt.category}，限时：${formatLimit(prompt.timeLimitSec)}）`
+  return `${withSummary}（promptId: ${prompt.id}，分类：${prompt.category}）`
 }
 
 /** Build the ready-to-paste prompt for coding agents (Claude Code, Codex CLI, Cursor, etc.). */
@@ -55,6 +54,7 @@ export function buildAgentPrompt(input: AgentPromptInput, options: { maskKey?: b
     `API Key是：${keyLine}`,
     `当前使用的模型是：${modelLine}`,
     `思考强度为：${effortLine}`,
+    '请记录实际生成用时，提交时按 minutes/seconds 如实填写。',
   ]
 
   const agent = input.agent?.trim()
