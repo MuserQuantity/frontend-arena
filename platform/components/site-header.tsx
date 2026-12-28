@@ -22,7 +22,7 @@ export async function SiteHeader() {
       <div className="container flex h-14 items-center justify-between gap-3">
         <div className="@container/nav flex min-w-0 flex-1 items-center gap-3 lg:gap-6">
           <Link href="/" className="inline-flex shrink-0 items-center gap-2.5 rounded-md whitespace-nowrap">
-            <img src="/logo.png" alt="" width={26} height={26} className="block size-[26px] object-contain" />
+            <img src="/icon.svg" alt="" width={26} height={26} className="block size-[26px] object-contain" />
             <span className={cn('text-[15px] font-semibold tracking-[-0.015em] text-text', viewer && 'sm:@max-xl/nav:sr-only')}>
               {SITE_NAME}
             </span>

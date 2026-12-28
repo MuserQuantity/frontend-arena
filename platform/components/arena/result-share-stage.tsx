@@ -51,7 +51,7 @@ export function ResultShareStage({
           title={`返回 ${SITE_NAME}`}
           className="inline-flex shrink-0 items-center gap-2 rounded-md py-1 pr-1 text-text transition-opacity hover:opacity-80"
         >
-          <img src="/logo.png" alt={SITE_NAME} width={22} height={22} className="block size-[22px] object-contain" />
+          <img src="/icon.svg" alt={SITE_NAME} width={22} height={22} className="block size-[22px] object-contain" />
           <span className="hidden text-[14px] font-semibold tracking-[-0.015em] md:inline">{SITE_NAME}</span>
         </Link>
         <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />

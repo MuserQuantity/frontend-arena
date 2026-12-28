@@ -5,7 +5,7 @@ export function SiteFooter() {
     <footer className="border-t border-border">
       <div className="container flex flex-col gap-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
         <div className="flex shrink-0 items-center gap-2.5">
-          <img src="/logo.png" alt="" width={20} height={20} className="block size-5 object-contain" />
+          <img src="/icon.svg" alt="" width={20} height={20} className="block size-5 object-contain" />
           <span className="text-[13px] font-medium text-text-muted">{SITE_NAME}</span>
         </div>
         <p className="max-w-[62ch] text-pretty text-[12px] leading-relaxed text-text-dim">
